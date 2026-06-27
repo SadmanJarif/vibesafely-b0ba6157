@@ -35,6 +35,113 @@ export type Database = {
         }
         Relationships: []
       }
+      finding_overrides: {
+        Row: {
+          created_at: string
+          finding_key: string
+          host: string
+          id: string
+          reason: string | null
+          state: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          finding_key: string
+          host: string
+          id?: string
+          reason?: string | null
+          state: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          finding_key?: string
+          host?: string
+          id?: string
+          reason?: string | null
+          state?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_settings: {
+        Row: {
+          alert_severities: string[]
+          created_at: string
+          in_app_enabled: boolean
+          updated_at: string
+          user_id: string
+          webhook_enabled: boolean
+          webhook_url: string | null
+        }
+        Insert: {
+          alert_severities?: string[]
+          created_at?: string
+          in_app_enabled?: boolean
+          updated_at?: string
+          user_id: string
+          webhook_enabled?: boolean
+          webhook_url?: string | null
+        }
+        Update: {
+          alert_severities?: string[]
+          created_at?: string
+          in_app_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+          webhook_enabled?: boolean
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          read_at: string | null
+          scan_id: string | null
+          severity: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          scan_id?: string | null
+          severity?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          scan_id?: string | null
+          severity?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_scan_id_fkey"
+            columns: ["scan_id"]
+            isOneToOne: false
+            referencedRelation: "scans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plans: {
         Row: {
           active: boolean
