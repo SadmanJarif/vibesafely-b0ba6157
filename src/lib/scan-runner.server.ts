@@ -97,9 +97,30 @@ export async function runScanJob(
       .update({ status: "running", started_at: new Date().toISOString(), error: null })
       .eq("id", scanId);
 
-    const findings =
-      type === "starter" ? await runStarterScan(url) : await runDeepScan(url);
-    const withPrompts = await addFixPrompts(findings);
+    // Progress writer — patches results.summary.progress so the dashboard's
+    // 3-5s poll surfaces what the scanner is currently doing. Best-effort.
+    let lastProgressAt = 0;
+    const writeProgress = async (label: string) => {
+      const now = Date.now();
+      if (now - lastProgressAt < 1500) return; // throttle
+      lastProgressAt = now;
+      try {
+        await supabaseAdmin
+          .from("scans")
+          .update({
+            results: {
+              summary: { progress: label, ran_at: new Date().toISOString() },
+            } as unknown as never,
+          })
+          .eq("id", scanId);
+      } catch { /* progress writes must never fail the scan */ }
+    };
+
+    const result =
+      type === "starter"
+        ? await runStarterScan(url, writeProgress)
+        : await runDeepScan(url, writeProgress);
+    const withPrompts = await addFixPrompts(result.findings);
 
     const nextRunAt =
       type === "continuous"
@@ -114,11 +135,13 @@ export async function runScanJob(
         next_run_at: nextRunAt,
         results: {
           findings: withPrompts,
+          _diag: result.diag,
           summary: {
             total: withPrompts.length,
-            engine: type === "starter" ? "starter-v1" : "deep-v1",
+            engine: type === "starter" ? "starter-v2" : "deep-v2",
             tier: type,
             ran_at: new Date().toISOString(),
+            diag_count: result.diag.length,
           },
         } as unknown as never,
       })
