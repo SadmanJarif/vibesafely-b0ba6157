@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ShieldCheck, ShieldAlert, ExternalLink, Copy } from "lucide-react";
+import { ShieldCheck, ShieldAlert, ExternalLink, Copy, Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -78,8 +78,18 @@ function TrustPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <style>{`@media print {
+        @page { margin: 16mm; }
+        .no-print { display: none !important; }
+        body { background: white !important; color: black !important; }
+      }`}</style>
+      <div className="no-print"><Navbar /></div>
       <main className="mx-auto max-w-3xl px-6 py-14">
+        <div className="no-print mb-6 flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => window.print()} className="font-mono">
+            <Download className="h-4 w-4" /> download pdf
+          </Button>
+        </div>
         <div className={`border bg-card ${passed ? "border-primary/40" : "border-border"}`}>
           <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -123,7 +133,7 @@ function TrustPage() {
           ))}
         </div>
 
-        <section className="mt-10 border border-border bg-card">
+        <section className="no-print mt-10 border border-border bg-card">
           <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             embed badge
           </div>
