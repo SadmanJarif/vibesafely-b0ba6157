@@ -171,3 +171,39 @@ export const adminStats = createServerFn({ method: "GET" })
     ]);
     return { users: users ?? 0, scans: scans ?? 0, pending: pending ?? 0 };
   });
+
+export const retryScan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { data: row, error } = await supabase
+      .from("scans")
+      .select("id, url, type")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error || !row) throw new Error(error?.message ?? "Scan not found");
+    await supabase
+      .from("scans")
+      .update({ status: "pending", error: null, results: null, finished_at: null })
+      .eq("id", data.id);
+    const { runScanJob } = await import("@/lib/scan-runner.server");
+    void runScanJob(row.id, row.url, row.type as "starter" | "deep" | "continuous");
+    return { ok: true };
+  });
+
+export const adminCancelScan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { error } = await supabase
+      .from("scans")
+      .update({ status: "cancelled", finished_at: new Date().toISOString(), next_run_at: null })
+      .eq("id", data.id)
+      .in("status", ["pending", "running", "complete", "error"]);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
