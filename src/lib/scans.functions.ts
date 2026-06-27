@@ -68,7 +68,10 @@ async function runScanBackground(
       .update({
         status: "complete",
         finished_at: new Date().toISOString(),
-        results: { findings: withPrompts, summary: { total: withPrompts.length, engine: "starter-v1", tier: type } },
+        results: {
+          findings: withPrompts,
+          summary: { total: withPrompts.length, engine: "starter-v1", tier: type },
+        } as unknown as never,
       })
       .eq("id", scanId);
   } catch (e) {
