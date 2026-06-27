@@ -14,16 +14,178 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          features: Json
+          id: string
+          interval: Database["public"]["Enums"]["plan_interval"]
+          name: string
+          price_cents: number
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          features?: Json
+          id?: string
+          interval?: Database["public"]["Enums"]["plan_interval"]
+          name: string
+          price_cents?: number
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          features?: Json
+          id?: string
+          interval?: Database["public"]["Enums"]["plan_interval"]
+          name?: string
+          price_cents?: number
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          banned: boolean
+          created_at: string
+          display_name: string | null
+          email: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          banned?: boolean
+          created_at?: string
+          display_name?: string | null
+          email: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          banned?: boolean
+          created_at?: string
+          display_name?: string | null
+          email?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      scans: {
+        Row: {
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          next_run_at: string | null
+          results: Json | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["scan_status"]
+          type: Database["public"]["Enums"]["scan_type"]
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          next_run_at?: string | null
+          results?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["scan_status"]
+          type?: Database["public"]["Enums"]["scan_type"]
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          next_run_at?: string | null
+          results?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["scan_status"]
+          type?: Database["public"]["Enums"]["scan_type"]
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "user" | "admin" | "superadmin"
+      plan_interval: "once" | "month" | "free"
+      scan_status: "pending" | "running" | "complete" | "error" | "cancelled"
+      scan_type: "starter" | "deep" | "continuous"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +312,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["user", "admin", "superadmin"],
+      plan_interval: ["once", "month", "free"],
+      scan_status: ["pending", "running", "complete", "error", "cancelled"],
+      scan_type: ["starter", "deep", "continuous"],
+    },
   },
 } as const
