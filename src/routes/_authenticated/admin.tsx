@@ -16,12 +16,13 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-const tabs = [
+const tabs: { to: string; label: string; exact?: boolean }[] = [
+  { to: "/admin", label: "Overview", exact: true },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/scans", label: "Scans" },
   { to: "/admin/plans", label: "Plans" },
   { to: "/admin/settings", label: "Settings" },
-] as const;
+];
 
 function AdminLayout() {
   const loc = useLocation();
@@ -32,11 +33,11 @@ function AdminLayout() {
         <h1 className="font-mono text-3xl font-semibold tracking-tight">Admin</h1>
         <nav className="mt-6 flex flex-wrap gap-1 rounded-lg border border-border/60 bg-card p-1">
           {tabs.map((t) => {
-            const active = loc.pathname.startsWith(t.to);
+            const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to);
             return (
               <Link
                 key={t.to}
-                to={t.to}
+                to={t.to as "/admin"}
                 className={`rounded-md px-3 py-1.5 font-mono text-sm transition-colors ${
                   active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}

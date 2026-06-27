@@ -70,10 +70,6 @@ function Dashboard() {
                 toast.error("URL must start with http:// or https://");
                 return;
               }
-              if (type !== "starter") {
-                toast.error("Paid plans coming soon — try Starter for now");
-                return;
-              }
               create.mutate({ url, type });
             }}
             className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto]"

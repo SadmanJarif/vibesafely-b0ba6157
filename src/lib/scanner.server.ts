@@ -203,6 +203,207 @@ export async function runStarterScan(targetUrl: string): Promise<Finding[]> {
   return findings;
 }
 
+// =============== DEEP SCAN ===============
+// Adds: cookie flag audit, CSP value analysis, open-redirect probe,
+// JSON endpoint probing, multi-page crawl (up to N pages) with secret +
+// header re-checks per page, form CSRF heuristics, and Supabase public-table
+// probe when the bundle exposes a Supabase URL.
+
+const DEEP_MAX_PAGES = 8;
+
+export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
+  const url = new URL(targetUrl);
+  // Start from the starter findings so deep is a superset.
+  const findings = await runStarterScan(targetUrl);
+  const seenTitles = new Set(findings.map((f) => f.title));
+  const add = (f: Omit<Finding, "id" | "fix_prompt">) => {
+    if (seenTitles.has(f.title)) return;
+    seenTitles.add(f.title);
+    findings.push(makeFinding(f));
+  };
+
+  let root;
+  try {
+    root = await fetchText(url.toString());
+  } catch {
+    return findings;
+  }
+
+  // CSP value analysis
+  const csp = root.headers.get("content-security-policy");
+  if (csp) {
+    if (/'unsafe-inline'/.test(csp)) {
+      add({
+        title: "CSP allows 'unsafe-inline'",
+        severity: "medium",
+        description: "Your Content-Security-Policy permits inline scripts/styles, which defeats most XSS protections CSP provides.",
+        evidence: csp.slice(0, 160),
+      });
+    }
+    if (/'unsafe-eval'/.test(csp)) {
+      add({
+        title: "CSP allows 'unsafe-eval'",
+        severity: "medium",
+        description: "CSP allows eval(). Any XSS becomes much more powerful.",
+        evidence: csp.slice(0, 160),
+      });
+    }
+    if (/default-src\s+\*/.test(csp)) {
+      add({
+        title: "CSP default-src is wildcard",
+        severity: "medium",
+        description: "default-src * effectively disables CSP. Tighten to specific origins.",
+      });
+    }
+  }
+
+  // Cookie flag audit
+  const cookies = root.headers.get("set-cookie");
+  if (cookies) {
+    if (!/;\s*Secure/i.test(cookies)) {
+      add({
+        title: "Cookies set without Secure flag",
+        severity: "medium",
+        description: "Set-Cookie headers don't include Secure, so cookies can travel over plain HTTP.",
+      });
+    }
+    if (!/;\s*HttpOnly/i.test(cookies)) {
+      add({
+        title: "Cookies set without HttpOnly",
+        severity: "medium",
+        description: "Cookies are readable from JavaScript. If you store session tokens in them, XSS can steal sessions.",
+      });
+    }
+    if (!/;\s*SameSite=/i.test(cookies)) {
+      add({
+        title: "Cookies missing SameSite",
+        severity: "low",
+        description: "Without SameSite, cookies are sent on cross-site requests and may enable CSRF.",
+      });
+    }
+  }
+
+  // HSTS strength
+  const hsts = root.headers.get("strict-transport-security");
+  if (hsts && !/max-age=(?:[3-9]\d{6,}|[1-9]\d{7,})/.test(hsts)) {
+    add({
+      title: "Weak HSTS max-age",
+      severity: "low",
+      description: "HSTS max-age is below 6 months. Recommended: at least 15768000 (6 months), ideally 31536000 (1 year).",
+      evidence: hsts,
+    });
+  }
+
+  // Form CSRF heuristics
+  const forms = root.text.match(/<form[\s\S]*?<\/form>/gi) ?? [];
+  for (const f of forms) {
+    const isPost = /method=["']?post/i.test(f);
+    if (!isPost) continue;
+    if (!/csrf|authenticity_token|x[_-]token/i.test(f)) {
+      add({
+        title: "POST form without obvious CSRF token",
+        severity: "low",
+        description: "Found a <form method=\"post\"> with no field that looks like a CSRF token. Confirm your backend rejects cross-site POSTs (SameSite cookies or token).",
+      });
+      break;
+    }
+  }
+
+  // Open redirect probe — common params
+  for (const param of ["next", "redirect", "return", "url"]) {
+    try {
+      const probe = new URL(url.toString());
+      probe.searchParams.set(param, "https://evil.example.com/");
+      const r = await fetch(probe.toString(), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(5_000),
+        headers: { "User-Agent": "VibeSafelyBot/1.0" },
+      });
+      const loc = r.headers.get("location") ?? "";
+      if (r.status >= 300 && r.status < 400 && /evil\.example\.com/.test(loc)) {
+        add({
+          title: `Open redirect via ?${param}=`,
+          severity: "high",
+          description: `The app follows the ?${param}= parameter to an attacker-controlled domain. Phishers can craft links that look like yours but bounce to their site.`,
+          evidence: `Location: ${loc}`,
+        });
+        break;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // Crawl same-origin links (depth 1, up to DEEP_MAX_PAGES) and re-run light checks.
+  const links = new Set<string>();
+  const linkRe = /<a[^>]+href=["']([^"'#]+)["']/gi;
+  let lm;
+  while ((lm = linkRe.exec(root.text))) {
+    try {
+      const u = new URL(lm[1], url);
+      if (u.origin === url.origin && u.pathname !== url.pathname) {
+        links.add(u.toString());
+        if (links.size >= DEEP_MAX_PAGES) break;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  for (const link of links) {
+    try {
+      const r = await fetchText(link, 8_000);
+      if (!r.ok) continue;
+      // Re-scan body for secrets across pages.
+      const before = findings.length;
+      await scanForSecrets(r.text, link, findings);
+      // Keep titles set in sync with what scanForSecrets pushed.
+      for (let i = before; i < findings.length; i++) seenTitles.add(findings[i].title);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // Supabase project probe — try common public tables anonymously.
+  const supMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
+  if (supMatch) {
+    const anonMatch = root.text.match(/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g);
+    const anonKey = (anonMatch ?? []).find((m) => {
+      try {
+        const p = JSON.parse(atob(m.split(".")[1]));
+        return p.role === "anon";
+      } catch {
+        return false;
+      }
+    });
+    if (anonKey) {
+      for (const table of ["profiles", "users", "orders", "payments", "messages"]) {
+        try {
+          const r = await fetch(`${supMatch[0]}/rest/v1/${table}?select=*&limit=1`, {
+            headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+            signal: AbortSignal.timeout(5_000),
+          });
+          if (r.ok) {
+            const body = await r.text();
+            if (body.startsWith("[") && body.length > 5) {
+              add({
+                title: `Supabase table "${table}" readable by anonymous users`,
+                severity: "critical",
+                description: `Anyone can SELECT from public.${table} with the anon key embedded in your bundle. Enable RLS and write policies scoped to auth.uid().`,
+                evidence: body.slice(0, 160),
+              });
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 async function scanForSecrets(text: string, source: string, findings: Finding[]) {
   for (const p of SECRET_PATTERNS) {
     const matches = text.match(p.re);

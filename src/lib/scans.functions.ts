@@ -37,53 +37,17 @@ export const createScan = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     // Fire-and-forget background scan. Errors are caught and written into the row.
-    void runScanBackground(row.id, data.url, data.type);
+    void runScanInBackground(row.id, data.url, data.type);
     return { id: row.id };
   });
 
-async function runScanBackground(
+async function runScanInBackground(
   scanId: string,
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  // Server-only modules loaded lazily to keep them out of client bundles.
-  const [{ supabaseAdmin }, { runStarterScan, addFixPrompts }] = await Promise.all([
-    import("@/integrations/supabase/client.server"),
-    import("@/lib/scanner.server"),
-  ]);
-
-  try {
-    await supabaseAdmin
-      .from("scans")
-      .update({ status: "running", started_at: new Date().toISOString() })
-      .eq("id", scanId);
-
-    // For Milestone 1+2 all tiers share the starter engine. Deep/continuous
-    // will get extra checks in a follow-up.
-    const findings = await runStarterScan(url);
-    const withPrompts = await addFixPrompts(findings);
-
-    await supabaseAdmin
-      .from("scans")
-      .update({
-        status: "complete",
-        finished_at: new Date().toISOString(),
-        results: {
-          findings: withPrompts,
-          summary: { total: withPrompts.length, engine: "starter-v1", tier: type },
-        } as unknown as never,
-      })
-      .eq("id", scanId);
-  } catch (e) {
-    await supabaseAdmin
-      .from("scans")
-      .update({
-        status: "error",
-        finished_at: new Date().toISOString(),
-        error: (e as Error).message ?? "Scan failed",
-      })
-      .eq("id", scanId);
-  }
+  const { runScanJob } = await import("@/lib/scan-runner.server");
+  await runScanJob(scanId, url, type);
 }
 
 export const listMyScans = createServerFn({ method: "GET" })
