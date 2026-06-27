@@ -1,8 +1,7 @@
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,57 +90,81 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-6">
-      <div className="w-full max-w-md">
-        <a href="/" className="mb-8 flex items-center justify-center gap-2 font-mono text-lg font-semibold">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Shield className="h-4 w-4" />
-          </span>
-          VibeSafely
-        </a>
-        <div className="rounded-2xl border border-border/60 bg-card p-8">
-          <h1 className="font-mono text-2xl font-semibold">
-            {mode === "signup" ? "Create your account" : "Welcome back"}
+    <div className="grid min-h-screen bg-background md:grid-cols-2">
+      {/* Left brand panel */}
+      <div className="relative hidden overflow-hidden border-r border-border md:flex md:flex-col md:justify-between md:p-10">
+        <div className="absolute inset-0 grid-bg opacity-40" />
+        <div className="absolute inset-0 scanline opacity-30" />
+        <Link to="/" className="relative flex items-center gap-2.5">
+          <span className="grid h-7 w-7 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-xs font-bold text-primary">//</span>
+          <span className="font-mono text-sm font-semibold">vibesafely<span className="text-primary">.</span></span>
+        </Link>
+        <div className="relative">
+          <p className="font-display text-5xl leading-[1.05] tracking-tight">
+            "Found 3 leaked keys and an open table in ninety seconds."
+          </p>
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            — solo founder · lovable · 2026
+          </p>
+        </div>
+        <div className="relative font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          ssh: scanner@vibesafely · port 443
+        </div>
+      </div>
+
+      {/* Right form panel */}
+      <div className="flex items-center justify-center p-6 md:p-10">
+        <div className="w-full max-w-sm">
+          <Link to="/" className="mb-10 flex items-center gap-2 font-mono text-sm md:hidden">
+            <span className="grid h-6 w-6 place-items-center rounded-sm border border-primary/60 bg-primary/10 text-[11px] font-bold text-primary">//</span>
+            vibesafely.
+          </Link>
+          <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+            {mode === "signup" ? "01 · create account" : "01 · sign in"}
+          </div>
+          <h1 className="mt-3 font-display text-4xl tracking-tight">
+            {mode === "signup" ? "Start scanning." : "Welcome back."}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signup" ? "Free Starter Scan included." : "Sign in to view your scans."}
           </p>
 
           <Button
             type="button"
             variant="outline"
-            className="mt-6 w-full"
+            className="mt-8 w-full font-mono"
             onClick={handleGoogle}
             disabled={loading}
           >
-            Continue with Google
+            continue with google
           </Button>
 
-          <div className="relative my-6 text-center text-xs uppercase text-muted-foreground">
-            <span className="bg-card px-3">or</span>
-            <div className="absolute left-0 right-0 top-1/2 -z-10 h-px bg-border" />
+          <div className="my-6 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or email
+            <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+              <Label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</Label>
+              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="mt-1.5 font-mono" />
             </div>
             <div>
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+              <Label htmlFor="password" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">password</Label>
+              <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="mt-1.5 font-mono" />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "..." : mode === "signup" ? "Create account" : "Sign in"}
+            <Button type="submit" className="w-full font-mono" disabled={loading}>
+              {loading ? "…" : mode === "signup" ? "create account →" : "sign in →"}
             </Button>
           </form>
 
           <button
             type="button"
             onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-            className="mt-5 block w-full text-center text-sm text-muted-foreground hover:text-foreground"
+            className="mt-6 block w-full text-center font-mono text-[12px] text-muted-foreground hover:text-foreground"
           >
-            {mode === "signup" ? "Have an account? Sign in" : "New here? Create an account"}
+            {mode === "signup" ? "have an account? sign in →" : "new here? create account →"}
           </button>
         </div>
       </div>
