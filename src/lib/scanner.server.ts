@@ -35,9 +35,18 @@ const SECURITY_HEADERS = [
   { name: "referrer-policy", severity: "low" as Severity },
 ];
 
+// Deterministic short key so the same finding has the same id across re-scans.
+// Powers triage (dismiss persists) and scan-to-scan diff (NEW/RESOLVED).
+export function findingKey(title: string, evidence?: string): string {
+  const s = `${title}|${(evidence ?? "").slice(0, 60)}`;
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 function makeFinding(partial: Omit<Finding, "id" | "fix_prompt">): Finding {
   return {
-    id: crypto.randomUUID(),
+    id: findingKey(partial.title, partial.evidence),
     fix_prompt: undefined,
     ...partial,
   };
