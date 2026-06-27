@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Share2 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getScan } from "@/lib/scans.functions";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
@@ -61,6 +62,16 @@ function ScanDetail() {
             <p className="mt-1 text-xs text-muted-foreground">
               Started {new Date(scan.created_at).toLocaleString()}
             </p>
+
+            {scan.status === "complete" && (
+              <div className="mt-4">
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/trust/$id" params={{ id: scan.id }} target="_blank">
+                    <Share2 className="h-4 w-4" /> Public trust page & badge
+                  </Link>
+                </Button>
+              </div>
+            )}
 
             {scan.error && (
               <div className="mt-6 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
