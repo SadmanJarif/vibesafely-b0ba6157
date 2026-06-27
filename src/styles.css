@@ -192,3 +192,13 @@
     color-mix(in oklch, var(--color-primary) 9%, transparent) 4px
   );
 }
+
+@utility ticker-track {
+  animation: ticker-scroll 50s linear infinite;
+  will-change: transform;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
