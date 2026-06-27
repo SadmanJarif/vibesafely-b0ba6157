@@ -269,6 +269,22 @@ function FindingList({
           />
         ))}
       </div>
+
+      {Array.isArray(results?._diag) && results._diag.length > 0 && (
+        <details className="no-print mt-8 border border-border bg-card">
+          <summary className="cursor-pointer list-none px-4 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
+            scan diagnostics · {results._diag.length} skipped check{results._diag.length === 1 ? "" : "s"}
+          </summary>
+          <ul className="space-y-1 border-t border-border p-4 font-mono text-[11px] text-muted-foreground">
+            {results._diag.slice(0, 40).map((d: { check: string; error: string }, i: number) => (
+              <li key={i} className="flex gap-3">
+                <span className="shrink-0 text-foreground/70">{d.check}</span>
+                <span className="truncate">— {d.error}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
