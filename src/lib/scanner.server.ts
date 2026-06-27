@@ -1,6 +1,19 @@
-// Server-only scanner engine. Runs against an arbitrary public URL,
+// Server-only scanner engine v2. Runs against an arbitrary public URL,
 // extracts heuristic security findings, then asks Lovable AI Gateway to
 // generate copy-paste fix prompts for each finding.
+//
+// v2 highlights vs v1:
+//   - more secret patterns (GitHub, Slack, Twilio, Mapbox, npm, Firebase…)
+//   - JWT decoder shared across secret + supabase probes
+//   - entropy guard on the generic SECRET=… pattern (kills bundled CSS noise)
+//   - dedupe by deterministic findingKey across pages
+//   - new probes: sourcemaps, backup/config files, admin panels, server fingerprint
+//     security.txt, GraphQL introspection, reflected-XSS canary, Firebase RTDB,
+//     S3 listings, Supabase Storage bucket listing
+//   - safeCheck() wraps every probe in error boundary + diagnostics
+//   - pLimit() bounds parallel asset fetches
+//   - fetchText() retries once on 5xx / network errors
+//   - optional progress writer for live status updates
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText } from "ai";
@@ -16,24 +29,61 @@ export interface Finding {
   fix_prompt?: string;
 }
 
-const SECRET_PATTERNS: Array<{ name: string; re: RegExp; severity: Severity }> = [
-  { name: "Supabase service-role JWT", re: /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, severity: "critical" },
+export interface DiagEntry {
+  check: string;
+  error: string;
+}
+
+export interface ScanContext {
+  findings: Finding[];
+  seen: Set<string>; // findingKey() values already added — dedupe
+  diag: DiagEntry[];
+  progress?: (label: string) => void | Promise<void>;
+}
+
+export interface ScanResult {
+  findings: Finding[];
+  diag: DiagEntry[];
+}
+
+const UA = "VibeSafelyBot/1.0 (+https://vibesafely.app)";
+
+// ─── Secret patterns ────────────────────────────────────────────────────────
+
+const SECRET_PATTERNS: Array<{ name: string; re: RegExp; severity: Severity; entropy?: boolean }> = [
+  // JWTs are handled specially via decodeJwt() below.
+  { name: "JWT (privileged role)", re: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, severity: "critical" },
   { name: "Supabase sb_secret key", re: /sb_secret_[A-Za-z0-9_-]{20,}/g, severity: "critical" },
-  { name: "OpenAI API key", re: /sk-(?:proj-)?[A-Za-z0-9-_]{20,}/g, severity: "critical" },
-  { name: "Anthropic API key", re: /sk-ant-[A-Za-z0-9-_]{20,}/g, severity: "critical" },
+  { name: "OpenAI API key", re: /sk-(?:proj-)?[A-Za-z0-9_-]{32,}/g, severity: "critical" },
+  { name: "Anthropic API key", re: /sk-ant-[A-Za-z0-9_-]{20,}/g, severity: "critical" },
   { name: "Stripe live secret", re: /sk_live_[A-Za-z0-9]{20,}/g, severity: "critical" },
+  { name: "Stripe restricted key", re: /rk_live_[A-Za-z0-9]{20,}/g, severity: "critical" },
   { name: "AWS access key", re: /AKIA[0-9A-Z]{16}/g, severity: "critical" },
+  { name: "GitHub personal token", re: /gh[pousr]_[A-Za-z0-9]{30,}/g, severity: "critical" },
+  { name: "GitLab personal token", re: /glpat-[A-Za-z0-9_-]{20,}/g, severity: "critical" },
+  { name: "Slack bot/user token", re: /xox[baprs]-[A-Za-z0-9-]{10,}/g, severity: "critical" },
+  { name: "Slack incoming webhook", re: /https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+/g, severity: "high" },
+  { name: "Discord webhook", re: /https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/g, severity: "high" },
+  { name: "SendGrid API key", re: /SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/g, severity: "critical" },
+  { name: "Mailgun API key", re: /key-[a-z0-9]{32}/g, severity: "high" },
+  { name: "Twilio account SID", re: /AC[a-f0-9]{32}/g, severity: "high" },
+  { name: "Mapbox secret token", re: /sk\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, severity: "high" },
+  { name: "npm publish token", re: /npm_[A-Za-z0-9]{36}/g, severity: "critical" },
   { name: "Google API key", re: /AIza[0-9A-Za-z\-_]{35}/g, severity: "high" },
-  { name: "Generic .env-style secret", re: /(?:SECRET|API_KEY|PRIVATE_KEY)\s*=\s*["']?[A-Za-z0-9_\-]{16,}/gi, severity: "high" },
+  { name: "Cloudflare API token", re: /[A-Za-z0-9_-]{40}(?=[^A-Za-z0-9_-]|$)(?<=cloudflare[^"'\n]{0,40}[^A-Za-z0-9_-])/gi, severity: "high" },
+  { name: "Generic .env-style secret", re: /(?:SECRET|API[_-]?KEY|PRIVATE[_-]?KEY|TOKEN)\s*[=:]\s*["']([A-Za-z0-9_/+\-]{20,})["']/gi, severity: "high", entropy: true },
 ];
 
 const SECURITY_HEADERS = [
-  { name: "content-security-policy", severity: "medium" as Severity },
-  { name: "strict-transport-security", severity: "medium" as Severity },
-  { name: "x-content-type-options", severity: "low" as Severity },
-  { name: "x-frame-options", severity: "low" as Severity },
-  { name: "referrer-policy", severity: "low" as Severity },
+  { name: "content-security-policy", weight: "medium" as Severity },
+  { name: "strict-transport-security", weight: "medium" as Severity },
+  { name: "x-content-type-options", weight: "low" as Severity },
+  { name: "x-frame-options", weight: "low" as Severity },
+  { name: "referrer-policy", weight: "low" as Severity },
+  { name: "permissions-policy", weight: "low" as Severity },
 ];
+
+// ─── Utilities ──────────────────────────────────────────────────────────────
 
 // Deterministic short key so the same finding has the same id across re-scans.
 // Powers triage (dismiss persists) and scan-to-scan diff (NEW/RESOLVED).
@@ -44,28 +94,74 @@ export function findingKey(title: string, evidence?: string): string {
   return (h >>> 0).toString(36);
 }
 
-function makeFinding(partial: Omit<Finding, "id" | "fix_prompt">): Finding {
-  return {
-    id: findingKey(partial.title, partial.evidence),
-    fix_prompt: undefined,
-    ...partial,
+function add(ctx: ScanContext, partial: Omit<Finding, "id" | "fix_prompt">): void {
+  const id = findingKey(partial.title, partial.evidence);
+  if (ctx.seen.has(id)) return;
+  ctx.seen.add(id);
+  ctx.findings.push({ id, fix_prompt: undefined, ...partial });
+}
+
+async function safeCheck<T>(ctx: ScanContext, name: string, fn: () => Promise<T>): Promise<T | undefined> {
+  try {
+    if (ctx.progress) await ctx.progress(name);
+    return await fn();
+  } catch (e) {
+    ctx.diag.push({ check: name, error: (e as Error).message ?? String(e) });
+    return undefined;
+  }
+}
+
+function pLimit(concurrency: number) {
+  let active = 0;
+  const queue: Array<() => void> = [];
+  const next = () => {
+    active--;
+    const r = queue.shift();
+    if (r) r();
+  };
+  return async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (active >= concurrency) await new Promise<void>((res) => queue.push(res));
+    active++;
+    try { return await fn(); } finally { next(); }
   };
 }
 
-async function fetchText(url: string, timeoutMs = 10_000) {
+async function fetchOnce(url: string, init: RequestInit, timeoutMs: number) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch(url, {
+      ...init,
       signal: ctrl.signal,
-      redirect: "follow",
-      headers: { "User-Agent": "VibeSafelyBot/1.0 (+https://vibesafely.app)" },
+      headers: { "User-Agent": UA, ...(init.headers ?? {}) },
     });
-    const text = await r.text();
-    return { ok: r.ok, status: r.status, headers: r.headers, text };
+    return r;
   } finally {
     clearTimeout(t);
   }
+}
+
+async function fetchText(url: string, timeoutMs = 10_000) {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetchOnce(url, { redirect: "follow" }, timeoutMs);
+      // Retry once on transient 5xx
+      if (r.status >= 500 && r.status < 600 && attempt === 0) {
+        await new Promise((res) => setTimeout(res, 300 + Math.random() * 400));
+        continue;
+      }
+      const text = await r.text();
+      return { ok: r.ok, status: r.status, headers: r.headers, text };
+    } catch (e) {
+      lastErr = e;
+      if (attempt === 0) {
+        await new Promise((res) => setTimeout(res, 300 + Math.random() * 400));
+        continue;
+      }
+    }
+  }
+  throw lastErr;
 }
 
 function extractScripts(html: string, base: URL): string[] {
@@ -73,176 +169,296 @@ function extractScripts(html: string, base: URL): string[] {
   const re = /<script[^>]+src=["']([^"']+)["']/gi;
   let m;
   while ((m = re.exec(html))) {
-    try {
-      urls.add(new URL(m[1], base).toString());
-    } catch {
-      /* ignore */
-    }
+    try { urls.add(new URL(m[1], base).toString()); } catch { /* ignore */ }
   }
   return Array.from(urls).slice(0, 8);
 }
 
-export async function runStarterScan(targetUrl: string): Promise<Finding[]> {
-  const url = new URL(targetUrl);
-  const findings: Finding[] = [];
-
-  // 1. Fetch root.
-  let root;
+function decodeJwt(token: string): Record<string, unknown> | null {
   try {
-    root = await fetchText(url.toString());
-  } catch (e) {
-    findings.push(
-      makeFinding({
-        title: "Site unreachable",
-        severity: "high",
-        description: `Could not fetch ${url.toString()}: ${(e as Error).message}`,
-      }),
-    );
-    return findings;
-  }
+    const part = token.split(".")[1];
+    // base64url → base64
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (part.length % 4)) % 4);
+    return JSON.parse(atob(b64));
+  } catch { return null; }
+}
 
-  // 2. HTTPS
-  if (url.protocol !== "https:") {
-    findings.push(
-      makeFinding({
-        title: "Site served over plain HTTP",
-        severity: "high",
-        description: "Traffic to your app is unencrypted. Anyone on the network can read tokens and session data.",
-      }),
-    );
+function shannonEntropy(s: string): number {
+  const freq: Record<string, number> = {};
+  for (const c of s) freq[c] = (freq[c] ?? 0) + 1;
+  let h = 0;
+  const len = s.length;
+  for (const k in freq) {
+    const p = freq[k] / len;
+    h -= p * Math.log2(p);
   }
+  return h;
+}
 
-  // 3. Security headers
-  for (const h of SECURITY_HEADERS) {
-    if (!root.headers.get(h.name)) {
-      findings.push(
-        makeFinding({
-          title: `Missing ${h.name} header`,
-          severity: h.severity,
-          description: `The response does not include a ${h.name} header. This weakens browser-level protections.`,
-        }),
-      );
+function ctx(progress?: ScanContext["progress"]): ScanContext {
+  return { findings: [], seen: new Set(), diag: [], progress };
+}
+
+// ─── Secret scan ────────────────────────────────────────────────────────────
+
+async function scanForSecrets(text: string, source: string, c: ScanContext) {
+  for (const p of SECRET_PATTERNS) {
+    const matches = text.match(p.re);
+    if (!matches) continue;
+
+    const accepted: string[] = [];
+    for (const m of matches) {
+      if (p.name === "JWT (privileged role)") {
+        const payload = decodeJwt(m);
+        if (!payload) continue;
+        const role = String(payload.role ?? "");
+        // Only treat service_role / admin-ish roles as critical.
+        // anon + authenticated + missing-role are public/safe.
+        if (role === "service_role" || role === "admin" || role === "supabase_admin") {
+          accepted.push(m);
+        }
+        continue;
+      }
+      if (p.entropy) {
+        // pattern has a capture group with the secret value
+        const re = new RegExp(p.re.source, p.re.flags.replace("g", ""));
+        const sub = re.exec(m);
+        const value = sub?.[1] ?? m;
+        if (!/\d/.test(value)) continue;            // require digit
+        if (shannonEntropy(value) < 3.5) continue;  // kill repeating/lookup table values
+        accepted.push(m);
+        continue;
+      }
+      accepted.push(m);
     }
+
+    if (accepted.length === 0) continue;
+    add(c, {
+      title: `Exposed secret: ${p.name}`,
+      severity: p.severity,
+      description: `Found a ${p.name} reachable from ${source}. Anyone viewing your site can extract it. Rotate the credential immediately and move it server-side.`,
+      evidence: accepted[0].slice(0, 90) + (accepted[0].length > 90 ? "…" : ""),
+    });
+  }
+}
+
+// ─── Starter scan ───────────────────────────────────────────────────────────
+
+export async function runStarterScan(targetUrl: string, progress?: ScanContext["progress"]): Promise<ScanResult> {
+  const url = new URL(targetUrl);
+  const c = ctx(progress);
+
+  // Root fetch
+  let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
+  await safeCheck(c, "fetch root", async () => {
+    root = await fetchText(url.toString());
+  });
+
+  if (!root) {
+    add(c, {
+      title: "Site unreachable",
+      severity: "high",
+      description: `Could not load ${url.toString()} after retries. Confirm the host is publicly reachable. Asset-level probes will continue best-effort.`,
+    });
   }
 
-  // 4. Permissive CORS
-  const cors = root.headers.get("access-control-allow-origin");
-  if (cors === "*") {
-    findings.push(
-      makeFinding({
+  // HTTPS
+  if (url.protocol !== "https:") {
+    add(c, {
+      title: "Site served over plain HTTP",
+      severity: "high",
+      description: "Traffic to your app is unencrypted. Anyone on the network can read tokens and session data.",
+    });
+  }
+
+  // Collapsed missing-headers finding
+  if (root) {
+    const missing: { name: string; weight: Severity }[] = [];
+    for (const h of SECURITY_HEADERS) {
+      if (!root.headers.get(h.name)) missing.push({ name: h.name, weight: h.weight });
+    }
+    if (missing.length > 0) {
+      const order: Severity[] = ["low", "medium", "high", "critical"];
+      const sev = missing.map((m) => m.weight).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+      add(c, {
+        title: `Missing ${missing.length} security header${missing.length === 1 ? "" : "s"}`,
+        severity: sev,
+        description: "Browser-level protections are missing. Add the listed response headers in your edge/server config.",
+        evidence: missing.map((m) => m.name).join(", "),
+      });
+    }
+
+    // Server / framework fingerprint disclosure
+    const fp: string[] = [];
+    for (const h of ["server", "x-powered-by", "x-aspnet-version", "x-aspnetmvc-version"]) {
+      const v = root.headers.get(h);
+      // ignore the boring "cloudflare" / "nginx" with no version
+      if (v && /\d/.test(v)) fp.push(`${h}: ${v}`);
+    }
+    if (fp.length > 0) {
+      add(c, {
+        title: "Server software version disclosed",
+        severity: "low",
+        description: "Response headers leak the exact server / framework version. Attackers can match it against known CVEs. Strip these at your CDN or reverse proxy.",
+        evidence: fp.join(" · "),
+      });
+    }
+
+    // Permissive CORS
+    const cors = root.headers.get("access-control-allow-origin");
+    if (cors === "*") {
+      add(c, {
         title: "Wildcard CORS on root response",
         severity: "medium",
         description: "Access-Control-Allow-Origin: * allows any site to read responses from your origin in some flows.",
-      }),
-    );
-  }
+      });
+    }
 
-  // 5. Secret scan on HTML
-  await scanForSecrets(root.text, url.toString(), findings);
-
-  // 6. Mixed-content quick scan (https page loading http resources)
-  if (url.protocol === "https:" && /src=["']http:\/\//i.test(root.text)) {
-    findings.push(
-      makeFinding({
+    // Mixed content — ignore SVG xmlns and analytics no-op
+    const mixed = root.text.match(/src=["']http:\/\/[^"']+/gi) ?? [];
+    const realMixed = mixed.filter((m) => !/w3\.org\/2000\/svg/.test(m));
+    if (url.protocol === "https:" && realMixed.length > 0) {
+      add(c, {
         title: "Mixed content",
         severity: "medium",
         description: "The HTTPS page loads at least one resource over plain HTTP. Browsers may block it and it weakens HTTPS.",
-      }),
-    );
-  }
-
-  // 7. Scripts: pull up to 8 bundle URLs, scan each for secrets
-  const scripts = extractScripts(root.text, url);
-  for (const s of scripts) {
-    try {
-      const r = await fetchText(s, 8_000);
-      if (r.ok) await scanForSecrets(r.text, s, findings);
-    } catch {
-      /* ignore individual asset failures */
+        evidence: realMixed[0].slice(0, 120),
+      });
     }
-  }
 
-  // 8. robots.txt sanity
-  try {
-    const robots = await fetchText(new URL("/robots.txt", url).toString(), 5_000);
-    if (robots.ok && /Disallow:\s*\/admin/i.test(robots.text)) {
-      findings.push(
-        makeFinding({
-          title: "Admin path leaked via robots.txt",
-          severity: "low",
-          description: "robots.txt names an /admin path. Attackers read robots.txt to discover hidden routes.",
-        }),
-      );
-    }
-  } catch {
-    /* ignore */
-  }
+    // Secret scan on root HTML
+    await safeCheck(c, "secret scan: root html", () => scanForSecrets(root!.text, url.toString(), c));
 
-  // 9. /.env or /.git probe
-  for (const path of [".env", ".git/config"]) {
-    try {
-      const r = await fetchText(new URL("/" + path, url).toString(), 5_000);
-      if (r.ok && r.status === 200 && r.text.length > 5 && !/<html/i.test(r.text)) {
-        findings.push(
-          makeFinding({
-            title: `Publicly accessible /${path}`,
-            severity: "critical",
-            description: `/${path} returns a 200 with non-HTML content — it's being served to the public internet.`,
-            evidence: r.text.slice(0, 200),
-          }),
-        );
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-
-  // 10. Supabase URL detection without RLS check (informational gate)
-  const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
-  if (supabaseMatch) {
-    findings.push(
-      makeFinding({
+    // Supabase URL detection (informational)
+    const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
+    if (supabaseMatch) {
+      add(c, {
         title: "Supabase project detected — confirm RLS is enabled",
         severity: "low",
-        description: `Detected Supabase project URL ${supabaseMatch[0]} in your bundle. Make sure every public table has Row-Level Security policies; Lovable's Deep Scan probes them.`,
-      }),
+        description: `Detected Supabase project URL ${supabaseMatch[0]} in your bundle. Make sure every public table has Row-Level Security policies; Deep Scan probes them.`,
+      });
+    }
+
+    // Bundle scripts: parallel + secret scan + sourcemap probe
+    const scripts = extractScripts(root.text, url);
+    const limit = pLimit(4);
+    await Promise.all(
+      scripts.map((s) =>
+        limit(async () => {
+          await safeCheck(c, `bundle: ${s.slice(0, 60)}`, async () => {
+            const r = await fetchText(s, 8_000);
+            if (r.ok) await scanForSecrets(r.text, s, c);
+          });
+          // Sourcemap probe — same path + ".map"
+          await safeCheck(c, `sourcemap: ${s.slice(0, 60)}`, async () => {
+            const mapUrl = s.endsWith(".map") ? s : `${s}.map`;
+            const r = await fetchText(mapUrl, 6_000);
+            if (r.ok && /"version"\s*:\s*3/.test(r.text) && /"sources"\s*:/.test(r.text)) {
+              add(c, {
+                title: "Source map publicly exposed",
+                severity: "high",
+                description: `${mapUrl} is reachable. Source maps reveal your original source code and comments. Strip them in production or restrict to authenticated users.`,
+                evidence: r.text.slice(0, 140),
+              });
+            }
+          });
+        }),
+      ),
     );
   }
 
-  return findings;
+  // robots.txt sanity
+  await safeCheck(c, "robots.txt", async () => {
+    const robots = await fetchText(new URL("/robots.txt", url).toString(), 5_000);
+    if (robots.ok && /Disallow:\s*\/admin/i.test(robots.text)) {
+      add(c, {
+        title: "Admin path hinted in robots.txt",
+        severity: "low",
+        description: "robots.txt names an /admin path. Search engines won't index it, but attackers read robots.txt first to find hidden routes.",
+      });
+    }
+  });
+
+  // Backup / config / secret files
+  const sensitivePaths = [
+    ".env", ".env.local", ".env.production", ".env.development",
+    ".git/config", ".git/HEAD",
+    "config.json", "wp-config.php.bak", "backup.sql", "dump.sql", "database.sqlite",
+  ];
+  await Promise.all(
+    sensitivePaths.map((p) =>
+      safeCheck(c, `file probe: /${p}`, async () => {
+        const r = await fetchText(new URL("/" + p, url).toString(), 5_000);
+        if (r.ok && r.status === 200 && r.text.length > 5 && !/<html/i.test(r.text)) {
+          add(c, {
+            title: `Publicly accessible /${p}`,
+            severity: "critical",
+            description: `/${p} returns a 200 with non-HTML content — it's being served to the public internet.`,
+            evidence: r.text.slice(0, 200),
+          });
+        }
+      }),
+    ),
+  );
+
+  // Admin panel discovery (login form on a 200)
+  const adminPaths = ["/admin", "/administrator", "/wp-admin", "/phpmyadmin", "/server-status"];
+  await Promise.all(
+    adminPaths.map((p) =>
+      safeCheck(c, `admin probe: ${p}`, async () => {
+        const r = await fetchText(new URL(p, url).toString(), 5_000);
+        if (!r.ok || r.status !== 200) return;
+        if (/<input[^>]+type=["']password/i.test(r.text) || /server-status/i.test(p)) {
+          add(c, {
+            title: `Admin/management surface exposed at ${p}`,
+            severity: "medium",
+            description: `${p} returns a 200 with a login or status page. Restrict it to your IP / VPN, or gate it behind auth.`,
+          });
+        }
+      }),
+    ),
+  );
+
+  // /.well-known/security.txt
+  await safeCheck(c, "security.txt", async () => {
+    const r = await fetchText(new URL("/.well-known/security.txt", url).toString(), 4_000);
+    if (!r.ok) {
+      add(c, {
+        title: "No /.well-known/securitytxt",
+        severity: "low",
+        description: "Add a /.well-known/security.txt with a contact address so researchers can responsibly disclose issues.",
+      });
+    }
+  });
+
+  return { findings: c.findings, diag: c.diag };
 }
 
-// =============== DEEP SCAN ===============
-// Adds: cookie flag audit, CSP value analysis, open-redirect probe,
-// JSON endpoint probing, multi-page crawl (up to N pages) with secret +
-// header re-checks per page, form CSRF heuristics, and Supabase public-table
-// probe when the bundle exposes a Supabase URL.
+// ─── Deep scan ──────────────────────────────────────────────────────────────
 
 const DEEP_MAX_PAGES = 8;
 
-export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
+export async function runDeepScan(targetUrl: string, progress?: ScanContext["progress"]): Promise<ScanResult> {
   const url = new URL(targetUrl);
-  // Start from the starter findings so deep is a superset.
-  const findings = await runStarterScan(targetUrl);
-  const seenTitles = new Set(findings.map((f) => f.title));
-  const add = (f: Omit<Finding, "id" | "fix_prompt">) => {
-    if (seenTitles.has(f.title)) return;
-    seenTitles.add(f.title);
-    findings.push(makeFinding(f));
+
+  // Start from starter — share its context so dedupe carries across.
+  const starter = await runStarterScan(targetUrl, progress);
+  const c: ScanContext = {
+    findings: [...starter.findings],
+    seen: new Set(starter.findings.map((f) => f.id)),
+    diag: [...starter.diag],
+    progress,
   };
 
-  let root;
-  try {
-    root = await fetchText(url.toString());
-  } catch {
-    return findings;
-  }
+  let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
+  await safeCheck(c, "deep: fetch root", async () => { root = await fetchText(url.toString()); });
+  if (!root) return { findings: c.findings, diag: c.diag };
 
   // CSP value analysis
   const csp = root.headers.get("content-security-policy");
   if (csp) {
     if (/'unsafe-inline'/.test(csp)) {
-      add({
+      add(c, {
         title: "CSP allows 'unsafe-inline'",
         severity: "medium",
         description: "Your Content-Security-Policy permits inline scripts/styles, which defeats most XSS protections CSP provides.",
@@ -250,15 +466,15 @@ export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
       });
     }
     if (/'unsafe-eval'/.test(csp)) {
-      add({
+      add(c, {
         title: "CSP allows 'unsafe-eval'",
         severity: "medium",
         description: "CSP allows eval(). Any XSS becomes much more powerful.",
         evidence: csp.slice(0, 160),
       });
     }
-    if (/default-src\s+\*/.test(csp)) {
-      add({
+    if (/default-src\s+[^;]*\*/.test(csp)) {
+      add(c, {
         title: "CSP default-src is wildcard",
         severity: "medium",
         description: "default-src * effectively disables CSP. Tighten to specific origins.",
@@ -270,32 +486,27 @@ export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
   const cookies = root.headers.get("set-cookie");
   if (cookies) {
     if (!/;\s*Secure/i.test(cookies)) {
-      add({
-        title: "Cookies set without Secure flag",
-        severity: "medium",
-        description: "Set-Cookie headers don't include Secure, so cookies can travel over plain HTTP.",
-      });
+      add(c, { title: "Cookies set without Secure flag", severity: "medium",
+        description: "Set-Cookie headers don't include Secure, so cookies can travel over plain HTTP." });
     }
     if (!/;\s*HttpOnly/i.test(cookies)) {
-      add({
-        title: "Cookies set without HttpOnly",
-        severity: "medium",
-        description: "Cookies are readable from JavaScript. If you store session tokens in them, XSS can steal sessions.",
-      });
+      add(c, { title: "Cookies set without HttpOnly", severity: "medium",
+        description: "Cookies are readable from JavaScript. If you store session tokens in them, XSS can steal sessions." });
     }
     if (!/;\s*SameSite=/i.test(cookies)) {
-      add({
-        title: "Cookies missing SameSite",
-        severity: "low",
-        description: "Without SameSite, cookies are sent on cross-site requests and may enable CSRF.",
-      });
+      add(c, { title: "Cookies missing SameSite", severity: "low",
+        description: "Without SameSite, cookies are sent on cross-site requests and may enable CSRF." });
+    }
+    if (/Domain=\.[a-z]/i.test(cookies)) {
+      add(c, { title: "Cookie scoped to a wildcard parent domain", severity: "low",
+        description: "A Set-Cookie uses Domain=.example.com, so the cookie is sent to every subdomain. Scope it to the exact host unless you need sharing." });
     }
   }
 
   // HSTS strength
   const hsts = root.headers.get("strict-transport-security");
   if (hsts && !/max-age=(?:[3-9]\d{6,}|[1-9]\d{7,})/.test(hsts)) {
-    add({
+    add(c, {
       title: "Weak HSTS max-age",
       severity: "low",
       description: "HSTS max-age is below 6 months. Recommended: at least 15768000 (6 months), ideally 31536000 (1 year).",
@@ -306,10 +517,9 @@ export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
   // Form CSRF heuristics
   const forms = root.text.match(/<form[\s\S]*?<\/form>/gi) ?? [];
   for (const f of forms) {
-    const isPost = /method=["']?post/i.test(f);
-    if (!isPost) continue;
+    if (!/method=["']?post/i.test(f)) continue;
     if (!/csrf|authenticity_token|x[_-]token/i.test(f)) {
-      add({
+      add(c, {
         title: "POST form without obvious CSRF token",
         severity: "low",
         description: "Found a <form method=\"post\"> with no field that looks like a CSRF token. Confirm your backend rejects cross-site POSTs (SameSite cookies or token).",
@@ -318,32 +528,104 @@ export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
     }
   }
 
-  // Open redirect probe — common params
-  for (const param of ["next", "redirect", "return", "url"]) {
-    try {
-      const probe = new URL(url.toString());
-      probe.searchParams.set(param, "https://evil.example.com/");
-      const r = await fetch(probe.toString(), {
-        redirect: "manual",
-        signal: AbortSignal.timeout(5_000),
-        headers: { "User-Agent": "VibeSafelyBot/1.0" },
+  // Open redirect probe — common params, bounded parallelism
+  const limit2 = pLimit(2);
+  await Promise.all(
+    ["next", "redirect", "return", "url"].map((param) =>
+      limit2(() =>
+        safeCheck(c, `open-redirect: ?${param}=`, async () => {
+          const probe = new URL(url.toString());
+          probe.searchParams.set(param, "https://evil.example.com/");
+          const r = await fetchOnce(probe.toString(), { redirect: "manual" }, 5_000);
+          const loc = r.headers.get("location") ?? "";
+          if (r.status >= 300 && r.status < 400 && /evil\.example\.com/.test(loc)) {
+            add(c, {
+              title: `Open redirect via ?${param}=`,
+              severity: "high",
+              description: `The app follows the ?${param}= parameter to an attacker-controlled domain. Phishers can craft links that look like yours but bounce to their site.`,
+              evidence: `Location: ${loc}`,
+            });
+          }
+        }),
+      ),
+    ),
+  );
+
+  // Reflected XSS canary
+  await safeCheck(c, "xss canary", async () => {
+    const canary = `vibesafely_${Math.random().toString(36).slice(2, 8)}_<svg/onload=alert(1)>`;
+    const probe = new URL(url.toString());
+    probe.searchParams.set("q", canary);
+    const r = await fetchText(probe.toString(), 6_000);
+    // The reflected canary must contain the unescaped `<svg` to count
+    if (r.ok && r.text.includes(canary)) {
+      add(c, {
+        title: "Reflected query parameter without HTML escaping",
+        severity: "medium",
+        description: "The ?q= value lands unescaped in the response body. If the canary contained <script>, it would execute. Escape user input before rendering.",
+        evidence: canary,
       });
-      const loc = r.headers.get("location") ?? "";
-      if (r.status >= 300 && r.status < 400 && /evil\.example\.com/.test(loc)) {
-        add({
-          title: `Open redirect via ?${param}=`,
-          severity: "high",
-          description: `The app follows the ?${param}= parameter to an attacker-controlled domain. Phishers can craft links that look like yours but bounce to their site.`,
-          evidence: `Location: ${loc}`,
-        });
-        break;
-      }
-    } catch {
-      /* ignore */
     }
+  });
+
+  // GraphQL introspection
+  await Promise.all(
+    ["/graphql", "/api/graphql", "/v1/graphql"].map((path) =>
+      limit2(() =>
+        safeCheck(c, `graphql introspection: ${path}`, async () => {
+          const r = await fetchOnce(new URL(path, url).toString(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: "{__schema{types{name}}}" }),
+          }, 6_000);
+          if (!r.ok) return;
+          const body = await r.text();
+          if (/__schema/.test(body) && /"types"/.test(body)) {
+            add(c, {
+              title: `GraphQL introspection enabled at ${path}`,
+              severity: "high",
+              description: "The GraphQL endpoint returns its full schema to anyone. Disable introspection in production or gate it behind auth.",
+              evidence: body.slice(0, 200),
+            });
+          }
+        }),
+      ),
+    ),
+  );
+
+  // Firebase RTDB open rules
+  const fbMatch = root.text.match(/https:\/\/[a-z0-9-]+\.firebaseio\.com/i);
+  if (fbMatch) {
+    await safeCheck(c, "firebase rtdb", async () => {
+      const r = await fetchText(`${fbMatch[0]}/.json`, 6_000);
+      if (r.ok && r.status === 200 && r.text !== "null" && !/"error"/.test(r.text)) {
+        add(c, {
+          title: "Firebase Realtime Database readable by anyone",
+          severity: "critical",
+          description: `${fbMatch[0]}/.json returns data without auth. Tighten your security rules — read should require auth at minimum.`,
+          evidence: r.text.slice(0, 200),
+        });
+      }
+    });
   }
 
-  // Crawl same-origin links (depth 1, up to DEEP_MAX_PAGES) and re-run light checks.
+  // S3 bucket listing
+  const s3Matches = root.text.match(/https:\/\/[a-z0-9-]+\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com/gi) ?? [];
+  for (const bucketUrl of Array.from(new Set(s3Matches)).slice(0, 3)) {
+    await safeCheck(c, `s3: ${bucketUrl}`, async () => {
+      const r = await fetchText(`${bucketUrl}/`, 6_000);
+      if (r.ok && /<ListBucketResult/i.test(r.text)) {
+        add(c, {
+          title: "Open S3 bucket listing",
+          severity: "high",
+          description: `${bucketUrl} returns an XML listing of its contents to anonymous users. Disable bucket listing and audit ACLs.`,
+          evidence: r.text.slice(0, 200),
+        });
+      }
+    });
+  }
+
+  // Crawl same-origin links and re-run secret scan
   const links = new Set<string>();
   const linkRe = /<a[^>]+href=["']([^"'#]+)["']/gi;
   let lm;
@@ -354,95 +636,77 @@ export async function runDeepScan(targetUrl: string): Promise<Finding[]> {
         links.add(u.toString());
         if (links.size >= DEEP_MAX_PAGES) break;
       }
-    } catch {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
   }
+  const limit4 = pLimit(4);
+  await Promise.all(
+    Array.from(links).map((link) =>
+      limit4(() =>
+        safeCheck(c, `crawl: ${link.slice(0, 60)}`, async () => {
+          const r = await fetchText(link, 8_000);
+          if (r.ok) await scanForSecrets(r.text, link, c);
+        }),
+      ),
+    ),
+  );
 
-  for (const link of links) {
-    try {
-      const r = await fetchText(link, 8_000);
-      if (!r.ok) continue;
-      // Re-scan body for secrets across pages.
-      const before = findings.length;
-      await scanForSecrets(r.text, link, findings);
-      // Keep titles set in sync with what scanForSecrets pushed.
-      for (let i = before; i < findings.length; i++) seenTitles.add(findings[i].title);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  // Supabase project probe — try common public tables anonymously.
+  // Supabase: table + storage probes
   const supMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
   if (supMatch) {
-    const anonMatch = root.text.match(/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g);
-    const anonKey = (anonMatch ?? []).find((m) => {
-      try {
-        const p = JSON.parse(atob(m.split(".")[1]));
-        return p.role === "anon";
-      } catch {
-        return false;
-      }
-    });
+    const supUrl = supMatch[0];
+    // Find anon key in bundle
+    let anonKey: string | undefined;
+    const jwts = root.text.match(/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g) ?? [];
+    for (const t of jwts) {
+      const p = decodeJwt(t);
+      if (p && (p as { role?: string }).role === "anon") { anonKey = t; break; }
+    }
     if (anonKey) {
-      for (const table of ["profiles", "users", "orders", "payments", "messages"]) {
-        try {
-          const r = await fetch(`${supMatch[0]}/rest/v1/${table}?select=*&limit=1`, {
-            headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-            signal: AbortSignal.timeout(5_000),
+      // Public tables probe
+      await Promise.all(
+        ["profiles", "users", "orders", "payments", "messages", "accounts", "subscriptions"].map((table) =>
+          limit4(() =>
+            safeCheck(c, `supabase table: ${table}`, async () => {
+              const r = await fetchOnce(`${supUrl}/rest/v1/${table}?select=*&limit=1`, {
+                headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
+              }, 5_000);
+              if (!r.ok) return;
+              const body = await r.text();
+              if (body.startsWith("[") && body.length > 5 && body !== "[]") {
+                add(c, {
+                  title: `Supabase table "${table}" readable by anonymous users`,
+                  severity: "critical",
+                  description: `Anyone can SELECT from public.${table} with the anon key embedded in your bundle. Enable RLS and write policies scoped to auth.uid().`,
+                  evidence: body.slice(0, 160),
+                });
+              }
+            }),
+          ),
+        ),
+      );
+      // Storage bucket listing
+      await safeCheck(c, "supabase storage buckets", async () => {
+        const r = await fetchOnce(`${supUrl}/storage/v1/bucket`, {
+          headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
+        }, 5_000);
+        if (!r.ok) return;
+        const body = await r.text();
+        if (body.startsWith("[") && body.length > 5 && body !== "[]") {
+          add(c, {
+            title: "Supabase Storage buckets listable by anonymous users",
+            severity: "high",
+            description: "Anonymous callers can enumerate your storage buckets. Restrict bucket-list permission and confirm each bucket's RLS policy.",
+            evidence: body.slice(0, 160),
           });
-          if (r.ok) {
-            const body = await r.text();
-            if (body.startsWith("[") && body.length > 5) {
-              add({
-                title: `Supabase table "${table}" readable by anonymous users`,
-                severity: "critical",
-                description: `Anyone can SELECT from public.${table} with the anon key embedded in your bundle. Enable RLS and write policies scoped to auth.uid().`,
-                evidence: body.slice(0, 160),
-              });
-            }
-          }
-        } catch {
-          /* ignore */
         }
-      }
+      });
     }
   }
 
-  return findings;
+  return { findings: c.findings, diag: c.diag };
 }
 
-async function scanForSecrets(text: string, source: string, findings: Finding[]) {
-  for (const p of SECRET_PATTERNS) {
-    const matches = text.match(p.re);
-    if (!matches) continue;
-    // dedupe and skip obvious public/anon JWTs (role=anon)
-    const filtered = matches.filter((m) => {
-      if (p.name.includes("JWT")) {
-        try {
-          const payload = JSON.parse(atob(m.split(".")[1]));
-          if (payload.role === "anon") return false; // safe
-          return payload.role === "service_role";
-        } catch {
-          return false;
-        }
-      }
-      return true;
-    });
-    if (filtered.length === 0) continue;
-    findings.push(
-      makeFinding({
-        title: `Exposed secret: ${p.name}`,
-        severity: p.severity,
-        description: `Found a ${p.name} in ${source}. Anyone viewing your site can extract it.`,
-        evidence: filtered[0].slice(0, 80) + "…",
-      }),
-    );
-  }
-}
-
-// ============== AI fix prompts ==============
+// ─── AI fix prompts ─────────────────────────────────────────────────────────
 
 export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
   const key = process.env.LOVABLE_API_KEY;
