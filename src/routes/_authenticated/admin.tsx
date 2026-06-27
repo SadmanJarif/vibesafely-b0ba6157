@@ -30,16 +30,19 @@ function AdminLayout() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="mx-auto max-w-6xl px-6 py-10">
-        <h1 className="font-mono text-3xl font-semibold tracking-tight">Admin</h1>
-        <nav className="mt-6 flex flex-wrap gap-1 rounded-lg border border-border/60 bg-card p-1">
+        <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">// root access</div>
+        <h1 className="mt-3 font-display text-5xl tracking-tight">Admin console.</h1>
+        <nav className="mt-8 flex flex-wrap gap-0 border-b border-border">
           {tabs.map((t) => {
             const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to);
             return (
               <Link
                 key={t.to}
                 to={t.to as "/admin"}
-                className={`rounded-md px-3 py-1.5 font-mono text-sm transition-colors ${
-                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                className={`-mb-px border-b px-4 py-2.5 font-mono text-[12px] uppercase tracking-[0.16em] transition-colors ${
+                  active
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {t.label}
@@ -47,7 +50,7 @@ function AdminLayout() {
             );
           })}
         </nav>
-        <div className="mt-8">
+        <div className="mt-10">
           <Outlet />
         </div>
       </div>
