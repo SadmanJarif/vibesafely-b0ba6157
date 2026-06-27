@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ShieldCheck, ScanSearch, Bot, AlertTriangle, Lock, Zap, KeyRound, Database, FileWarning } from "lucide-react";
+import { ShieldCheck, ScanSearch, Bot, AlertTriangle, Lock, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 
