@@ -41,13 +41,13 @@ export const createScan = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
-async function runScanBackground(
+export async function runScanBackground(
   scanId: string,
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
   // Server-only modules loaded lazily to keep them out of client bundles.
-  const [{ supabaseAdmin }, { runStarterScan, addFixPrompts }] = await Promise.all([
+  const [{ supabaseAdmin }, scanner] = await Promise.all([
     import("@/integrations/supabase/client.server"),
     import("@/lib/scanner.server"),
   ]);
@@ -55,22 +55,35 @@ async function runScanBackground(
   try {
     await supabaseAdmin
       .from("scans")
-      .update({ status: "running", started_at: new Date().toISOString() })
+      .update({ status: "running", started_at: new Date().toISOString(), error: null })
       .eq("id", scanId);
 
-    // For Milestone 1+2 all tiers share the starter engine. Deep/continuous
-    // will get extra checks in a follow-up.
-    const findings = await runStarterScan(url);
-    const withPrompts = await addFixPrompts(findings);
+    const findings =
+      type === "starter"
+        ? await scanner.runStarterScan(url)
+        : await scanner.runDeepScan(url);
+    const withPrompts = await scanner.addFixPrompts(findings);
+
+    // For continuous scans, schedule the next run 24h out.
+    const nextRunAt =
+      type === "continuous"
+        ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+        : null;
 
     await supabaseAdmin
       .from("scans")
       .update({
         status: "complete",
         finished_at: new Date().toISOString(),
+        next_run_at: nextRunAt,
         results: {
           findings: withPrompts,
-          summary: { total: withPrompts.length, engine: "starter-v1", tier: type },
+          summary: {
+            total: withPrompts.length,
+            engine: type === "starter" ? "starter-v1" : "deep-v1",
+            tier: type,
+            ran_at: new Date().toISOString(),
+          },
         } as unknown as never,
       })
       .eq("id", scanId);
