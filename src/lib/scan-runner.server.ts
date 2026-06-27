@@ -3,6 +3,89 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runStarterScan, runDeepScan, addFixPrompts } from "@/lib/scanner.server";
 
+type StoredFinding = { id: string; title: string; severity: string };
+
+async function dispatchAlerts(scanRow: {
+  id: string;
+  user_id: string;
+  url: string;
+  type: string;
+  findings: StoredFinding[];
+}) {
+  // Only alert on continuous scans — one-offs don't have a "new vs prior" signal.
+  if (scanRow.type !== "continuous") return;
+
+  // Find previous complete scan for the same user + url, before this row.
+  const { data: prev } = await supabaseAdmin
+    .from("scans")
+    .select("results, created_at")
+    .eq("user_id", scanRow.user_id)
+    .eq("url", scanRow.url)
+    .eq("status", "complete")
+    .neq("id", scanRow.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const prevFindings = ((prev?.results as { findings?: StoredFinding[] } | null)?.findings) ?? [];
+  const prevIds = new Set(prevFindings.map((f) => f.id));
+
+  // Settings (may not exist; defaults to in-app critical+high).
+  const { data: settings } = await supabaseAdmin
+    .from("notification_settings")
+    .select("*")
+    .eq("user_id", scanRow.user_id)
+    .maybeSingle();
+  const watch = new Set(settings?.alert_severities ?? ["critical", "high"]);
+  const inApp = settings?.in_app_enabled ?? true;
+  const webhookEnabled = settings?.webhook_enabled ?? false;
+  const webhookUrl = settings?.webhook_url ?? null;
+
+  // Honor user dismissals: don't alert on findings they've already ignored.
+  let host = "";
+  try { host = new URL(scanRow.url).host; } catch { /* ignore */ }
+  const { data: overrides } = await supabaseAdmin
+    .from("finding_overrides")
+    .select("finding_key, state")
+    .eq("user_id", scanRow.user_id)
+    .eq("host", host);
+  const dismissed = new Set(
+    (overrides ?? [])
+      .filter((o) => o.state === "ignored" || o.state === "false_positive")
+      .map((o) => o.finding_key),
+  );
+
+  const newAlerts = scanRow.findings.filter(
+    (f) => !prevIds.has(f.id) && watch.has(f.severity) && !dismissed.has(f.id),
+  );
+  if (newAlerts.length === 0) return;
+
+  if (inApp) {
+    await supabaseAdmin.from("notifications").insert(
+      newAlerts.map((f) => ({
+        user_id: scanRow.user_id,
+        scan_id: scanRow.id,
+        title: f.title,
+        body: `New ${f.severity} finding on ${host || scanRow.url}`,
+        severity: f.severity,
+      })),
+    );
+  }
+
+  if (webhookEnabled && webhookUrl) {
+    const text = `*VibeSafely alert* — ${newAlerts.length} new finding(s) on \`${host || scanRow.url}\`\n` +
+      newAlerts.slice(0, 8).map((f) => `• [${f.severity}] ${f.title}`).join("\n");
+    try {
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal: AbortSignal.timeout(8_000),
+      });
+    } catch { /* webhook failures shouldn't break the scan */ }
+  }
+}
+
 export async function runScanJob(
   scanId: string,
   url: string,
@@ -40,6 +123,24 @@ export async function runScanJob(
         } as unknown as never,
       })
       .eq("id", scanId);
+
+    // Look up owner so we can dispatch alerts. Best-effort — never fails the scan.
+    try {
+      const { data: owner } = await supabaseAdmin
+        .from("scans")
+        .select("user_id, url, type")
+        .eq("id", scanId)
+        .maybeSingle();
+      if (owner) {
+        await dispatchAlerts({
+          id: scanId,
+          user_id: owner.user_id,
+          url: owner.url,
+          type: owner.type,
+          findings: withPrompts as StoredFinding[],
+        });
+      }
+    } catch { /* alerts must never fail the scan */ }
   } catch (e) {
     await supabaseAdmin
       .from("scans")

@@ -92,3 +92,40 @@ export const cancelScan = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// Returns the immediate previous COMPLETE scan for the same user + URL,
+// excluding the given scan. Used to render NEW / RESOLVED diff badges.
+export const getPreviousScanFindings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: current, error: ce } = await supabase
+      .from("scans")
+      .select("url, created_at")
+      .eq("id", data.id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (ce) throw new Error(ce.message);
+    if (!current) return { findings: [] as Array<{ id: string; title: string; severity: string }>, prevScanId: null as string | null, prevAt: null as string | null };
+
+    const { data: prev, error: pe } = await supabase
+      .from("scans")
+      .select("id, results, finished_at")
+      .eq("user_id", userId)
+      .eq("url", current.url)
+      .eq("status", "complete")
+      .lt("created_at", current.created_at)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (pe) throw new Error(pe.message);
+
+    const findings =
+      ((prev?.results as { findings?: Array<{ id: string; title: string; severity: string }> } | null)?.findings) ?? [];
+    return {
+      findings: findings.map((f) => ({ id: f.id, title: f.title, severity: f.severity })),
+      prevScanId: prev?.id ?? null,
+      prevAt: prev?.finished_at ?? null,
+    };
+  });

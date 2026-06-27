@@ -1,6 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Navbar } from "@/components/Navbar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
+import { getNotificationSettings, saveNotificationSettings } from "@/lib/notifications.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — VibeSafely" }] }),
@@ -32,7 +41,117 @@ function SettingsPage() {
             </dd>
           </dl>
         </div>
+        <NotificationSettingsCard />
       </main>
+    </div>
+  );
+}
+
+const SEV_OPTIONS = ["critical", "high", "medium", "low"] as const;
+
+function NotificationSettingsCard() {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getNotificationSettings);
+  const saveFn = useServerFn(saveNotificationSettings);
+  const { data } = useQuery({ queryKey: ["notif-settings"], queryFn: () => getFn() });
+
+  const [inApp, setInApp] = useState(true);
+  const [webhookEnabled, setWebhookEnabled] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [sev, setSev] = useState<string[]>(["critical", "high"]);
+
+  useEffect(() => {
+    if (!data) return;
+    setInApp(data.in_app_enabled);
+    setWebhookEnabled(data.webhook_enabled);
+    setWebhookUrl(data.webhook_url ?? "");
+    setSev(data.alert_severities ?? ["critical", "high"]);
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      saveFn({
+        data: {
+          in_app_enabled: inApp,
+          webhook_enabled: webhookEnabled,
+          webhook_url: webhookUrl || null,
+          alert_severities: sev as ("critical" | "high" | "medium" | "low")[],
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Saved");
+      qc.invalidateQueries({ queryKey: ["notif-settings"] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  function toggleSev(s: string) {
+    setSev((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  }
+
+  return (
+    <div className="mt-8 border border-border bg-card">
+      <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        alerts
+      </div>
+      <div className="space-y-6 p-6">
+        <p className="text-sm text-muted-foreground">
+          Alerts fire when a continuous scan finds a <em>new</em> issue matching your severities. One-off scans don't trigger alerts.
+        </p>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label className="font-mono text-[12px]">in-app inbox</Label>
+            <p className="text-xs text-muted-foreground">Show new findings in the bell icon.</p>
+          </div>
+          <Switch checked={inApp} onCheckedChange={setInApp} />
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label className="font-mono text-[12px]">webhook (Slack-compatible)</Label>
+            <p className="text-xs text-muted-foreground">POSTs <code className="font-mono">{`{ text }`}</code> JSON to your URL.</p>
+          </div>
+          <Switch checked={webhookEnabled} onCheckedChange={setWebhookEnabled} />
+        </div>
+
+        {webhookEnabled && (
+          <div>
+            <Label htmlFor="webhook" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">webhook url</Label>
+            <Input
+              id="webhook"
+              type="url"
+              placeholder="https://hooks.slack.com/services/…"
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+              className="mt-1.5 font-mono"
+            />
+          </div>
+        )}
+
+        <div>
+          <Label className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">alert on</Label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SEV_OPTIONS.map((s) => {
+              const on = sev.includes(s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => toggleSev(s)}
+                  className={`border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] ${on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <Button onClick={() => save.mutate()} disabled={save.isPending} className="font-mono">
+          {save.isPending ? "saving…" : "save settings →"}
+        </Button>
+      </div>
     </div>
   );
 }

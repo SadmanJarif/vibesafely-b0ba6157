@@ -1,14 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Share2, Copy, CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowLeft, Share2, Copy, CheckCircle2, Download, FileText,
+  MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import { SeverityPill } from "@/components/SeverityPill";
 import { StatusDot } from "@/components/StatusDot";
-import { getScan } from "@/lib/scans.functions";
+import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
+import { listOverridesForHost, setOverride, clearOverride } from "@/lib/triage.functions";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
   head: () => ({ meta: [{ title: "Scan — VibeSafely" }] }),
@@ -22,12 +30,27 @@ type Finding = {
   title: string;
   severity?: "low" | "medium" | "high" | "critical" | string;
   description?: string;
+  evidence?: string;
   fix_prompt?: string;
 };
+
+type OverrideRow = {
+  finding_key: string;
+  state: "ignored" | "false_positive" | "resolved";
+  reason: string | null;
+  title: string | null;
+  updated_at: string;
+};
+
+function hostFromUrl(u: string): string {
+  try { return new URL(u).host; } catch { return ""; }
+}
 
 function ScanDetail() {
   const { id } = Route.useParams();
   const getFn = useServerFn(getScan);
+  const getPrev = useServerFn(getPreviousScanFindings);
+  const listOv = useServerFn(listOverridesForHost);
 
   const { data: scan, isLoading } = useQuery({
     queryKey: ["scan", id],
@@ -38,9 +61,29 @@ function ScanDetail() {
     },
   });
 
+  const host = scan ? hostFromUrl(scan.url) : "";
+
+  const { data: prev } = useQuery({
+    queryKey: ["scan-prev", id],
+    queryFn: () => getPrev({ data: { id } }),
+    enabled: !!scan && scan.status === "complete",
+  });
+
+  const { data: overrides } = useQuery({
+    queryKey: ["overrides", host],
+    queryFn: () => listOv({ data: { host } }),
+    enabled: !!host,
+  });
+
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      <style>{`@media print {
+        @page { margin: 14mm; }
+        .no-print { display: none !important; }
+        body { background: white !important; color: black !important; }
+        .print-page-break { page-break-after: always; }
+      }`}</style>
+      <div className="no-print"><Navbar /></div>
       <main className="mx-auto max-w-4xl px-6 py-10">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" /> back to workspace
@@ -61,13 +104,20 @@ function ScanDetail() {
                 <h1 className="font-display text-3xl tracking-tight break-all">{scan.url}</h1>
                 <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   started · {new Date(scan.created_at).toLocaleString()}
+                  {prev?.prevAt && <> · prev · {new Date(prev.prevAt).toLocaleString()}</>}
                 </p>
                 {scan.status === "complete" && (
-                  <div className="mt-5">
+                  <div className="no-print mt-5 flex flex-wrap gap-2">
                     <Button asChild size="sm" variant="outline" className="font-mono">
                       <Link to="/trust/$id" params={{ id: scan.id }} target="_blank">
                         <Share2 className="h-4 w-4" /> public trust page
                       </Link>
+                    </Button>
+                    <Button size="sm" variant="outline" className="font-mono" onClick={() => exportCsv(scan)}>
+                      <FileText className="h-4 w-4" /> export csv
+                    </Button>
+                    <Button size="sm" variant="outline" className="font-mono" onClick={() => window.print()}>
+                      <Download className="h-4 w-4" /> download pdf
                     </Button>
                   </div>
                 )}
@@ -81,7 +131,15 @@ function ScanDetail() {
             )}
 
             {scan.status === "complete" && scan.results ? (
-              <FindingList results={scan.results} />
+              <FindingList
+                results={scan.results}
+                scanId={scan.id}
+                host={host}
+                overrides={(overrides ?? []) as OverrideRow[]}
+                prevIds={new Set((prev?.findings ?? []).map((f) => f.id))}
+                hasPrev={!!prev?.prevScanId}
+                resolvedSincePrev={(prev?.findings ?? []).filter((pf) => !((scan.results as any)?.findings ?? []).some((f: Finding) => f.id === pf.id))}
+              />
             ) : scan.status === "pending" || scan.status === "running" ? (
               <div className="mt-10 border border-dashed border-border p-10 text-center">
                 <div className="font-mono text-sm text-primary">
@@ -97,9 +155,33 @@ function ScanDetail() {
   );
 }
 
-function FindingList({ results }: { results: any }) {
-  const findings: Finding[] = Array.isArray(results?.findings) ? results.findings : [];
-  if (findings.length === 0) {
+function FindingList({
+  results, scanId, host, overrides, prevIds, hasPrev, resolvedSincePrev,
+}: {
+  results: any;
+  scanId: string;
+  host: string;
+  overrides: OverrideRow[];
+  prevIds: Set<string>;
+  hasPrev: boolean;
+  resolvedSincePrev: Array<{ id: string; title: string; severity: string }>;
+}) {
+  const allFindings: Finding[] = Array.isArray(results?.findings) ? results.findings : [];
+  const overrideMap = useMemo(() => {
+    const m = new Map<string, OverrideRow>();
+    for (const o of overrides) m.set(o.finding_key, o);
+    return m;
+  }, [overrides]);
+
+  const [showDismissed, setShowDismissed] = useState(false);
+
+  const visible = allFindings.filter((f) => {
+    const ov = f.id ? overrideMap.get(f.id) : undefined;
+    if (!ov) return true;
+    return showDismissed;
+  });
+
+  if (allFindings.length === 0) {
     return (
       <div className="mt-8 border border-primary/40 bg-primary/5 p-8">
         <CheckCircle2 className="h-6 w-6 text-primary" />
@@ -112,13 +194,15 @@ function FindingList({ results }: { results: any }) {
   }
 
   const order = ["critical", "high", "medium", "low", "info"] as const;
-  const sorted = [...findings].sort(
+  const sorted = [...visible].sort(
     (a, b) => order.indexOf((a.severity ?? "info") as any) - order.indexOf((b.severity ?? "info") as any),
   );
   const counts = order.reduce<Record<string, number>>((acc, k) => {
-    acc[k] = findings.filter((f) => (f.severity ?? "info") === k).length;
+    acc[k] = allFindings.filter((f) => (f.severity ?? "info") === k && !overrideMap.has(f.id ?? "")).length;
     return acc;
   }, {});
+
+  const dismissedCount = allFindings.filter((f) => overrideMap.has(f.id ?? "")).length;
 
   return (
     <div className="mt-10">
@@ -132,17 +216,93 @@ function FindingList({ results }: { results: any }) {
         ))}
       </div>
 
+      {hasPrev && (
+        <div className="no-print mt-6 flex flex-wrap items-center gap-3 border border-border bg-card px-4 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          <span>diff vs previous</span>
+          <span className="text-primary">+ new: {sorted.filter((f) => !prevIds.has(f.id ?? "")).length}</span>
+          <span>· resolved: {resolvedSincePrev.length}</span>
+          {dismissedCount > 0 && (
+            <button
+              onClick={() => setShowDismissed((v) => !v)}
+              className="ml-auto rounded-sm border border-border px-2 py-0.5 hover:text-foreground"
+            >
+              {showDismissed ? "hide" : "show"} dismissed ({dismissedCount})
+            </button>
+          )}
+        </div>
+      )}
+      {!hasPrev && dismissedCount > 0 && (
+        <div className="no-print mt-6 flex justify-end">
+          <button
+            onClick={() => setShowDismissed((v) => !v)}
+            className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
+          >
+            {showDismissed ? "hide" : "show"} dismissed ({dismissedCount})
+          </button>
+        </div>
+      )}
+
+      {hasPrev && resolvedSincePrev.length > 0 && (
+        <div className="mt-6 border border-primary/40 bg-primary/5 p-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">resolved since last scan</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {resolvedSincePrev.slice(0, 8).map((r) => (
+              <li key={r.id} className="flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 text-primary" />
+                <span className="line-through text-muted-foreground">{r.title}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-8 space-y-3">
         {sorted.map((f, i) => (
-          <FindingCard key={f.id ?? i} f={f} />
+          <FindingCard
+            key={f.id ?? i}
+            f={f}
+            host={host}
+            scanId={scanId}
+            isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
+            override={f.id ? overrideMap.get(f.id) : undefined}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function FindingCard({ f }: { f: Finding }) {
+function FindingCard({
+  f, host, scanId, isNew, override,
+}: {
+  f: Finding;
+  host: string;
+  scanId: string;
+  isNew: boolean;
+  override?: OverrideRow;
+}) {
   const [copied, setCopied] = useState(false);
+  const qc = useQueryClient();
+  const setOv = useServerFn(setOverride);
+  const clearOv = useServerFn(clearOverride);
+
+  const mut = useMutation({
+    mutationFn: async (action: "ignored" | "false_positive" | "resolved" | "clear") => {
+      if (!f.id || !host) return;
+      if (action === "clear") {
+        await clearOv({ data: { host, finding_key: f.id } });
+      } else {
+        await setOv({ data: { host, finding_key: f.id, state: action, title: f.title } });
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["overrides", host] });
+      toast.success("Updated");
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
   async function copy() {
     if (!f.fix_prompt) return;
     await navigator.clipboard.writeText(f.fix_prompt);
@@ -150,13 +310,60 @@ function FindingCard({ f }: { f: Finding }) {
     toast.success("Fix prompt copied");
     setTimeout(() => setCopied(false), 1500);
   }
+
+  const dimmed = !!override;
+
   return (
-    <div className="border border-border bg-card">
+    <div className={`border border-border bg-card ${dimmed ? "opacity-60" : ""}`}>
       <div className="flex items-start justify-between gap-3 border-b border-border p-5">
-        <div>
-          <SeverityPill severity={f.severity} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <SeverityPill severity={f.severity} />
+            {isNew && (
+              <span className="border border-primary/60 bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-primary">
+                new
+              </span>
+            )}
+            {override && (
+              <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                {override.state.replace("_", " ")}
+              </span>
+            )}
+          </div>
           <h3 className="mt-3 font-display text-xl tracking-tight">{f.title}</h3>
           {f.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.description}</p>}
+          {f.evidence && (
+            <pre className="mt-3 overflow-x-auto border border-border bg-background p-2 font-mono text-[11px] text-muted-foreground">{f.evidence}</pre>
+          )}
+        </div>
+        <div className="no-print">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="ghost" className="h-8 w-8" disabled={mut.isPending}>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="font-mono text-[12px]">
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">triage</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => mut.mutate("ignored")}>
+                <EyeOff className="h-3.5 w-3.5" /> ignore
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => mut.mutate("false_positive")}>
+                <AlertOctagon className="h-3.5 w-3.5" /> mark false positive
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => mut.mutate("resolved")}>
+                <Check className="h-3.5 w-3.5" /> mark resolved
+              </DropdownMenuItem>
+              {override && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => mut.mutate("clear")}>
+                    <Undo2 className="h-3.5 w-3.5" /> clear triage
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       {f.fix_prompt && (
@@ -165,7 +372,7 @@ function FindingCard({ f }: { f: Finding }) {
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">fix prompt</span>
             <button
               onClick={copy}
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground hover:text-primary"
+              className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground hover:text-primary"
             >
               <Copy className="h-3 w-3" /> {copied ? "copied" : "copy"}
             </button>
@@ -175,4 +382,27 @@ function FindingCard({ f }: { f: Finding }) {
       )}
     </div>
   );
+}
+
+function exportCsv(scan: { id: string; url: string; results: any }) {
+  const findings: Finding[] = Array.isArray(scan.results?.findings) ? scan.results.findings : [];
+  const esc = (v: unknown) => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const header = ["id", "severity", "title", "description", "evidence", "fix_prompt"];
+  const rows = findings.map((f) =>
+    [f.id, f.severity, f.title, f.description, f.evidence, f.fix_prompt].map(esc).join(","),
+  );
+  const csv = [header.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const host = hostFromUrl(scan.url) || "scan";
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `vibesafely-${host}-${scan.id.slice(0, 8)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
