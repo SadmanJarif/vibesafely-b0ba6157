@@ -1,10 +1,21 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { unreadCount } from "@/lib/notifications.functions";
 
 export function Navbar() {
   const { user, isAdmin, loading } = useAuth();
+  const unreadFn = useServerFn(unreadCount);
+  const { data: unread } = useQuery({
+    queryKey: ["unread-count"],
+    queryFn: () => unreadFn(),
+    enabled: !!user,
+    refetchInterval: 60_000,
+  });
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -42,6 +53,18 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           {loading ? null : user ? (
             <>
+              <Link
+                to="/notifications"
+                className="relative rounded-sm p-1.5 text-muted-foreground hover:text-foreground"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unread && unread.count > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-primary px-1 font-mono text-[9px] font-bold text-primary-foreground">
+                    {unread.count > 99 ? "99+" : unread.count}
+                  </span>
+                ) : null}
+              </Link>
               <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
                 {user.email}
               </span>
