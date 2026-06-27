@@ -1,16 +1,36 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { listAllScans } from "@/lib/admin.functions";
+import { Button } from "@/components/ui/button";
+import { listAllScans, retryScan, adminCancelScan } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/scans")({
   component: AdminScans,
 });
 
 function AdminScans() {
+  const qc = useQueryClient();
   const fn = useServerFn(listAllScans);
-  const { data = [], isLoading } = useQuery({ queryKey: ["admin", "scans"], queryFn: () => fn() });
+  const retryFn = useServerFn(retryScan);
+  const cancelFn = useServerFn(adminCancelScan);
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["admin", "scans"],
+    queryFn: () => fn(),
+    refetchInterval: 5_000,
+  });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["admin", "scans"] });
+  const retry = useMutation({
+    mutationFn: (id: string) => retryFn({ data: { id } }),
+    onSuccess: () => { toast.success("Retry queued"); invalidate(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => cancelFn({ data: { id } }),
+    onSuccess: () => { toast.success("Cancelled"); invalidate(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
@@ -21,6 +41,7 @@ function AdminScans() {
             <th className="px-4 py-3">Type</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Created</th>
+            <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/60">
@@ -34,6 +55,26 @@ function AdminScans() {
               <td className="px-4 py-3"><Badge variant="outline">{s.type}</Badge></td>
               <td className="px-4 py-3"><Badge>{s.status}</Badge></td>
               <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</td>
+              <td className="px-4 py-3">
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => retry.mutate(s.id)}
+                    disabled={retry.isPending || s.status === "pending" || s.status === "running"}
+                  >
+                    Retry
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => cancel.mutate(s.id)}
+                    disabled={cancel.isPending || s.status === "cancelled"}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
