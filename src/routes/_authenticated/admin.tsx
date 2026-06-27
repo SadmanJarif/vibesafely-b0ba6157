@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 const tabs = [
+  { to: "/admin", label: "Overview", exact: true },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/scans", label: "Scans" },
   { to: "/admin/plans", label: "Plans" },
@@ -32,7 +33,7 @@ function AdminLayout() {
         <h1 className="font-mono text-3xl font-semibold tracking-tight">Admin</h1>
         <nav className="mt-6 flex flex-wrap gap-1 rounded-lg border border-border/60 bg-card p-1">
           {tabs.map((t) => {
-            const active = loc.pathname.startsWith(t.to);
+            const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to);
             return (
               <Link
                 key={t.to}
