@@ -3,13 +3,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { StatusDot } from "@/components/StatusDot";
+import { SectionLabel } from "@/components/SectionLabel";
 import { listMyScans, createScan } from "@/lib/scans.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -18,14 +20,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   errorComponent: ({ error }) => <div className="p-10 text-center">Error: {String(error?.message ?? error)}</div>,
   notFoundComponent: () => <div className="p-10 text-center">Not found</div>,
 });
-
-const statusColor: Record<string, string> = {
-  pending: "bg-muted text-muted-foreground",
-  running: "bg-primary/20 text-primary",
-  complete: "bg-accent/20 text-accent",
-  error: "bg-destructive/20 text-destructive",
-  cancelled: "bg-muted text-muted-foreground",
-};
 
 function Dashboard() {
   const qc = useQueryClient();
@@ -53,16 +47,25 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-6 py-12">
-        <div className="flex items-end justify-between">
+      <main className="mx-auto max-w-6xl px-6 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-mono text-3xl font-semibold tracking-tight">Your scans</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Run a free Starter Scan in 2-3 minutes.</p>
+            <SectionLabel n="//">workspace</SectionLabel>
+            <h1 className="mt-4 font-display text-5xl tracking-tight">Your scans.</h1>
+          </div>
+          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            {scans.length} total · max 5 concurrent
           </div>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
-          <h2 className="font-mono text-lg font-semibold">New scan</h2>
+        {/* Launcher */}
+        <div className="mt-10 border border-border bg-card">
+          <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              new scan
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground">$ scan --url</span>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -72,55 +75,66 @@ function Dashboard() {
               }
               create.mutate({ url, type });
             }}
-            className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto]"
+            className="grid gap-3 p-5 sm:grid-cols-[1fr_180px_auto]"
           >
             <div>
               <Label htmlFor="url" className="sr-only">URL</Label>
-              <Input id="url" placeholder="https://your-app.lovable.app" value={url} onChange={(e) => setUrl(e.target.value)} required maxLength={2048} />
+              <Input id="url" placeholder="https://your-app.lovable.app" value={url} onChange={(e) => setUrl(e.target.value)} required maxLength={2048} className="font-mono" />
             </div>
             <Select value={type} onValueChange={(v) => setType(v as "starter" | "deep" | "continuous")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="font-mono"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="starter">Starter (Free)</SelectItem>
-                <SelectItem value="deep">Deep ($15)</SelectItem>
-                <SelectItem value="continuous">Continuous ($50/mo)</SelectItem>
+                <SelectItem value="starter">starter · free</SelectItem>
+                <SelectItem value="deep">deep · $15</SelectItem>
+                <SelectItem value="continuous">continuous · $50/mo</SelectItem>
               </SelectContent>
             </Select>
-            <Button type="submit" disabled={create.isPending}>
-              <Plus className="h-4 w-4" /> Scan
+            <Button type="submit" disabled={create.isPending} className="font-mono">
+              run scan <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
         </div>
 
+        {/* Table */}
         <div className="mt-10">
+          <SectionLabel>history</SectionLabel>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="mt-6 font-mono text-sm text-muted-foreground">loading…</p>
           ) : scans.length === 0 ? (
             <EmptyState onPick={(u) => setUrl(u)} />
           ) : (
-            <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card">
+            <motion.ul
+              initial="hidden"
+              animate="show"
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
+              className="mt-6 divide-y divide-border border border-border bg-card"
+            >
+              <li className="grid grid-cols-[1fr_120px_180px_140px_24px] gap-4 px-5 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                <span>target</span>
+                <span>type</span>
+                <span>started</span>
+                <span>status</span>
+                <span />
+              </li>
               {scans.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-4 p-4">
-                  <div className="min-w-0">
-                    <Link to="/scans/$id" params={{ id: s.id }} className="block truncate font-mono text-sm text-foreground hover:text-primary">
-                      {s.url}
-                    </Link>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="outline">{s.type}</Badge>
-                      <span>{new Date(s.created_at).toLocaleString()}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-1 font-mono text-xs ${statusColor[s.status] ?? ""}`}>
-                      {s.status}
-                    </span>
-                    <Link to="/scans/$id" params={{ id: s.id }} className="text-muted-foreground hover:text-foreground">
-                      <ExternalLink className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </li>
+                <motion.li
+                  key={s.id}
+                  variants={{ hidden: { opacity: 0, y: 4 }, show: { opacity: 1, y: 0 } }}
+                >
+                  <Link
+                    to="/scans/$id"
+                    params={{ id: s.id }}
+                    className="grid grid-cols-[1fr_120px_180px_140px_24px] items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/40"
+                  >
+                    <span className="truncate font-mono text-sm">{s.url}</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{s.type}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
+                    <StatusDot status={s.status} />
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                </motion.li>
               ))}
-            </ul>
+            </motion.ul>
           )}
         </div>
       </main>
@@ -134,23 +148,23 @@ function EmptyState({ onPick }: { onPick: (url: string) => void }) {
     "https://example.com",
   ];
   return (
-    <div className="rounded-2xl border border-dashed border-border/60 bg-card/40 p-10 text-center">
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
-        <ShieldCheck className="h-6 w-6" />
+    <div className="mt-6 border border-dashed border-border bg-card/30 p-14 text-center">
+      <span className="inline-grid h-10 w-10 place-items-center border border-primary/40 bg-primary/10 text-primary">
+        <ShieldCheck className="h-5 w-5" />
       </span>
-      <h2 className="mt-4 font-mono text-xl font-semibold">Run your first scan</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        Paste your live URL above. The Starter Scan runs 10 checks for exposed
+      <h2 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h2>
+      <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+        Paste a live URL above. The Starter Scan runs 10 checks for exposed
         secrets, missing headers, and open databases — usually under 2 minutes.
       </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
         {samples.map((s) => (
           <button
             key={s}
             onClick={() => onPick(s)}
-            className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-background px-3 py-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+            className="border border-border bg-background px-3 py-1.5 font-mono text-[11px] text-muted-foreground hover:border-primary hover:text-primary"
           >
-            <Sparkles className="h-3 w-3" /> {s}
+            try → {s}
           </button>
         ))}
       </div>

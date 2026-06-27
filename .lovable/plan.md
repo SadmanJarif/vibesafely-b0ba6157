@@ -1,52 +1,53 @@
-# VibeSafely — Build Plan
+# VibeSafely — Modern UI Rebuild
 
-Building the full PRD on **Lovable Cloud** (managed Supabase). Your external project keys won't be used; everything runs on the auto-provisioned Cloud backend. Payments deferred.
+Goal: keep all existing backend, server functions, routes, and data flow exactly as-is. Only the **presentation layer** changes — design tokens, typography, layout, components, motion.
 
-## Milestone 1 — Foundation (this turn)
+## Design direction
 
-**Backend (Lovable Cloud migration)**
-- Enums: `app_role` (`user`, `admin`, `superadmin`), `scan_type` (`starter`, `deep`, `continuous`), `scan_status` (`pending`, `running`, `complete`, `error`).
-- Tables (all with GRANTs + RLS):
-  - `profiles(user_id PK→auth.users, email, display_name, banned, created_at)`
-  - `user_roles(user_id, role, PK(user_id, role))` — separate table per Lovable security rules.
-  - `scans(id, user_id, url, type, status, results jsonb, error text, created_at, updated_at)`
-  - `plans(id, slug, name, price_cents, interval, features jsonb, active)` — seeded with Starter/Deep/Continuous.
-  - `app_settings(key PK, value jsonb, updated_at)` — non-secret config only; real API keys stay in Cloud secrets.
-- Security-definer fn `has_role(uuid, app_role)` (per Lovable user-roles rule).
-- Trigger `handle_new_user()` on `auth.users` insert → creates profile + assigns `superadmin` to `sadmanmubassir@gmail.com`, otherwise `user`.
-- RLS: users see/insert own scans; admins/superadmins see all; profiles self-readable; user_roles read-self + admin manage; plans public read, admin write; app_settings admin-only.
+A single committed aesthetic — not generic SaaS:
 
-**Frontend (TanStack Start)**
-- Public routes: `/` (landing + pricing pulled from `plans`), `/pricing`, `/auth` (email+password + Google), `/auth/callback`.
-- `_authenticated/` subtree: `/dashboard` (scan list + "New Scan" CTA), `/scans/new`, `/scans/$id` (status + findings), `/settings`.
-- `_authenticated/admin/` (gated by `has_role(admin|superadmin)`): `/admin/users`, `/admin/scans`, `/admin/plans`, `/admin/settings`.
-- Design: dark, security-product feel — deep navy/charcoal background, electric cyan/lime accent, mono headings (JetBrains Mono / Space Grotesk), no purple-gradient AI cliché.
+- **Theme**: "Terminal meets editorial" — deep near-black background, sharp mono-grid lines, one electric accent (acid lime), warm off-white text. No purple gradients, no glassmorphism clichés.
+- **Typography**: `JetBrains Mono` for labels/metrics/code, `Instrument Serif` for display headlines, `Inter` for body. Loaded via `<link>` in `__root.tsx`.
+- **Color tokens** (oklch, in `src/styles.css`):
+  - background: near-black `oklch(0.14 0.01 240)`
+  - foreground: warm off-white
+  - primary: acid lime `oklch(0.88 0.22 130)`
+  - destructive: signal red
+  - severity scale: crit / high / med / low / info as semantic tokens
+- **Motion**: framer-motion for one hero scan-line animation + subtle stagger on list reveals. No bouncy micro-interactions everywhere.
+- **Layout language**: thin 1px borders, ample negative space, monospaced data tables, status pills with dot indicators, ASCII-style section dividers.
 
-**Server functions** (`src/lib/*.functions.ts`)
-- `createScan`, `listMyScans`, `getScan` (auth middleware).
-- `listAllScans`, `listUsers`, `setUserRole`, `banUser`, `upsertPlan`, `setAppSetting` (auth + admin check via `has_role`).
+## Scope of changes
 
-## Milestone 2 — Scan engine
-- Edge logic in a server function: fetches target URL, runs heuristic checks (exposed Supabase anon vs service key in HTML/JS, missing security headers, open CORS, mixed content, public Supabase tables probe, common secret regex on bundles, robots/sitemap leaks, form CSRF hints), then calls **Lovable AI Gateway** (`google/gemini-3-flash-preview`) for fix-prompt generation per finding.
-- Background processing via `EdgeRuntime.waitUntil`-style fire-and-forget; status transitions pending→running→complete.
-- Starter = 10 checks, Deep = 20+ with deeper crawl (limited to N pages), Continuous = scheduled (pg_cron triggering a `/api/public/cron/run-due-scans` route guarded by `CRON_SECRET`).
+### 1. Design system (`src/styles.css`)
+Replace palette with the new tokens, add severity color tokens, add `--font-display`, `--font-mono`, `--font-sans`, add subtle grid background utility.
 
-## Milestone 3 — Admin polish + emails
-- Resend integration (connector) for: scan complete, new finding on continuous scan, weekly digest.
-- Admin: user ban toggle, role grant, plan editor, settings editor, scan retry/cancel, basic analytics (counts).
-- Trust badge image served from Lovable Cloud Storage.
+### 2. Fonts
+Add `<link>` tags in `src/routes/__root.tsx` head for the three Google fonts.
 
-## Milestone 4 — Docs
-- `README.md`, `DATABASE.md`, `API.md`, `SECURITY.md` in repo reflecting the actual implementation.
+### 3. Shared chrome
+- `src/components/Navbar.tsx` — rebuild as a slim top bar with mono logo mark, route links, auth state.
+- New `src/components/SeverityPill.tsx`, `src/components/StatusDot.tsx`, `src/components/SectionHeader.tsx` for reuse.
 
-## Out of scope (per your answers)
-- Payments / Stripe — pricing page is display-only; "Upgrade" CTAs disabled with "Coming soon".
-- Connecting your external Supabase project — using Lovable Cloud instead.
+### 4. Pages rebuilt (UI only — same data, same server fns)
+- `routes/index.tsx` — hero with animated scan-line, three-up feature grid, FAQ accordion.
+- `routes/pricing.tsx` — editorial pricing table.
+- `routes/auth.tsx` — split-screen with branded left panel.
+- `routes/_authenticated/dashboard.tsx` — scan launcher + monospaced scans table + refined empty state.
+- `routes/_authenticated/scans.$id.tsx` — finding cards grouped by severity, sticky summary header, share button.
+- `routes/_authenticated/settings.tsx` — clean profile form.
+- `routes/_authenticated/admin.*` — consistent admin shell with tab bar restyled, data tables restyled.
+- `routes/trust.$id.tsx` — public report styled to match.
 
-## Notes / technical
-- All server-side admin checks use the `has_role` security-definer fn — never trust client claims.
-- Continuous scans need pg_cron + a public cron route with HMAC/secret guard.
-- OpenRouter in the PRD is replaced by **Lovable AI Gateway** (same capability, no key management for you). If you specifically want OpenRouter instead, say so and I'll swap it and request `OPENROUTER_API_KEY`.
-- The super-admin auto-assign trigger keys off the literal email `sadmanmubassir@gmail.com`.
+### 5. Motion
+Install `framer-motion` if not already; add one hero animation + list stagger. Nothing else.
 
-Approve to start Milestone 1 (Cloud enable + schema + auth + base UI + admin shell).
+## Out of scope
+- No changes to server functions, scanner, RLS, migrations, cron, or auth flow.
+- No new features. No payments. No emails.
+- No content rewrites beyond minor copy polish.
+
+## Technical notes
+- All colors via semantic tokens — zero hardcoded hex in components.
+- Keep shadcn components; restyle via tokens + variants only.
+- Verify build with `tsgo` after the rebuild.

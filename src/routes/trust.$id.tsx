@@ -79,77 +79,81 @@ function TrustPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 py-12">
-        <div className={`rounded-2xl border p-8 ${passed ? "border-accent/40 bg-accent/5" : "border-border/60 bg-card"}`}>
-          <div className="flex items-start gap-4">
-            <span className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${passed ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}>
+      <main className="mx-auto max-w-3xl px-6 py-14">
+        <div className={`border bg-card ${passed ? "border-primary/40" : "border-border"}`}>
+          <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              vibesafely · {data.type} scan
+            </span>
+            <span className={`font-mono text-[11px] uppercase tracking-[0.2em] ${passed ? "text-primary" : "text-destructive"}`}>
+              {passed ? "passed" : "review"}
+            </span>
+          </div>
+          <div className="flex items-start gap-5 p-7">
+            <span className={`grid h-12 w-12 place-items-center border ${passed ? "border-primary/40 bg-primary/10 text-primary" : "border-destructive/40 bg-destructive/10 text-destructive"}`}>
               <Icon className="h-6 w-6" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                VibeSafely · {data.type} scan
-              </p>
-              <h1 className="mt-1 font-mono text-2xl font-semibold tracking-tight break-all">
-                {data.host}
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <h1 className="font-display text-3xl tracking-tight break-all">{data.host}</h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {data.status === "complete"
                   ? passed
                     ? "Passed with no critical or high-severity findings."
                     : `Completed with ${data.counts.critical} critical and ${data.counts.high} high-severity findings.`
                   : `Scan status: ${data.status}.`}
               </p>
-              <p className="mt-1 font-mono text-xs text-muted-foreground">
-                Scanned {new Date(data.finished_at ?? data.created_at).toLocaleString()}
+              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                scanned · {new Date(data.finished_at ?? data.created_at).toLocaleString()}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border sm:grid-cols-4">
           {([
-            ["critical", data.counts.critical, "text-destructive"],
-            ["high", data.counts.high, "text-destructive/80"],
-            ["medium", data.counts.medium, "text-primary"],
+            ["critical", data.counts.critical, "text-[var(--sev-critical)]"],
+            ["high", data.counts.high, "text-[var(--sev-high)]"],
+            ["medium", data.counts.medium, "text-[var(--sev-medium)]"],
             ["low", data.counts.low, "text-muted-foreground"],
           ] as const).map(([label, n, cls]) => (
-            <div key={label} className="rounded-xl border border-border/60 bg-card p-4">
-              <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-              <p className={`mt-1 font-mono text-3xl font-semibold ${cls}`}>{n}</p>
+            <div key={label} className="bg-card p-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+              <p className={`mt-2 font-display text-4xl ${cls}`}>{n}</p>
             </div>
           ))}
         </div>
 
-        <section className="mt-10 rounded-2xl border border-border/60 bg-card p-6">
-          <h2 className="font-mono text-lg font-semibold">Embed this badge</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add a VibeSafely badge to your site, footer, or README to signal you scan for vulnerabilities.
-          </p>
-          <div className="mt-4 flex items-center gap-3 rounded-lg border border-border/60 bg-background p-4">
-            <img src={badgeUrl} alt="VibeSafely badge" height={28} className="h-7" />
-            <span className="font-mono text-xs text-muted-foreground">live preview</span>
+        <section className="mt-10 border border-border bg-card">
+          <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            embed badge
           </div>
-          <pre className="mt-4 overflow-x-auto rounded-lg border border-border/60 bg-background p-4 text-xs">
-{embed}
-          </pre>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => copy(embed, "badge")}>
-              <Copy className="h-4 w-4" /> {copied === "badge" ? "Copied" : "Copy embed"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => copy(pageUrl, "link")}>
-              <Copy className="h-4 w-4" /> {copied === "link" ? "Copied" : "Copy link"}
-            </Button>
-            <Button asChild size="sm" variant="ghost">
-              <a href={badgeUrl} target="_blank" rel="noreferrer">
-                <ExternalLink className="h-4 w-4" /> SVG
-              </a>
-            </Button>
+          <div className="p-6">
+            <p className="text-sm text-muted-foreground">
+              Drop this badge in your footer or README to signal you scan for vulnerabilities.
+            </p>
+            <div className="mt-4 flex items-center gap-3 border border-border bg-background p-4">
+              <img src={badgeUrl} alt="VibeSafely badge" height={28} className="h-7" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">live preview</span>
+            </div>
+            <pre className="mt-4 overflow-x-auto border border-border bg-background p-4 font-mono text-[12px]">{embed}</pre>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => copy(embed, "badge")} className="font-mono">
+                <Copy className="h-4 w-4" /> {copied === "badge" ? "copied" : "copy embed"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => copy(pageUrl, "link")} className="font-mono">
+                <Copy className="h-4 w-4" /> {copied === "link" ? "copied" : "copy link"}
+              </Button>
+              <Button asChild size="sm" variant="ghost" className="font-mono">
+                <a href={badgeUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="h-4 w-4" /> svg
+                </a>
+              </Button>
+            </div>
           </div>
         </section>
 
-        <p className="mt-10 text-center font-mono text-xs text-muted-foreground">
-          Want your own scan?{" "}
-          <Link to="/" className="text-primary hover:underline">vibesafely.app</Link>
+        <p className="mt-12 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          want your own scan? <Link to="/" className="text-primary hover:underline">vibesafely.app</Link>
         </p>
       </main>
     </div>

@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
+import { SectionLabel } from "@/components/SectionLabel";
 
 const plansQuery = queryOptions({
   queryKey: ["plans", "public"],
@@ -48,47 +49,56 @@ function PricingPage() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="mx-auto max-w-6xl px-6 py-20">
-        <div className="text-center">
-          <h1 className="font-mono text-4xl font-semibold tracking-tight">Pricing</h1>
-          <p className="mt-3 text-muted-foreground">Built for solo founders and small teams shipping AI-built apps.</p>
-        </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
+        <SectionLabel n="00">pricing</SectionLabel>
+        <h1 className="mt-6 max-w-2xl font-display text-6xl tracking-tight">
+          Honest pricing for <em className="text-primary">honest scans.</em>
+        </h1>
+        <p className="mt-4 max-w-xl text-muted-foreground">Built for solo founders and small teams shipping AI-built apps.</p>
+
+        <div className="mt-16 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
           {plans.map((p, i) => {
             const features = (Array.isArray(p.features) ? p.features : []) as string[];
             const highlight = i === 1;
             return (
               <div
                 key={p.id}
-                className={`flex flex-col rounded-2xl border p-7 ${
-                  highlight ? "border-primary bg-card shadow-lg shadow-primary/10" : "border-border/60 bg-card/60"
-                }`}
+                className={`relative flex flex-col bg-background p-8 ${highlight ? "bg-card" : ""}`}
               >
-                <h3 className="font-mono text-lg font-semibold">{p.name}</h3>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-mono text-4xl font-bold">
+                {highlight && (
+                  <span className="absolute right-4 top-4 border border-primary bg-primary/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                    most useful
+                  </span>
+                )}
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                  plan · 0{i + 1}
+                </div>
+                <h3 className="mt-3 font-display text-3xl">{p.name}</h3>
+                <div className="mt-6 flex items-baseline gap-2">
+                  <span className="font-display text-5xl">
                     {formatPrice(p.price_cents, p.interval)}
                   </span>
                   {p.interval === "once" && p.price_cents > 0 && (
-                    <span className="text-sm text-muted-foreground">one-time</span>
+                    <span className="font-mono text-xs text-muted-foreground">/ one-time</span>
                   )}
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">{p.description}</p>
-                <ul className="mt-6 space-y-2 text-sm">
+                <p className="mt-4 text-sm text-muted-foreground">{p.description}</p>
+                <ul className="mt-8 space-y-3 border-t border-border pt-6 text-sm">
                   {features.map((f) => (
-                    <li key={f} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                    <li key={f} className="flex items-start gap-3">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={3} />
                       <span>{f}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-7">
+                <div className="mt-8 flex-1" />
+                <div>
                   {p.slug === "starter" ? (
-                    <Button asChild className="w-full" variant={highlight ? "default" : "outline"}>
-                      <a href="/auth?mode=signup">Start free</a>
+                    <Button asChild className="w-full font-mono" variant={highlight ? "default" : "outline"}>
+                      <a href="/auth?mode=signup">start free <ArrowRight className="h-4 w-4" /></a>
                     </Button>
                   ) : (
-                    <Button className="w-full" variant="outline" disabled>
-                      Coming soon
+                    <Button className="w-full font-mono" variant="outline" disabled>
+                      coming soon
                     </Button>
                   )}
                 </div>
