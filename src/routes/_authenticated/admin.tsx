@@ -16,13 +16,13 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-const tabs = [
+const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/admin", label: "Overview", exact: true },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/scans", label: "Scans" },
   { to: "/admin/plans", label: "Plans" },
   { to: "/admin/settings", label: "Settings" },
-] as const;
+];
 
 function AdminLayout() {
   const loc = useLocation();
