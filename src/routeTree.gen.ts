@@ -13,6 +13,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TrustIdRouteImport } from './routes/trust.$id'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -23,6 +24,7 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
+import { Route as ApiPublicBadgeScanIdRouteImport } from './routes/api/public/badge.$scanId'
 
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
@@ -41,6 +43,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrustIdRoute = TrustIdRouteImport.update({
+  id: '/trust/$id',
+  path: '/trust/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -95,6 +102,11 @@ const ApiPublicCronRunDueScansRoute =
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicBadgeScanIdRoute = ApiPublicBadgeScanIdRouteImport.update({
+  id: '/api/public/badge/$scanId',
+  path: '/api/public/badge/$scanId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,12 +115,14 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/trust/$id': typeof TrustIdRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
 }
 export interface FileRoutesByTo {
@@ -117,12 +131,14 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/trust/$id': typeof TrustIdRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
 }
 export interface FileRoutesById {
@@ -134,12 +150,14 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/trust/$id': typeof TrustIdRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
 }
 export interface FileRouteTypes {
@@ -151,12 +169,14 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/settings'
+    | '/trust/$id'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
     | '/admin/'
+    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -165,12 +185,14 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/dashboard'
     | '/settings'
+    | '/trust/$id'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
     | '/admin'
+    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
   id:
     | '__root__'
@@ -181,12 +203,14 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/settings'
+    | '/trust/$id'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/scans'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
     | '/_authenticated/admin/'
+    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
   fileRoutesById: FileRoutesById
 }
@@ -195,6 +219,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  TrustIdRoute: typeof TrustIdRoute
+  ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
 }
 
@@ -226,6 +252,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trust/$id': {
+      id: '/trust/$id'
+      path: '/trust/$id'
+      fullPath: '/trust/$id'
+      preLoaderRoute: typeof TrustIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -298,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/badge/$scanId': {
+      id: '/api/public/badge/$scanId'
+      path: '/api/public/badge/$scanId'
+      fullPath: '/api/public/badge/$scanId'
+      preLoaderRoute: typeof ApiPublicBadgeScanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -342,6 +382,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  TrustIdRoute: TrustIdRoute,
+  ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
 }
 export const routeTree = rootRouteImport

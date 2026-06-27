@@ -134,6 +134,29 @@ function Landing() {
             </Button>
           </div>
         </section>
+
+        <section className="border-t border-border/60">
+          <div className="mx-auto max-w-5xl px-6 py-20">
+            <h2 className="font-mono text-3xl font-semibold tracking-tight text-center">
+              Frequently asked
+            </h2>
+            <div className="mx-auto mt-10 max-w-3xl divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/60">
+              {[
+                { q: "Do I need to install anything?", a: "No. Paste a public URL — we scan from the outside, the way an attacker would." },
+                { q: "Will scanning break my app?", a: "Starter and Deep scans only send safe, read-only requests at low rate. We never write data or attempt destructive payloads." },
+                { q: "What do I get with the free Starter Scan?", a: "10 core checks: exposed keys, missing security headers, open CORS, public /.env or /.git, mixed content, and an RLS hint when we detect Supabase." },
+                { q: "Is the scan report shareable?", a: "Yes — every completed scan has a public trust page and an embeddable badge you can drop into your footer or README." },
+              ].map((item) => (
+                <details key={item.q} className="group p-5">
+                  <summary className="cursor-pointer list-none font-mono text-sm font-semibold text-foreground">
+                    {item.q}
+                  </summary>
+                  <p className="mt-2 text-sm text-muted-foreground">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
       <footer className="border-t border-border/60 py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 font-mono text-xs text-muted-foreground">

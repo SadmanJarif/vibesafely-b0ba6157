@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, ExternalLink } from "lucide-react";
+import { Plus, ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,7 +96,7 @@ function Dashboard() {
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : scans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No scans yet. Run your first one above.</p>
+            <EmptyState onPick={(u) => setUrl(u)} />
           ) : (
             <ul className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card">
               {scans.map((s) => (
@@ -124,6 +124,36 @@ function Dashboard() {
           )}
         </div>
       </main>
+    </div>
+  );
+}
+
+function EmptyState({ onPick }: { onPick: (url: string) => void }) {
+  const samples = [
+    "https://your-app.lovable.app",
+    "https://example.com",
+  ];
+  return (
+    <div className="rounded-2xl border border-dashed border-border/60 bg-card/40 p-10 text-center">
+      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <ShieldCheck className="h-6 w-6" />
+      </span>
+      <h2 className="mt-4 font-mono text-xl font-semibold">Run your first scan</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        Paste your live URL above. The Starter Scan runs 10 checks for exposed
+        secrets, missing headers, and open databases — usually under 2 minutes.
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {samples.map((s) => (
+          <button
+            key={s}
+            onClick={() => onPick(s)}
+            className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-background px-3 py-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Sparkles className="h-3 w-3" /> {s}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
