@@ -37,66 +37,17 @@ export const createScan = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     // Fire-and-forget background scan. Errors are caught and written into the row.
-    void runScanBackground(row.id, data.url, data.type);
+    void runScanInBackground(row.id, data.url, data.type);
     return { id: row.id };
   });
 
-export async function runScanBackground(
+async function runScanInBackground(
   scanId: string,
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  // Server-only modules loaded lazily to keep them out of client bundles.
-  const [{ supabaseAdmin }, scanner] = await Promise.all([
-    import("@/integrations/supabase/client.server"),
-    import("@/lib/scanner.server"),
-  ]);
-
-  try {
-    await supabaseAdmin
-      .from("scans")
-      .update({ status: "running", started_at: new Date().toISOString(), error: null })
-      .eq("id", scanId);
-
-    const findings =
-      type === "starter"
-        ? await scanner.runStarterScan(url)
-        : await scanner.runDeepScan(url);
-    const withPrompts = await scanner.addFixPrompts(findings);
-
-    // For continuous scans, schedule the next run 24h out.
-    const nextRunAt =
-      type === "continuous"
-        ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-        : null;
-
-    await supabaseAdmin
-      .from("scans")
-      .update({
-        status: "complete",
-        finished_at: new Date().toISOString(),
-        next_run_at: nextRunAt,
-        results: {
-          findings: withPrompts,
-          summary: {
-            total: withPrompts.length,
-            engine: type === "starter" ? "starter-v1" : "deep-v1",
-            tier: type,
-            ran_at: new Date().toISOString(),
-          },
-        } as unknown as never,
-      })
-      .eq("id", scanId);
-  } catch (e) {
-    await supabaseAdmin
-      .from("scans")
-      .update({
-        status: "error",
-        finished_at: new Date().toISOString(),
-        error: (e as Error).message ?? "Scan failed",
-      })
-      .eq("id", scanId);
-  }
+  const { runScanJob } = await import("@/lib/scan-runner.server");
+  await runScanJob(scanId, url, type);
 }
 
 export const listMyScans = createServerFn({ method: "GET" })
