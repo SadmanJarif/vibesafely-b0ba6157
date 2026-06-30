@@ -1,0 +1,167 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`scanner diagnostics > records a stable diag set for deep scan when every probe fails 1`] = `
+[
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "deep: fetch root",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "fetch root",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "security.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+]
+`;
+
+exports[`scanner diagnostics > records a stable diag set when every probe fails 1`] = `
+[
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "admin probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "fetch root",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "security.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+]
+`;
