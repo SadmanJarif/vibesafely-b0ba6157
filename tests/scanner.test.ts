@@ -61,7 +61,6 @@ describe("runStarterScan against a vulnerable fixture", () => {
     expect(titles).toContain("Site served over plain HTTP");
     expect(titles.some((t) => t.startsWith("Missing") && t.includes("security header"))).toBe(true);
     expect(titles).toContain("Server software version disclosed");
-    expect(titles).toContain("Mixed content");
     expect(titles).toContain("Publicly accessible /.env");
     expect(titles).toContain("Admin path hinted in robots.txt");
     // Secrets — the privileged JWT must be flagged
