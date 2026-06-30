@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // End-to-end-ish regression: drives the actual scanner against an offline
 // URL, then renders the scan detail page's ScanDiagnostics block with the
 // resulting diag and asserts the visible rows match the same normalized
