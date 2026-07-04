@@ -196,6 +196,8 @@ function ScanDetail() {
                 probeCount={(scan.results as any)?.summary?.probe_count ?? 0}
                 attempts={(scan.results as any)?.summary?.attempts ?? 0}
                 maxAttempts={(scan.results as any)?.summary?.max_attempts ?? 2}
+                workerRestarts={(scan.results as any)?.summary?.worker_restarts ?? 0}
+                maxWorkerRestarts={(scan.results as any)?.summary?.max_worker_restarts ?? 2}
                 lastError={(scan.results as any)?.summary?.last_error ?? null}
                 startedAt={(scan as any).started_at ?? scan.created_at}
                 tier={scan.type}
