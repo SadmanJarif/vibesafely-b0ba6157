@@ -207,6 +207,17 @@ function FindingList({
 
   return (
     <div className="mt-10">
+      {typeof results?.summary?.ai_summary === "string" && results.summary.ai_summary.length > 0 && (
+        <div className="mb-6 border border-primary/30 bg-primary/5 p-5">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>ai briefing · lovable</span>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+            {results.summary.ai_summary}
+          </p>
+        </div>
+      )}
       {/* summary */}
       <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-5">
         {order.map((k) => (
