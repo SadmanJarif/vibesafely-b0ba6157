@@ -38,8 +38,12 @@ function AuthPage() {
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [lastAction, setLastAction] = useState<null | "email" | "google">(null);
+  const [emailErr, setEmailErr] = useState<string>("");
+  const [pwErr, setPwErr] = useState<string>("");
+  const [touched, setTouched] = useState<{ email: boolean; password: boolean }>({ email: false, password: false });
   const redirected = useRef(false);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const retryBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasChecking = useRef(true);
   const wasLoading = useRef<false | "email" | "google">(false);
@@ -108,6 +112,27 @@ function AuthPage() {
     return () => clearInterval(t);
   }, [loading, mode]);
 
+  const emailSchema = z
+    .string()
+    .trim()
+    .min(1, { message: "Email is required." })
+    .max(255, { message: "Email must be under 255 characters." })
+    .email({ message: "Enter a valid email address." });
+  const passwordSchema = z
+    .string()
+    .min(1, { message: "Password is required." })
+    .min(8, { message: "Password must be at least 8 characters." })
+    .max(72, { message: "Password must be under 72 characters." });
+
+  function validateEmail(value: string): string {
+    const r = emailSchema.safeParse(value);
+    return r.success ? "" : r.error.issues[0]?.message ?? "Invalid email.";
+  }
+  function validatePassword(value: string): string {
+    const r = passwordSchema.safeParse(value);
+    return r.success ? "" : r.error.issues[0]?.message ?? "Invalid password.";
+  }
+
   function friendlyError(msg: string): string {
     const m = msg.toLowerCase();
     if (m.includes("invalid login")) return "Wrong email or password.";
@@ -123,19 +148,20 @@ function AuthPage() {
     if (loading) return;
     setErrorMsg("");
     setLastAction("email");
+    // Field-level validation before firing the network request.
+    const eErr = validateEmail(email);
+    const pErr = validatePassword(password);
+    setEmailErr(eErr);
+    setPwErr(pErr);
+    setTouched({ email: true, password: true });
+    if (eErr || pErr) {
+      // Focus the first invalid field for keyboard/SR users.
+      if (eErr) emailInputRef.current?.focus();
+      else passwordInputRef.current?.focus();
+      return;
+    }
     setLoading("email");
     try {
-      const schema = z.object({
-        email: z.string().email().max(255),
-        password: z.string().min(8).max(72),
-      });
-      const parsed = schema.safeParse({ email, password });
-      if (!parsed.success) {
-        const msg = parsed.error.issues[0]?.message ?? "Invalid input";
-        setErrorMsg(msg);
-        toast.error(msg);
-        return;
-      }
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -357,7 +383,17 @@ function AuthPage() {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setEmail(v);
+                    if (touched.email) setEmailErr(validateEmail(v));
+                  }}
+                  onBlur={() => {
+                    setTouched((t) => ({ ...t, email: true }));
+                    setEmailErr(validateEmail(email));
+                  }}
+                  aria-invalid={!!emailErr}
+                  aria-describedby={emailErr ? "email-error" : undefined}
                   autoComplete="email"
                   className="pl-9 font-mono"
                   placeholder="you@company.com"
@@ -365,6 +401,24 @@ function AuthPage() {
                   aria-disabled={!!loading}
                 />
               </div>
+              <AnimatePresence>
+                {emailErr && (
+                  <motion.p
+                    key="email-err"
+                    id="email-error"
+                    role="alert"
+                    aria-live="polite"
+                    initial={{ opacity: 0, y: -2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -2 }}
+                    transition={{ duration: 0.15 }}
+                    className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-destructive"
+                  >
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    {emailErr}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
             <div>
               <Label htmlFor="password" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">password</Label>
@@ -372,14 +426,27 @@ function AuthPage() {
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="password"
+                  ref={passwordInputRef}
                   type={showPw ? "text" : "password"}
                   required
                   minLength={8}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPassword(v);
+                    if (touched.password) setPwErr(validatePassword(v));
+                  }}
+                  onBlur={() => {
+                    setTouched((t) => ({ ...t, password: true }));
+                    setPwErr(validatePassword(password));
+                  }}
+                  aria-invalid={!!pwErr}
+                  aria-describedby={pwErr ? "password-error" : mode === "signup" ? "password-hint" : undefined}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   className="pl-9 pr-10 font-mono"
                   placeholder={mode === "signup" ? "min 8 characters" : "••••••••"}
+                  disabled={!!loading}
+                  aria-disabled={!!loading}
                 />
                 <button
                   type="button"
@@ -391,11 +458,36 @@ function AuthPage() {
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {mode === "signup" && (
-                <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  min 8 characters · use letters + numbers
-                </p>
-              )}
+              <AnimatePresence mode="wait">
+                {pwErr ? (
+                  <motion.p
+                    key="pw-err"
+                    id="password-error"
+                    role="alert"
+                    aria-live="polite"
+                    initial={{ opacity: 0, y: -2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -2 }}
+                    transition={{ duration: 0.15 }}
+                    className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-destructive"
+                  >
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    {pwErr}
+                  </motion.p>
+                ) : mode === "signup" ? (
+                  <motion.p
+                    key="pw-hint"
+                    id="password-hint"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+                  >
+                    min 8 characters · use letters + numbers
+                  </motion.p>
+                ) : null}
+              </AnimatePresence>
             </div>
             <Button type="submit" className="w-full font-mono" disabled={!!loading}>
               {loading === "email" ? (
