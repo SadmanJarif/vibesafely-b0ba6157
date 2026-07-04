@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
+import { Eye, EyeOff, Loader2, ArrowRight, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,17 +32,44 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState<false | "email" | "google">(false);
+  const redirected = useRef(false);
+
+  const goNext = () => {
+    if (redirected.current) return;
+    redirected.current = true;
+    const dest = search.redirect && search.redirect.startsWith("/") ? search.redirect : "/dashboard";
+    navigate({ to: dest });
+  };
 
   useEffect(() => {
+    // Fast-path: if already signed in, bounce immediately.
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
+      if (data.session) goNext();
     });
-  }, [navigate]);
+    // Also react to sign-in as soon as it lands (avoids double round-trip).
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) goNext();
+    });
+    return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function friendlyError(msg: string): string {
+    const m = msg.toLowerCase();
+    if (m.includes("invalid login")) return "Wrong email or password.";
+    if (m.includes("email not confirmed")) return "Please confirm your email first.";
+    if (m.includes("already registered") || m.includes("already exists")) return "An account with that email exists. Try signing in.";
+    if (m.includes("rate")) return "Too many attempts. Wait a moment and try again.";
+    if (m.includes("password") && m.includes("weak")) return "Password is too weak. Use 8+ characters.";
+    return msg;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
+    setLoading("email");
     try {
       const schema = z.object({
         email: z.string().email().max(255),
@@ -52,28 +81,35 @@ function AuthPage() {
         return;
       }
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin + "/dashboard" },
         });
         if (error) throw error;
-        toast.success("Account created. You're signed in.");
-        navigate({ to: "/dashboard" });
+        if (data.session) {
+          toast.success("Welcome to VibeSafely.");
+          goNext();
+        } else {
+          toast.success("Check your inbox to confirm your email.");
+          setMode("signin");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate({ to: "/dashboard" });
+        // onAuthStateChange will fire and call goNext(); also nudge directly.
+        goNext();
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed");
+      toast.error(friendlyError(err instanceof Error ? err.message : "Authentication failed"));
     } finally {
       setLoading(false);
     }
   }
 
   async function handleGoogle() {
-    setLoading(true);
+    if (loading) return;
+    setLoading("google");
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
@@ -83,7 +119,7 @@ function AuthPage() {
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/dashboard" });
+      goNext();
     } finally {
       setLoading(false);
     }
@@ -122,21 +158,57 @@ function AuthPage() {
           <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
             {mode === "signup" ? "01 · create account" : "01 · sign in"}
           </div>
-          <h1 className="mt-3 font-display text-4xl tracking-tight">
-            {mode === "signup" ? "Start scanning." : "Welcome back."}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "signup" ? "Free Starter Scan included." : "Sign in to view your scans."}
-          </p>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={mode}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+            >
+              <h1 className="mt-3 font-display text-4xl tracking-tight">
+                {mode === "signup" ? "Start scanning." : "Welcome back."}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {mode === "signup" ? "Free Starter Scan included." : "Sign in to view your scans."}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Mode toggle */}
+          <div className="mt-6 grid grid-cols-2 gap-1 rounded-sm border border-border bg-muted/30 p-1 font-mono text-[11px] uppercase tracking-[0.18em]">
+            {(["signin", "signup"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className="relative px-3 py-2 text-muted-foreground transition-colors data-[active=true]:text-primary-foreground"
+                data-active={mode === m}
+              >
+                {mode === m && (
+                  <motion.span
+                    layoutId="auth-toggle-pill"
+                    className="absolute inset-0 rounded-sm bg-primary"
+                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <span className="relative">{m === "signin" ? "sign in" : "sign up"}</span>
+              </button>
+            ))}
+          </div>
 
           <Button
             type="button"
             variant="outline"
-            className="mt-8 w-full font-mono"
+            className="mt-6 w-full font-mono"
             onClick={handleGoogle}
-            disabled={loading}
+            disabled={!!loading}
           >
-            continue with google
+            {loading === "google" ? (
+              <><Loader2 className="h-4 w-4 animate-spin" /> connecting…</>
+            ) : (
+              <>continue with google</>
+            )}
           </Button>
 
           <div className="my-6 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -148,24 +220,62 @@ function AuthPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</Label>
-              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="mt-1.5 font-mono" />
+              <div className="relative mt-1.5">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="pl-9 font-mono" placeholder="you@company.com" />
+              </div>
             </div>
             <div>
               <Label htmlFor="password" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">password</Label>
-              <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="mt-1.5 font-mono" />
+              <div className="relative mt-1.5">
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPw ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  className="pl-9 pr-10 font-mono"
+                  placeholder={mode === "signup" ? "min 8 characters" : "••••••••"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground hover:text-foreground"
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  tabIndex={-1}
+                >
+                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === "signup" && (
+                <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                  min 8 characters · use letters + numbers
+                </p>
+              )}
             </div>
-            <Button type="submit" className="w-full font-mono" disabled={loading}>
-              {loading ? "…" : mode === "signup" ? "create account →" : "sign in →"}
+            <Button type="submit" className="w-full font-mono" disabled={!!loading}>
+              {loading === "email" ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> {mode === "signup" ? "creating…" : "signing in…"}</>
+              ) : (
+                <>{mode === "signup" ? "create account" : "sign in"} <ArrowRight className="h-4 w-4" /></>
+              )}
             </Button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-            className="mt-6 block w-full text-center font-mono text-[12px] text-muted-foreground hover:text-foreground"
-          >
-            {mode === "signup" ? "have an account? sign in →" : "new here? create account →"}
-          </button>
+          <p className="mt-6 text-center font-mono text-[11px] text-muted-foreground">
+            {mode === "signup" ? (
+              <>have an account?{" "}
+                <button type="button" onClick={() => setMode("signin")} className="text-foreground underline underline-offset-4 hover:text-primary">sign in</button>
+              </>
+            ) : (
+              <>new here?{" "}
+                <button type="button" onClick={() => setMode("signup")} className="text-foreground underline underline-offset-4 hover:text-primary">create an account</button>
+              </>
+            )}
+          </p>
         </div>
       </div>
     </div>
