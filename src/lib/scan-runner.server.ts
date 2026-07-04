@@ -91,8 +91,9 @@ export async function runScanJob(
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  const budgetMs = type === "deep" ? 90_000 : 45_000;
-  const maxAttempts = 3;
+  const attemptBudgetMs = type === "deep" ? 35_000 : 20_000;
+  const timeoutMs = attemptBudgetMs + 4_000;
+  const maxAttempts = 2;
   const attemptErrors: string[] = [];
   let probeCount = 0;
   let result: Awaited<ReturnType<typeof runStarterScan>> | null = null;
@@ -116,6 +117,15 @@ export async function runScanJob(
     })
     .eq("id", scanId);
 
+  const updateIfCurrent = async (patch: Record<string, unknown>) => {
+    await supabaseAdmin
+      .from("scans")
+      .update(patch as never)
+      .eq("id", scanId)
+      .eq("started_at", startedAt)
+      .eq("status", "running");
+  };
+
   // Progress writer — patches results.summary so the dashboard's poll
   // surfaces what the scanner is currently doing. Best-effort.
   let lastProgressAt = 0;
@@ -126,9 +136,7 @@ export async function runScanJob(
     if (now - lastProgressAt < 1500) return;
     lastProgressAt = now;
     try {
-      await supabaseAdmin
-        .from("scans")
-        .update({
+      await updateIfCurrent({
           results: {
             summary: {
               progress: label,
@@ -138,9 +146,8 @@ export async function runScanJob(
               last_error: attemptErrors[attemptErrors.length - 1] ?? null,
               ran_at: new Date().toISOString(),
             },
-          } as unknown as never,
-        })
-        .eq("id", scanId);
+          },
+        });
     } catch { /* progress writes must never fail the scan */ }
   };
 
@@ -155,12 +162,13 @@ export async function runScanJob(
           await new Promise((r) => setTimeout(r, backoff));
           probeCount = 0; // reset per-attempt progress
         }
+        const deadlineAt = Date.now() + attemptBudgetMs;
         result = await withTimeout(
           type === "starter"
-            ? runStarterScan(url, writeProgress)
-            : runDeepScan(url, writeProgress),
-          budgetMs,
-          `${type} scan exceeded its ${(budgetMs / 1000) | 0}s execution budget`,
+            ? runStarterScan(url, writeProgress, deadlineAt)
+            : runDeepScan(url, writeProgress, deadlineAt),
+          timeoutMs,
+          `${type} scan exceeded its ${(timeoutMs / 1000) | 0}s execution budget`,
         );
         break;
       } catch (err) {
@@ -168,9 +176,7 @@ export async function runScanJob(
         attemptErrors.push(msg);
         // Persist the last error immediately so the UI reflects the retry.
         try {
-          await supabaseAdmin
-            .from("scans")
-            .update({
+          await updateIfCurrent({
               error: `attempt ${currentAttempt}/${maxAttempts} failed: ${msg}`,
               results: {
                 summary: {
@@ -184,9 +190,8 @@ export async function runScanJob(
                   last_error: msg,
                   ran_at: new Date().toISOString(),
                 },
-              } as unknown as never,
-            })
-            .eq("id", scanId);
+              },
+            });
         } catch { /* best-effort */ }
         if (currentAttempt >= maxAttempts) throw err;
       }
@@ -204,9 +209,7 @@ export async function runScanJob(
         ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
         : null;
 
-    await supabaseAdmin
-      .from("scans")
-      .update({
+    await updateIfCurrent({
         status: "complete",
         finished_at: new Date().toISOString(),
         next_run_at: nextRunAt,
@@ -228,9 +231,8 @@ export async function runScanJob(
             attempt_errors: attemptErrors,
             ai_summary: aiSummary,
           },
-        } as unknown as never,
-      })
-      .eq("id", scanId);
+        },
+      });
 
     // Look up owner so we can dispatch alerts. Best-effort — never fails the scan.
     try {
@@ -254,9 +256,7 @@ export async function runScanJob(
     const detail = attemptErrors.length > 0
       ? `Failed after ${attemptErrors.length}/${maxAttempts} attempts. Last error: ${finalMsg}`
       : finalMsg;
-    await supabaseAdmin
-      .from("scans")
-      .update({
+    await updateIfCurrent({
         status: "error",
         finished_at: new Date().toISOString(),
         error: detail,
@@ -270,9 +270,8 @@ export async function runScanJob(
             attempt_errors: attemptErrors,
             ran_at: new Date().toISOString(),
           },
-        } as unknown as never,
-      })
-      .eq("id", scanId);
+        },
+      });
   }
 }
 
