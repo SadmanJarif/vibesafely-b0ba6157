@@ -244,6 +244,25 @@ function AuthPage() {
             ))}
           </div>
 
+          {checking ? (
+            <div className="mt-6 space-y-4" aria-busy="true" aria-label="Checking session">
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="h-3 w-14 animate-pulse rounded-sm bg-muted/60" />
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="h-3 w-12 animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-3 w-20 animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <p className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                checking session…
+              </p>
+            </div>
+          ) : (
+          <>
           <Button
             type="button"
             variant="outline"
@@ -310,6 +329,22 @@ function AuthPage() {
                 <>{mode === "signup" ? "create account" : "sign in"} <ArrowRight className="h-4 w-4" /></>
               )}
             </Button>
+            <div className="h-4">
+              <AnimatePresence mode="wait">
+                {loading && statusMsg && (
+                  <motion.p
+                    key={statusMsg}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground"
+                  >
+                    · {statusMsg} ·
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
           </form>
 
           <p className="mt-6 text-center font-mono text-[11px] text-muted-foreground">
@@ -323,6 +358,8 @@ function AuthPage() {
               </>
             )}
           </p>
+          </>
+          )}
         </div>
       </div>
     </div>
