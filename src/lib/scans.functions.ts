@@ -13,7 +13,11 @@ const urlSchema = z
 const scanTypeSchema = z.enum(["starter", "deep", "continuous"]);
 
 function normalizeTargetUrl(value: string): string {
-  const url = new URL(value.trim());
+  const trimmed = value.trim();
+  if (/^https?:\/\/\//i.test(trimmed)) {
+    throw new Error("URL must include a hostname after http:// or https://");
+  }
+  const url = new URL(trimmed);
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("URL must start with http:// or https://");
   }
