@@ -3,10 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, Share2, Copy, CheckCircle2, Download, FileText,
-  MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles,
+  MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles, Activity,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,12 +143,9 @@ function ScanDetail() {
                 resolvedSincePrev={(prev?.findings ?? []).filter((pf) => !((scan.results as any)?.findings ?? []).some((f: Finding) => f.id === pf.id))}
               />
             ) : scan.status === "pending" || scan.status === "running" ? (
-              <div className="mt-10 border border-dashed border-border p-10 text-center">
-                <div className="font-mono text-sm text-primary">
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary align-middle" /> scan in progress…
-                </div>
-                <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">this page auto-refreshes</p>
-              </div>
+              <LiveProgress
+                label={(scan.results as { summary?: { progress?: string } } | null)?.summary?.progress}
+              />
             ) : null}
           </>
         )}
