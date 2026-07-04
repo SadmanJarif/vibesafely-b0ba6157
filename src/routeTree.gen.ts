@@ -27,6 +27,7 @@ import { Route as ToolsDnsRouteImport } from './routes/tools.dns'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
+import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -131,6 +132,11 @@ const ToolsBreachRoute = ToolsBreachRouteImport.update({
   path: '/tools/breach',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsBase64Route = ToolsBase64RouteImport.update({
+  id: '/tools/base64',
+  path: '/tools/base64',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
@@ -245,6 +252,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
@@ -315,6 +324,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
@@ -347,6 +357,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
+    | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
@@ -412,6 +424,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
   ToolsCspRoute: typeof ToolsCspRoute
@@ -560,6 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsBreachRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/base64': {
+      id: '/tools/base64'
+      path: '/tools/base64'
+      fullPath: '/tools/base64'
+      preLoaderRoute: typeof ToolsBase64RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -704,6 +724,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,
   ToolsCspRoute: ToolsCspRoute,
