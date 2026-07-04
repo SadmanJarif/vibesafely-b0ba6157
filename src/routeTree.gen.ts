@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
+import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
 import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
@@ -59,6 +60,11 @@ const ToolsIndexRoute = ToolsIndexRouteImport.update({
 const TrustIdRoute = TrustIdRouteImport.update({
   id: '/trust/$id',
   path: '/trust/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSecretsRoute = ToolsSecretsRouteImport.update({
+  id: '/tools/secrets',
+  path: '/tools/secrets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsJwtRoute = ToolsJwtRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/jwt'
+    | '/tools/secrets'
     | '/trust/$id'
     | '/tools/'
     | '/admin/plans'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/jwt'
+    | '/tools/secrets'
     | '/trust/$id'
     | '/tools'
     | '/admin/plans'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/jwt'
+    | '/tools/secrets'
     | '/trust/$id'
     | '/tools/'
     | '/_authenticated/admin/plans'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   ToolsCorsRoute: typeof ToolsCorsRoute
   ToolsCspRoute: typeof ToolsCspRoute
   ToolsJwtRoute: typeof ToolsJwtRoute
+  ToolsSecretsRoute: typeof ToolsSecretsRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
@@ -344,6 +357,13 @@ declare module '@tanstack/react-router' {
       path: '/trust/$id'
       fullPath: '/trust/$id'
       preLoaderRoute: typeof TrustIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/secrets': {
+      id: '/tools/secrets'
+      path: '/tools/secrets'
+      fullPath: '/tools/secrets'
+      preLoaderRoute: typeof ToolsSecretsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/jwt': {
@@ -507,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsCorsRoute: ToolsCorsRoute,
   ToolsCspRoute: ToolsCspRoute,
   ToolsJwtRoute: ToolsJwtRoute,
+  ToolsSecretsRoute: ToolsSecretsRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
