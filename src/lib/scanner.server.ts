@@ -452,6 +452,11 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
     // Secret scan on root HTML
     await safeCheck(c, "secret scan: root html", () => scanForSecrets(root!.text, url.toString(), c));
 
+    // New heuristics on root HTML
+    await safeCheck(c, "pii scan: root html", async () => scanPII(root!.text, c));
+    await safeCheck(c, "stack trace scan: root html", async () => scanStackTraces(root!.text, c));
+    await safeCheck(c, "SRI check: root html", async () => scanMissingSRI(root!.text, c));
+
     // Supabase URL detection (informational)
     const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
     if (supabaseMatch) {
@@ -464,6 +469,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
     // Bundle scripts: parallel + secret scan + sourcemap probe
     const scripts = extractScripts(root.text, url);
+    await safeCheck(c, "vuln libs: scripts", async () => scanVulnerableLibs(scripts, root!.text, c));
     const limit = pLimit(4);
     await Promise.all(
       scripts.map((s) =>
