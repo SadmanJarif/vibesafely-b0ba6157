@@ -100,7 +100,9 @@ export async function runScanJob(
     // Progress writer — patches results.summary.progress so the dashboard's
     // 3-5s poll surfaces what the scanner is currently doing. Best-effort.
     let lastProgressAt = 0;
+    let probeCount = 0;
     const writeProgress = async (label: string) => {
+      probeCount += 1;
       const now = Date.now();
       if (now - lastProgressAt < 1500) return; // throttle
       lastProgressAt = now;
@@ -109,7 +111,11 @@ export async function runScanJob(
           .from("scans")
           .update({
             results: {
-              summary: { progress: label, ran_at: new Date().toISOString() },
+              summary: {
+                progress: label,
+                probe_count: probeCount,
+                ran_at: new Date().toISOString(),
+              },
             } as unknown as never,
           })
           .eq("id", scanId);
@@ -143,6 +149,7 @@ export async function runScanJob(
             tier: type,
             ran_at: new Date().toISOString(),
             diag_count: result.diag.length,
+            probe_count: probeCount,
             ai_summary: aiSummary,
           },
         } as unknown as never,
