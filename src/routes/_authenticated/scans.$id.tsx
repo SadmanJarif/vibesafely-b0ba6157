@@ -267,18 +267,27 @@ function FindingList({
         </div>
       )}
 
-      <div className="mt-8 space-y-3">
+      <motion.div
+        className="mt-8 space-y-3"
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035 } } }}
+      >
         {sorted.map((f, i) => (
-          <FindingCard
+          <motion.div
             key={f.id ?? i}
-            f={f}
-            host={host}
-            scanId={scanId}
-            isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
-            override={f.id ? overrideMap.get(f.id) : undefined}
-          />
+            variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+          >
+            <FindingCard
+              f={f}
+              host={host}
+              scanId={scanId}
+              isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
+              override={f.id ? overrideMap.get(f.id) : undefined}
+            />
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
 
       <ScanDiagnostics diag={(results?._diag as { check: string; error: string }[] | undefined) ?? []} />
     </div>
