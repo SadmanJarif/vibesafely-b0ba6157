@@ -47,7 +47,6 @@ function AuthPage() {
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const retryBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasChecking = useRef(true);
-  const wasLoading = useRef<false | "email" | "google">(false);
 
   // After session check completes, move focus to the email field so
   // keyboard/screen-reader users land in the form.
