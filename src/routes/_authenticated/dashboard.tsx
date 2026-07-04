@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,15 @@ function Dashboard() {
         <div className="mt-10">
           <SectionLabel>history</SectionLabel>
           {isLoading ? (
-            <p className="mt-6 font-mono text-sm text-muted-foreground">loading…</p>
+            <div className="mt-6 space-y-2">
+              {[0, 1, 2].map((i) => (
+                <Skeleton
+                  key={i}
+                  className="h-14 w-full animate-pulse rounded-none border border-border"
+                  style={{ animationDelay: `${i * 120}ms` }}
+                />
+              ))}
+            </div>
           ) : scans.length === 0 ? (
             <EmptyState onPick={(u) => setUrl(u)} />
           ) : (
