@@ -334,8 +334,19 @@ function FindingCard({
 
   const dimmed = !!override;
 
+  const sevAccent: Record<string, string> = {
+    critical: "before:bg-destructive",
+    high: "before:bg-orange-500",
+    medium: "before:bg-amber-500",
+    low: "before:bg-primary/60",
+    info: "before:bg-muted-foreground/40",
+  };
+  const accent = sevAccent[String(f.severity ?? "info")] ?? sevAccent.info;
+
   return (
-    <div className={`border border-border bg-card ${dimmed ? "opacity-60" : ""}`}>
+    <div
+      className={`relative overflow-hidden border border-border bg-card transition-shadow duration-200 hover:shadow-[0_10px_30px_-15px_hsl(var(--primary)/0.35)] before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] ${accent} ${dimmed ? "opacity-60" : ""}`}
+    >
       <div className="flex items-start justify-between gap-3 border-b border-border p-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -393,9 +404,33 @@ function FindingCard({
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">fix prompt</span>
             <button
               onClick={copy}
-              className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground hover:text-primary"
+              className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
             >
-              <Copy className="h-3 w-3" /> {copied ? "copied" : "copy"}
+              <AnimatePresence mode="wait" initial={false}>
+                {copied ? (
+                  <motion.span
+                    key="ok"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="inline-flex items-center gap-1.5 text-primary"
+                  >
+                    <Check className="h-3 w-3" /> copied
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="idle"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="h-3 w-3" /> copy
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
           <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{f.fix_prompt}</pre>
