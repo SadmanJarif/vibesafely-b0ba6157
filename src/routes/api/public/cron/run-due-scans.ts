@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { waitUntilBackground } from "@/lib/wait-until";
 
 // Cron endpoint for continuous scans. Called by pg_cron or an external
 // scheduler with header `Authorization: Bearer <CRON_SECRET>`. Finds every
@@ -46,7 +47,10 @@ export const Route = createFileRoute("/api/public/cron/run-due-scans")({
             .update({ next_run_at: null })
             .eq("id", row.id);
           queued.push(created.id);
-          void runScanJob(created.id, row.url, "continuous");
+          waitUntilBackground(
+            runScanJob(created.id, row.url, "continuous"),
+            `cron-scan:${created.id}`,
+          );
         }
 
         return Response.json({ queued: queued.length, ids: queued });

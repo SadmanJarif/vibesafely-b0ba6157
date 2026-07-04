@@ -189,7 +189,11 @@ export const retryScan = createServerFn({ method: "POST" })
       .update({ status: "pending", error: null, results: null, finished_at: null })
       .eq("id", data.id);
     const { runScanJob } = await import("@/lib/scan-runner.server");
-    void runScanJob(row.id, row.url, row.type as "starter" | "deep" | "continuous");
+    const { waitUntilBackground } = await import("@/lib/wait-until");
+    waitUntilBackground(
+      runScanJob(row.id, row.url, row.type as "starter" | "deep" | "continuous"),
+      `admin-rescan:${row.id}`,
+    );
     return { ok: true };
   });
 
