@@ -67,6 +67,31 @@ function ScanDetail() {
 
   const host = scan ? hostFromUrl(scan.url) : "";
 
+  // Fire a toast when the scan transitions running → complete/error.
+  const prevStatusRef = useRef<string | null>(null);
+  useEffect(() => {
+    const curr = scan?.status;
+    const prev = prevStatusRef.current;
+    if (curr && prev && prev !== curr && (prev === "running" || prev === "pending")) {
+      const findings = Array.isArray((scan?.results as any)?.findings)
+        ? (scan!.results as any).findings.length
+        : 0;
+      const lastError = (scan?.results as any)?.summary?.last_error ?? scan?.error ?? null;
+      if (curr === "complete") {
+        toast.success(`Scan complete · ${findings} finding${findings === 1 ? "" : "s"}`, {
+          description: lastError
+            ? `Recovered after: ${String(lastError).slice(0, 140)}`
+            : `${host || scan?.url} finished successfully.`,
+        });
+      } else if (curr === "error") {
+        toast.error("Scan failed", {
+          description: String(lastError ?? scan?.error ?? "Unknown scanner error").slice(0, 220),
+        });
+      }
+    }
+    if (curr) prevStatusRef.current = curr;
+  }, [scan?.status, scan?.error, scan?.url, scan?.results, host]);
+
   const { data: prev } = useQuery({
     queryKey: ["scan-prev", id],
     queryFn: () => getPrev({ data: { id } }),
