@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { waitUntilBackground } from "@/lib/wait-until";
 
 const urlSchema = z
   .string()
@@ -36,8 +37,10 @@ export const createScan = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
 
-    // Fire-and-forget background scan. Errors are caught and written into the row.
-    void runScanInBackground(row.id, data.url, data.type);
+    // Register with Cloudflare's ExecutionContext so the worker keeps the
+    // scan running after the HTTP response goes out. Without waitUntil the
+    // promise is killed and the row stays in "pending" forever.
+    waitUntilBackground(runScanInBackground(row.id, data.url, data.type), `scan:${row.id}`);
     return { id: row.id };
   });
 
