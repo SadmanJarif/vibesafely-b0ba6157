@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
 import { Route as ToolsSslRouteImport } from './routes/tools.ssl'
+import { Route as ToolsSriRouteImport } from './routes/tools.sri'
 import { Route as ToolsSecurityTxtRouteImport } from './routes/tools.security-txt'
 import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
 import { Route as ToolsPasswordRouteImport } from './routes/tools.password'
@@ -72,6 +73,11 @@ const TrustIdRoute = TrustIdRouteImport.update({
 const ToolsSslRoute = ToolsSslRouteImport.update({
   id: '/tools/ssl',
   path: '/tools/ssl',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSriRoute = ToolsSriRouteImport.update({
+  id: '/tools/sri',
+  path: '/tools/sri',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsSecurityTxtRoute = ToolsSecurityTxtRouteImport.update({
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools': typeof ToolsIndexRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/tools/password'
     | '/tools/secrets'
     | '/tools/security-txt'
+    | '/tools/sri'
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools/'
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/tools/password'
     | '/tools/secrets'
     | '/tools/security-txt'
+    | '/tools/sri'
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools'
@@ -368,6 +379,7 @@ export interface FileRouteTypes {
     | '/tools/password'
     | '/tools/secrets'
     | '/tools/security-txt'
+    | '/tools/sri'
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools/'
@@ -397,6 +409,7 @@ export interface RootRouteChildren {
   ToolsPasswordRoute: typeof ToolsPasswordRoute
   ToolsSecretsRoute: typeof ToolsSecretsRoute
   ToolsSecurityTxtRoute: typeof ToolsSecurityTxtRoute
+  ToolsSriRoute: typeof ToolsSriRoute
   ToolsSslRoute: typeof ToolsSslRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
@@ -455,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/ssl'
       fullPath: '/tools/ssl'
       preLoaderRoute: typeof ToolsSslRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/sri': {
+      id: '/tools/sri'
+      path: '/tools/sri'
+      fullPath: '/tools/sri'
+      preLoaderRoute: typeof ToolsSriRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/security-txt': {
@@ -673,6 +693,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsPasswordRoute: ToolsPasswordRoute,
   ToolsSecretsRoute: ToolsSecretsRoute,
   ToolsSecurityTxtRoute: ToolsSecurityTxtRoute,
+  ToolsSriRoute: ToolsSriRoute,
   ToolsSslRoute: ToolsSslRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
