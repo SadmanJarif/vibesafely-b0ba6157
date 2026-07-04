@@ -18,6 +18,7 @@ import { Route as TrustIdRouteImport } from './routes/trust.$id'
 import { Route as ToolsSslRouteImport } from './routes/tools.ssl'
 import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
 import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
+import { Route as ToolsEmailRouteImport } from './routes/tools.email'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -76,6 +77,11 @@ const ToolsSecretsRoute = ToolsSecretsRouteImport.update({
 const ToolsJwtRoute = ToolsJwtRouteImport.update({
   id: '/tools/jwt',
   path: '/tools/jwt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsEmailRoute = ToolsEmailRouteImport.update({
+  id: '/tools/email',
+  path: '/tools/email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsCspRoute = ToolsCspRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/ssl': typeof ToolsSslRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/ssl': typeof ToolsSslRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/secrets': typeof ToolsSecretsRoute
   '/tools/ssl': typeof ToolsSslRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/email'
     | '/tools/jwt'
     | '/tools/secrets'
     | '/tools/ssl'
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/email'
     | '/tools/jwt'
     | '/tools/secrets'
     | '/tools/ssl'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/email'
     | '/tools/jwt'
     | '/tools/secrets'
     | '/tools/ssl'
@@ -318,6 +330,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
   ToolsCspRoute: typeof ToolsCspRoute
+  ToolsEmailRoute: typeof ToolsEmailRoute
   ToolsJwtRoute: typeof ToolsJwtRoute
   ToolsSecretsRoute: typeof ToolsSecretsRoute
   ToolsSslRoute: typeof ToolsSslRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/jwt'
       fullPath: '/tools/jwt'
       preLoaderRoute: typeof ToolsJwtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/email': {
+      id: '/tools/email'
+      path: '/tools/email'
+      fullPath: '/tools/email'
+      preLoaderRoute: typeof ToolsEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/csp': {
@@ -546,6 +566,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ToolsCorsRoute: ToolsCorsRoute,
   ToolsCspRoute: ToolsCspRoute,
+  ToolsEmailRoute: ToolsEmailRoute,
   ToolsJwtRoute: ToolsJwtRoute,
   ToolsSecretsRoute: ToolsSecretsRoute,
   ToolsSslRoute: ToolsSslRoute,
