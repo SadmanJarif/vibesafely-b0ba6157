@@ -39,6 +39,29 @@ function AuthPage() {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [lastAction, setLastAction] = useState<null | "email" | "google">(null);
   const redirected = useRef(false);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasChecking = useRef(true);
+  const wasLoading = useRef<false | "email" | "google">(false);
+
+  // After session check completes, move focus to the email field so
+  // keyboard/screen-reader users land in the form.
+  useEffect(() => {
+    if (wasChecking.current && !checking) {
+      emailInputRef.current?.focus();
+    }
+    wasChecking.current = checking;
+  }, [checking]);
+
+  // When an error appears after a submit, move focus to the retry button.
+  useEffect(() => {
+    if (wasLoading.current && !loading && errorMsg) {
+      // Wait a tick for the alert to mount.
+      const t = setTimeout(() => retryBtnRef.current?.focus(), 30);
+      return () => clearTimeout(t);
+    }
+    wasLoading.current = loading;
+  }, [loading, errorMsg]);
 
   const goNext = () => {
     if (redirected.current) return;
@@ -273,19 +296,26 @@ function AuthPage() {
           </div>
 
           {checking ? (
-            <div className="mt-6 space-y-4" aria-busy="true" aria-label="Checking session">
-              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
-              <div className="my-6 flex items-center gap-3">
+            <div
+              className="mt-6 space-y-4"
+              role="status"
+              aria-busy="true"
+              aria-live="polite"
+              aria-label="Checking your session"
+            >
+              <span className="sr-only">Checking your session, please wait…</span>
+              <div aria-hidden="true" className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div aria-hidden="true" className="my-6 flex items-center gap-3">
                 <span className="h-px flex-1 bg-border" />
                 <span className="h-3 w-14 animate-pulse rounded-sm bg-muted/60" />
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <div className="h-3 w-12 animate-pulse rounded-sm bg-muted/60" />
-              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
-              <div className="h-3 w-20 animate-pulse rounded-sm bg-muted/60" />
-              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
-              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
-              <p className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              <div aria-hidden="true" className="h-3 w-12 animate-pulse rounded-sm bg-muted/60" />
+              <div aria-hidden="true" className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div aria-hidden="true" className="h-3 w-20 animate-pulse rounded-sm bg-muted/60" />
+              <div aria-hidden="true" className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div aria-hidden="true" className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <p aria-hidden="true" className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 checking session…
               </p>
             </div>
@@ -311,12 +341,29 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form id="auth-form" onSubmit={handleSubmit} className="space-y-4">
+          <form
+            id="auth-form"
+            onSubmit={handleSubmit}
+            className="space-y-4"
+            aria-busy={!!loading}
+          >
             <div>
               <Label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</Label>
               <div className="relative mt-1.5">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="pl-9 font-mono" placeholder="you@company.com" />
+                <Input
+                  ref={emailInputRef}
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  className="pl-9 font-mono"
+                  placeholder="you@company.com"
+                  disabled={!!loading}
+                  aria-disabled={!!loading}
+                />
               </div>
             </div>
             <div>
@@ -379,6 +426,7 @@ function AuthPage() {
                     </div>
                     <button
                       type="button"
+                      ref={retryBtnRef}
                       onClick={handleRetry}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-destructive/40 bg-background px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
@@ -388,7 +436,7 @@ function AuthPage() {
                 </motion.div>
               )}
             </AnimatePresence>
-            <div className="h-4">
+            <div className="h-4" aria-live="polite" aria-atomic="true">
               <AnimatePresence mode="wait">
                 {loading && statusMsg && (
                   <motion.p
@@ -399,7 +447,12 @@ function AuthPage() {
                     transition={{ duration: 0.2 }}
                     className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground"
                   >
-                    · {statusMsg} ·
+                    <span aria-hidden="true">· </span>
+                    <span className="sr-only">
+                      {loading === "google" ? "Google sign-in: " : mode === "signup" ? "Creating account: " : "Signing in: "}
+                    </span>
+                    {statusMsg}
+                    <span aria-hidden="true"> ·</span>
                   </motion.p>
                 )}
               </AnimatePresence>
