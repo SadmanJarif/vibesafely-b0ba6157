@@ -373,6 +373,65 @@ function AuthPage() {
             className="space-y-4"
             aria-busy={!!loading}
           >
+            <AnimatePresence>
+              {(emailErr || pwErr) && (touched.email || touched.password) && (
+                <motion.div
+                  key="auth-summary"
+                  role="alert"
+                  aria-live="assertive"
+                  aria-labelledby="auth-summary-title"
+                  initial={{ opacity: 0, y: -4, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -4, height: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="overflow-hidden"
+                >
+                  <div className="rounded-sm border border-destructive/40 bg-destructive/10 p-3">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                      <div className="flex-1 min-w-0">
+                        <p
+                          id="auth-summary-title"
+                          className="font-mono text-[11px] uppercase tracking-[0.18em] text-destructive"
+                        >
+                          {mode === "signup" ? "fix these fields to create your account" : "fix these fields to sign in"}
+                        </p>
+                        <ul className="mt-1.5 space-y-1 text-sm">
+                          {emailErr && (
+                            <li>
+                              <a
+                                href="#email"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  emailInputRef.current?.focus();
+                                }}
+                                className="text-foreground underline underline-offset-4 hover:text-destructive focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+                              >
+                                Email — {emailErr}
+                              </a>
+                            </li>
+                          )}
+                          {pwErr && (
+                            <li>
+                              <a
+                                href="#password"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  passwordInputRef.current?.focus();
+                                }}
+                                className="text-foreground underline underline-offset-4 hover:text-destructive focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+                              >
+                                Password — {pwErr}
+                              </a>
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div>
               <Label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</Label>
               <div className="relative mt-1.5">
