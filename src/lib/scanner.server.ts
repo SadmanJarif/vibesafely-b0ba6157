@@ -609,7 +609,57 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
         description: "default-src * effectively disables CSP. Tighten to specific origins.",
       });
     }
+    // Missing frame-ancestors AND no X-Frame-Options → clickjackable
+    if (!/frame-ancestors/i.test(csp) && !root.headers.get("x-frame-options")) {
+      add(c, {
+        title: "No clickjacking protection",
+        severity: "medium",
+        description: "CSP has no frame-ancestors directive and X-Frame-Options is unset. Attackers can iframe your app on a hostile page and trick users into clicks. Add `frame-ancestors 'self'` to CSP.",
+      });
+    }
   }
+
+  // CORS reflection: does the origin echo an arbitrary Origin + credentials?
+  await safeCheck(c, "cors reflection", async () => {
+    const r = await fetchOnce(url.toString(), {
+      headers: { Origin: "https://evil.example" },
+      redirect: "manual",
+    }, 6_000);
+    const acao = r.headers.get("access-control-allow-origin") ?? "";
+    const acac = r.headers.get("access-control-allow-credentials") ?? "";
+    if (acao.includes("evil.example")) {
+      const critical = /true/i.test(acac);
+      add(c, {
+        title: critical
+          ? "CORS reflects arbitrary Origin with credentials"
+          : "CORS reflects arbitrary Origin",
+        severity: critical ? "critical" : "high",
+        description: critical
+          ? "The server echoes back any Origin and sets Allow-Credentials: true. Any attacker site can read authenticated responses on behalf of a signed-in victim."
+          : "The server echoes back any Origin. Combined with credentialed cookies elsewhere, this can leak authenticated data.",
+        evidence: `ACAO: ${acao} · ACAC: ${acac}`,
+      });
+    }
+  });
+
+  // Directory listing on common asset paths
+  await Promise.all(
+    ["/uploads/", "/assets/", "/files/", "/images/", "/backup/", "/static/"].map((p) =>
+      limit2(() =>
+        safeCheck(c, `dir listing: ${p}`, async () => {
+          const r = await fetchText(new URL(p, url).toString(), 4_000);
+          if (r.ok && /<title>Index of\s/i.test(r.text)) {
+            add(c, {
+              title: `Directory listing enabled at ${p}`,
+              severity: "medium",
+              description: `${p} returns a browsable index of files. Disable Autoindex / directory listing at your web server.`,
+              evidence: r.text.match(/<title>[^<]+<\/title>/i)?.[0]?.slice(0, 120),
+            });
+          }
+        }),
+      ),
+    ),
+  );
 
   // Cookie flag audit
   const cookies = root.headers.get("set-cookie");
