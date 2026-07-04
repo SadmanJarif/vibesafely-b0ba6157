@@ -43,8 +43,12 @@ async function fillCredentials(page: Page, email = "user@example.com", password 
   await page.getByLabel("password", { exact: true }).fill(password);
 }
 
+function submitButton(page: Page) {
+  return page.locator("#auth-form").getByRole("button", { name: /sign in|create account/i });
+}
+
 async function submitAndWaitForRetry(page: Page) {
-  await page.getByRole("button", { name: /^sign in$|^create account$/i }).click();
+  await submitButton(page).click();
   const retry = page.getByRole("button", { name: /retry/i });
   await expect(retry).toBeVisible();
   return retry;
@@ -112,7 +116,7 @@ test.describe("auth focus recovery", () => {
     await page.goto("/auth?mode=signin");
     // Submit with empty fields — client-side validation short-circuits and
     // no Retry is rendered, so focus should go to the first invalid field.
-    await page.getByRole("button", { name: /^sign in$/i }).click();
+    await submitButton(page).click();
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel(/email/i)).toBeFocused();
     expect(await focusedTestId(page)).toBe("#email");
@@ -122,7 +126,7 @@ test.describe("auth focus recovery", () => {
     await page.goto("/auth?mode=signin");
     await page.getByLabel(/email/i).fill("user@example.com");
     // leave password empty
-    await page.getByRole("button", { name: /^sign in$/i }).click();
+    await submitButton(page).click();
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel("password", { exact: true })).toBeFocused();
   });
