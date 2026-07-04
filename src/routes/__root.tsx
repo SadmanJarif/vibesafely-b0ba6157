@@ -77,14 +77,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "VibeSafely — Security scans for AI-built apps" },
+      { name: "description", content: "VibeSafely finds exposed keys, open databases and auth holes in apps built with Lovable, Bolt and Cursor — then hands you copy-paste fixes." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "VibeSafely — Security scans for AI-built apps" },
+      { property: "og:description", content: "VibeSafely finds exposed keys, open databases and auth holes in apps built with Lovable, Bolt and Cursor — then hands you copy-paste fixes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "VibeSafely — Security scans for AI-built apps" },
+      { name: "twitter:description", content: "VibeSafely finds exposed keys, open databases and auth holes in apps built with Lovable, Bolt and Cursor — then hands you copy-paste fixes." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/89d74fbe-6fe8-4c43-8588-616eec086a4c/id-preview-c6dc5e35--f80627f4-dd6e-4423-86db-bdb90f8d8ff6.lovable.app-1783185548959.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/89d74fbe-6fe8-4c43-8588-616eec086a4c/id-preview-c6dc5e35--f80627f4-dd6e-4423-86db-bdb90f8d8ff6.lovable.app-1783185548959.png" },
     ],
     links: [
       {
