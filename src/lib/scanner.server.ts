@@ -39,6 +39,7 @@ export interface ScanContext {
   seen: Set<string>; // findingKey() values already added — dedupe
   diag: DiagEntry[];
   progress?: (label: string) => void | Promise<void>;
+  deadlineAt?: number;
 }
 
 export interface ScanResult {
@@ -101,9 +102,20 @@ function add(ctx: ScanContext, partial: Omit<Finding, "id" | "fix_prompt">): voi
   ctx.findings.push({ id, fix_prompt: undefined, ...partial });
 }
 
+function isBudgetExpired(c: ScanContext): boolean {
+  return typeof c.deadlineAt === "number" && Date.now() >= c.deadlineAt;
+}
+
+function boundedTimeout(c: ScanContext, fallbackMs: number): number {
+  if (typeof c.deadlineAt !== "number") return fallbackMs;
+  return Math.max(350, Math.min(fallbackMs, c.deadlineAt - Date.now()));
+}
+
 async function safeCheck<T>(ctx: ScanContext, name: string, fn: () => Promise<T>): Promise<T | undefined> {
+  if (isBudgetExpired(ctx)) return undefined;
   try {
     if (ctx.progress) await ctx.progress(name);
+    if (isBudgetExpired(ctx)) return undefined;
     return await fn();
   } catch (e) {
     ctx.diag.push({ check: name, error: (e as Error).message ?? String(e) });
@@ -195,8 +207,8 @@ function shannonEntropy(s: string): number {
   return h;
 }
 
-function ctx(progress?: ScanContext["progress"]): ScanContext {
-  return { findings: [], seen: new Set(), diag: [], progress };
+function ctx(progress?: ScanContext["progress"], deadlineAt?: number): ScanContext {
+  return { findings: [], seen: new Set(), diag: [], progress, deadlineAt };
 }
 
 // ─── Secret scan ────────────────────────────────────────────────────────────
@@ -367,14 +379,14 @@ function scanStackTraces(html: string, c: ScanContext) {
 
 // ─── Starter scan ───────────────────────────────────────────────────────────
 
-export async function runStarterScan(targetUrl: string, progress?: ScanContext["progress"]): Promise<ScanResult> {
+export async function runStarterScan(targetUrl: string, progress?: ScanContext["progress"], deadlineAt?: number): Promise<ScanResult> {
   const url = new URL(targetUrl);
-  const c = ctx(progress);
+  const c = ctx(progress, deadlineAt);
 
   // Root fetch
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
   await safeCheck(c, "fetch root", async () => {
-    root = await fetchText(url.toString(), 6_000, 2);
+    root = await fetchText(url.toString(), boundedTimeout(c, 5_000));
   });
 
   if (!root) {
@@ -475,13 +487,13 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
       scripts.map((s) =>
         limit(async () => {
           await safeCheck(c, `bundle: ${s.slice(0, 60)}`, async () => {
-            const r = await fetchText(s, 4_000);
+            const r = await fetchText(s, boundedTimeout(c, 3_000));
             if (r.ok) await scanForSecrets(r.text, s, c);
           });
           // Sourcemap probe — same path + ".map"
           await safeCheck(c, `sourcemap: ${s.slice(0, 60)}`, async () => {
             const mapUrl = s.endsWith(".map") ? s : `${s}.map`;
-            const r = await fetchText(mapUrl, 3_000);
+            const r = await fetchText(mapUrl, boundedTimeout(c, 2_000));
             if (r.ok && /"version"\s*:\s*3/.test(r.text) && /"sources"\s*:/.test(r.text)) {
               add(c, {
                 title: "Source map publicly exposed",
@@ -498,7 +510,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
   // robots.txt sanity
   await safeCheck(c, "robots.txt", async () => {
-    const robots = await fetchText(new URL("/robots.txt", url).toString(), 3_000);
+    const robots = await fetchText(new URL("/robots.txt", url).toString(), boundedTimeout(c, 2_000));
     if (robots.ok && /Disallow:\s*\/admin/i.test(robots.text)) {
       add(c, {
         title: "Admin path hinted in robots.txt",
@@ -550,7 +562,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
   // /.well-known/security.txt
   await safeCheck(c, "security.txt", async () => {
-    const r = await fetchText(new URL("/.well-known/security.txt", url).toString(), 2_500);
+    const r = await fetchText(new URL("/.well-known/security.txt", url).toString(), boundedTimeout(c, 2_000));
     if (!r.ok) {
       add(c, {
         title: "No /.well-known/securitytxt",
@@ -567,20 +579,22 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
 const DEEP_MAX_PAGES = 8;
 
-export async function runDeepScan(targetUrl: string, progress?: ScanContext["progress"]): Promise<ScanResult> {
+export async function runDeepScan(targetUrl: string, progress?: ScanContext["progress"], deadlineAt?: number): Promise<ScanResult> {
   const url = new URL(targetUrl);
 
   // Start from starter — share its context so dedupe carries across.
-  const starter = await runStarterScan(targetUrl, progress);
+  const starter = await runStarterScan(targetUrl, progress, deadlineAt);
   const c: ScanContext = {
     findings: [...starter.findings],
     seen: new Set(starter.findings.map((f) => f.id)),
     diag: [...starter.diag],
     progress,
+    deadlineAt,
   };
+  if (isBudgetExpired(c)) return { findings: c.findings, diag: c.diag };
 
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
-  await safeCheck(c, "deep: fetch root", async () => { root = await fetchText(url.toString(), 6_000); });
+  await safeCheck(c, "deep: fetch root", async () => { root = await fetchText(url.toString(), boundedTimeout(c, 4_000)); });
   if (!root) return { findings: c.findings, diag: c.diag };
 
   // CSP value analysis
@@ -624,7 +638,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     const r = await fetchOnce(url.toString(), {
       headers: { Origin: "https://evil.example" },
       redirect: "manual",
-    }, 4_000);
+    }, boundedTimeout(c, 3_000));
     const acao = r.headers.get("access-control-allow-origin") ?? "";
     const acac = r.headers.get("access-control-allow-credentials") ?? "";
     if (acao.includes("evil.example")) {
@@ -648,7 +662,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     ["/uploads/", "/assets/", "/files/", "/images/", "/backup/", "/static/"].map((p) =>
       dirLimit(() =>
         safeCheck(c, `dir listing: ${p}`, async () => {
-          const r = await fetchText(new URL(p, url).toString(), 2_500);
+          const r = await fetchText(new URL(p, url).toString(), boundedTimeout(c, 2_000));
           if (r.ok && /<title>Index of\s/i.test(r.text)) {
             add(c, {
               title: `Directory listing enabled at ${p}`,
@@ -716,7 +730,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
         safeCheck(c, `open-redirect: ?${param}=`, async () => {
           const probe = new URL(url.toString());
           probe.searchParams.set(param, "https://evil.example.com/");
-          const r = await fetchOnce(probe.toString(), { redirect: "manual" }, 3_500);
+          const r = await fetchOnce(probe.toString(), { redirect: "manual" }, boundedTimeout(c, 2_500));
           const loc = r.headers.get("location") ?? "";
           if (r.status >= 300 && r.status < 400 && /evil\.example\.com/.test(loc)) {
             add(c, {
@@ -736,7 +750,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     const canary = `vibesafely_${Math.random().toString(36).slice(2, 8)}_<svg/onload=alert(1)>`;
     const probe = new URL(url.toString());
     probe.searchParams.set("q", canary);
-    const r = await fetchText(probe.toString(), 3_500);
+    const r = await fetchText(probe.toString(), boundedTimeout(c, 2_500));
     // The reflected canary must contain the unescaped `<svg` to count
     if (r.ok && r.text.includes(canary)) {
       add(c, {
@@ -757,7 +771,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ query: "{__schema{types{name}}}" }),
-          }, 4_000);
+          }, boundedTimeout(c, 3_000));
           if (!r.ok) return;
           const body = await r.text();
           if (/__schema/.test(body) && /"types"/.test(body)) {
@@ -777,7 +791,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   const fbMatch = root.text.match(/https:\/\/[a-z0-9-]+\.firebaseio\.com/i);
   if (fbMatch) {
     await safeCheck(c, "firebase rtdb", async () => {
-      const r = await fetchText(`${fbMatch[0]}/.json`, 4_000);
+      const r = await fetchText(`${fbMatch[0]}/.json`, boundedTimeout(c, 3_000));
       if (r.ok && r.status === 200 && r.text !== "null" && !/"error"/.test(r.text)) {
         add(c, {
           title: "Firebase Realtime Database readable by anyone",
@@ -793,7 +807,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   const s3Matches = root.text.match(/https:\/\/[a-z0-9-]+\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com/gi) ?? [];
   for (const bucketUrl of Array.from(new Set(s3Matches)).slice(0, 3)) {
     await safeCheck(c, `s3: ${bucketUrl}`, async () => {
-      const r = await fetchText(`${bucketUrl}/`, 4_000);
+      const r = await fetchText(`${bucketUrl}/`, boundedTimeout(c, 3_000));
       if (r.ok && /<ListBucketResult/i.test(r.text)) {
         add(c, {
           title: "Open S3 bucket listing",
@@ -823,7 +837,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     Array.from(links).map((link) =>
       limit4(() =>
         safeCheck(c, `crawl: ${link.slice(0, 60)}`, async () => {
-          const r = await fetchText(link, 4_000);
+          const r = await fetchText(link, boundedTimeout(c, 3_000));
           if (r.ok) await scanForSecrets(r.text, link, c);
         }),
       ),
@@ -849,7 +863,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
             safeCheck(c, `supabase table: ${table}`, async () => {
               const r = await fetchOnce(`${supUrl}/rest/v1/${table}?select=*&limit=1`, {
                 headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
-              }, 3_500);
+              }, boundedTimeout(c, 2_500));
               if (!r.ok) return;
               const body = await r.text();
               if (body.startsWith("[") && body.length > 5 && body !== "[]") {
@@ -868,7 +882,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
       await safeCheck(c, "supabase storage buckets", async () => {
         const r = await fetchOnce(`${supUrl}/storage/v1/bucket`, {
           headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
-        }, 3_500);
+        }, boundedTimeout(c, 2_500));
         if (!r.ok) return;
         const body = await r.text();
         if (body.startsWith("[") && body.length > 5 && body !== "[]") {
