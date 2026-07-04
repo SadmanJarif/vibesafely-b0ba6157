@@ -114,8 +114,12 @@ test.describe("auth focus recovery", () => {
 
   test("client validation: focus falls back to the first invalid field (email)", async ({ page }) => {
     await page.goto("/auth?mode=signin");
-    // Submit with empty fields — client-side validation short-circuits and
-    // no Retry is rendered, so focus should go to the first invalid field.
+    // Fill an invalid email + valid password so browser-native `required`
+    // passes, but our zod validation rejects. Client-side validation
+    // short-circuits and no Retry is rendered, so focus should go to the
+    // first invalid field (email).
+    await page.getByLabel(/email/i).fill("not-an-email");
+    await page.getByLabel("password", { exact: true }).fill("correcthorse1");
     await submitButton(page).click();
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel(/email/i)).toBeFocused();
@@ -125,7 +129,9 @@ test.describe("auth focus recovery", () => {
   test("client validation: focus falls back to password when email is valid", async ({ page }) => {
     await page.goto("/auth?mode=signin");
     await page.getByLabel(/email/i).fill("user@example.com");
-    // leave password empty
+    // Invalid but non-empty password so browser-native `required` passes
+    // and our zod validator rejects on min length.
+    await page.getByLabel("password", { exact: true }).fill("short");
     await submitButton(page).click();
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel("password", { exact: true })).toBeFocused();
