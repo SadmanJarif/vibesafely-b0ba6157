@@ -740,3 +740,49 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
 
   return findings;
 }
+
+// ─── AI executive summary ───────────────────────────────────────────────────
+// Plain-english TL;DR of the scan for non-technical founders. Best-effort:
+// returns null if the gateway is unreachable or the key is missing.
+export async function generateScanSummary(
+  url: string,
+  findings: Finding[],
+): Promise<string | null> {
+  const key = process.env.LOVABLE_API_KEY;
+  if (!key) return null;
+
+  const provider = createOpenAICompatible({
+    name: "lovable",
+    baseURL: "https://ai.gateway.lovable.dev/v1",
+    headers: {
+      "Lovable-API-Key": key,
+      "X-Lovable-AIG-SDK": "vercel-ai-sdk",
+    },
+  });
+  const model = provider("google/gemini-3-flash-preview");
+
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 } as Record<string, number>;
+  for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
+
+  const top = findings
+    .slice()
+    .sort((a, b) => {
+      const rank = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;
+      return (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9);
+    })
+    .slice(0, 8)
+    .map((f) => `- [${f.severity}] ${f.title}`)
+    .join("\n");
+
+  try {
+    const { text } = await generateText({
+      model,
+      system:
+        "You brief non-technical founders on the security posture of their web app. Be direct, calm, and specific. 3-5 short sentences. No bullet points, no markdown headings. Lead with the bottom line (safe / needs attention / urgent). Do not invent findings that aren't listed.",
+      prompt: `URL: ${url}\nTotals: critical=${counts.critical ?? 0}, high=${counts.high ?? 0}, medium=${counts.medium ?? 0}, low=${counts.low ?? 0}\nTop findings:\n${top || "(none)"}\n\nWrite the founder-facing summary.`,
+    });
+    return text.trim();
+  } catch {
+    return null;
+  }
+}
