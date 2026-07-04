@@ -21,6 +21,7 @@ import { Route as ToolsSecurityTxtRouteImport } from './routes/tools.security-tx
 import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
 import { Route as ToolsPasswordRouteImport } from './routes/tools.password'
 import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
+import { Route as ToolsHashRouteImport } from './routes/tools.hash'
 import { Route as ToolsEmailRouteImport } from './routes/tools.email'
 import { Route as ToolsDnsRouteImport } from './routes/tools.dns'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
@@ -98,6 +99,11 @@ const ToolsPasswordRoute = ToolsPasswordRouteImport.update({
 const ToolsJwtRoute = ToolsJwtRouteImport.update({
   id: '/tools/jwt',
   path: '/tools/jwt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsHashRoute = ToolsHashRouteImport.update({
+  id: '/tools/hash',
+  path: '/tools/hash',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsEmailRoute = ToolsEmailRouteImport.update({
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/tools/csp': typeof ToolsCspRoute
   '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/tools/csp': typeof ToolsCspRoute
   '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/tools/csp': typeof ToolsCspRoute
   '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
   '/tools/secrets': typeof ToolsSecretsRoute
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/tools/csp'
     | '/tools/dns'
     | '/tools/email'
+    | '/tools/hash'
     | '/tools/jwt'
     | '/tools/password'
     | '/tools/secrets'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/tools/csp'
     | '/tools/dns'
     | '/tools/email'
+    | '/tools/hash'
     | '/tools/jwt'
     | '/tools/password'
     | '/tools/secrets'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/tools/csp'
     | '/tools/dns'
     | '/tools/email'
+    | '/tools/hash'
     | '/tools/jwt'
     | '/tools/password'
     | '/tools/secrets'
@@ -405,6 +417,7 @@ export interface RootRouteChildren {
   ToolsCspRoute: typeof ToolsCspRoute
   ToolsDnsRoute: typeof ToolsDnsRoute
   ToolsEmailRoute: typeof ToolsEmailRoute
+  ToolsHashRoute: typeof ToolsHashRoute
   ToolsJwtRoute: typeof ToolsJwtRoute
   ToolsPasswordRoute: typeof ToolsPasswordRoute
   ToolsSecretsRoute: typeof ToolsSecretsRoute
@@ -503,6 +516,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/jwt'
       fullPath: '/tools/jwt'
       preLoaderRoute: typeof ToolsJwtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/hash': {
+      id: '/tools/hash'
+      path: '/tools/hash'
+      fullPath: '/tools/hash'
+      preLoaderRoute: typeof ToolsHashRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/email': {
@@ -689,6 +709,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsCspRoute: ToolsCspRoute,
   ToolsDnsRoute: ToolsDnsRoute,
   ToolsEmailRoute: ToolsEmailRoute,
+  ToolsHashRoute: ToolsHashRoute,
   ToolsJwtRoute: ToolsJwtRoute,
   ToolsPasswordRoute: ToolsPasswordRoute,
   ToolsSecretsRoute: ToolsSecretsRoute,
