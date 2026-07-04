@@ -643,9 +643,10 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   });
 
   // Directory listing on common asset paths
+  const dirLimit = pLimit(3);
   await Promise.all(
     ["/uploads/", "/assets/", "/files/", "/images/", "/backup/", "/static/"].map((p) =>
-      limit2(() =>
+      dirLimit(() =>
         safeCheck(c, `dir listing: ${p}`, async () => {
           const r = await fetchText(new URL(p, url).toString(), 4_000);
           if (r.ok && /<title>Index of\s/i.test(r.text)) {
