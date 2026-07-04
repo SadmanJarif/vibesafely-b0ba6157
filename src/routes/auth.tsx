@@ -37,6 +37,7 @@ function AuthPage() {
   const [checking, setChecking] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [errorNonce, setErrorNonce] = useState(0);
   const [lastAction, setLastAction] = useState<null | "email" | "google">(null);
   const [emailErr, setEmailErr] = useState<string>("");
   const [pwErr, setPwErr] = useState<string>("");
@@ -46,7 +47,6 @@ function AuthPage() {
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const retryBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasChecking = useRef(true);
-  const wasLoading = useRef<false | "email" | "google">(false);
 
   // After session check completes, move focus to the email field so
   // keyboard/screen-reader users land in the form.
@@ -57,15 +57,38 @@ function AuthPage() {
     wasChecking.current = checking;
   }, [checking]);
 
-  // When an error appears after a submit, move focus to the retry button.
+  // Move focus to the retry button whenever a new submission-level error
+  // surfaces — including repeated failures after Retry. `errorNonce` ticks
+  // on every setError call, so re-emitting the same message still fires.
   useEffect(() => {
-    if (wasLoading.current && !loading && errorMsg) {
-      // Wait a tick for the alert to mount.
-      const t = setTimeout(() => retryBtnRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    wasLoading.current = loading;
-  }, [loading, errorMsg]);
+    if (!errorNonce || loading) return;
+    const raf1 = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        retryBtnRef.current?.focus();
+      });
+    });
+    const t = setTimeout(() => {
+      if (retryBtnRef.current) {
+        retryBtnRef.current.focus();
+      } else if (emailErr) {
+        emailInputRef.current?.focus();
+      } else if (pwErr) {
+        passwordInputRef.current?.focus();
+      } else {
+        emailInputRef.current?.focus();
+      }
+    }, 60);
+    return () => {
+      clearTimeout(t);
+      cancelAnimationFrame(raf1);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorNonce, loading]);
+
+  function setError(msg: string) {
+    setErrorMsg(msg);
+    setErrorNonce((n) => n + 1);
+  }
 
   const goNext = () => {
     if (redirected.current) return;
@@ -184,7 +207,7 @@ function AuthPage() {
       }
     } catch (err) {
       const msg = friendlyError(err instanceof Error ? err.message : "Authentication failed");
-      setErrorMsg(msg);
+      setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -202,7 +225,7 @@ function AuthPage() {
       });
       if (result.error) {
         const msg = "Google sign-in failed. Please try again.";
-        setErrorMsg(msg);
+        setError(msg);
         toast.error(msg);
         return;
       }
@@ -210,7 +233,7 @@ function AuthPage() {
       goNext();
     } catch (err) {
       const msg = friendlyError(err instanceof Error ? err.message : "Google sign-in failed");
-      setErrorMsg(msg);
+      setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
