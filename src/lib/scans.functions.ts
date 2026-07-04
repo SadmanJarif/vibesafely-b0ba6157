@@ -12,6 +12,19 @@ const urlSchema = z
 
 const scanTypeSchema = z.enum(["starter", "deep", "continuous"]);
 
+function normalizeTargetUrl(value: string): string {
+  const trimmed = value.trim();
+  if (/^https?:\/\/\//i.test(trimmed)) {
+    throw new Error("URL must include a hostname after http:// or https://");
+  }
+  const url = new URL(trimmed);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("URL must start with http:// or https://");
+  }
+  if (!url.hostname) throw new Error("URL must include a hostname");
+  return url.toString();
+}
+
 export const createScan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
@@ -20,6 +33,26 @@ export const createScan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const now = new Date().toISOString();
+    const targetUrl = normalizeTargetUrl(data.url);
+
+    await supabase
+      .from("scans")
+      .update({
+        status: "error",
+        finished_at: now,
+        error: "Scan worker timed out before completion. Please start a fresh scan.",
+        results: {
+          summary: {
+            progress: "scan timed out",
+            probe_count: 0,
+            last_error: "worker timeout",
+            ran_at: now,
+          },
+        },
+      })
+      .eq("user_id", userId)
+      .in("status", ["pending", "running"])
+      .lt("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
 
     // throttle: max 5 pending+running scans per user
     const { count } = await supabase
@@ -35,7 +68,7 @@ export const createScan = createServerFn({ method: "POST" })
       .from("scans")
       .insert({
         user_id: userId,
-        url: data.url,
+        url: targetUrl,
         type: data.type,
         status: "running",
         started_at: now,
@@ -55,7 +88,9 @@ export const createScan = createServerFn({ method: "POST" })
     // Register with Cloudflare's ExecutionContext so the worker keeps the
     // scan running after the HTTP response goes out. Without waitUntil the
     // promise is killed and the row stays in "pending" forever.
-    waitUntilBackground(runScanInBackground(row.id, data.url, data.type), `scan:${row.id}`);
+    const job = runScanInBackground(row.id, targetUrl, data.type);
+    const scheduled = waitUntilBackground(job, `scan:${row.id}`);
+    if (!scheduled) await job;
     return { id: row.id };
   });
 
@@ -64,8 +99,36 @@ async function runScanInBackground(
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  const { runScanJob } = await import("@/lib/scan-runner.server");
-  await runScanJob(scanId, url, type);
+  try {
+    const { runScanJob } = await import("@/lib/scan-runner.server");
+    await runScanJob(scanId, url, type);
+  } catch (error) {
+    const msg = (error as Error).message || "scanner bootstrap failed";
+    console.error(`[scan:${scanId}] failed to start:`, error);
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const now = new Date().toISOString();
+      await supabaseAdmin
+        .from("scans")
+        .update({
+          status: "error",
+          finished_at: now,
+          error: `Scanner failed to start: ${msg}`,
+          results: {
+            summary: {
+              progress: "scanner failed to start",
+              probe_count: 0,
+              last_error: msg,
+              ran_at: now,
+            },
+          },
+        })
+        .eq("id", scanId)
+        .in("status", ["pending", "running"]);
+    } catch (persistError) {
+      console.error(`[scan:${scanId}] failed to persist bootstrap error:`, persistError);
+    }
+  }
 }
 
 export const listMyScans = createServerFn({ method: "GET" })
@@ -99,12 +162,41 @@ export const getScan = createServerFn({ method: "GET" })
     const nowMs = Date.now();
     const created = new Date(row?.created_at ?? 0).getTime();
     const started = row?.started_at ? new Date(row.started_at).getTime() : null;
-    const budgetMs = row?.type === "deep" ? 80_000 : 50_000;
+    const budgetMs = row?.type === "deep" || row?.type === "continuous" ? 45_000 : 30_000;
     const stuckPending = row?.status === "pending" && Number.isFinite(created) && nowMs - created > 4_000;
     const stuckRunning =
       row?.status === "running" && started != null && nowMs - started > budgetMs;
 
     if (row && (stuckPending || stuckRunning)) {
+        const summary = (row.results as { summary?: { worker_restarts?: number } } | null)?.summary;
+        const workerRestarts = Number(summary?.worker_restarts ?? 0);
+        if (workerRestarts >= 2) {
+          const finishedAt = new Date().toISOString();
+          const message = "Scan worker timed out after automatic retries. Please start a fresh scan.";
+          const { data: failed } = await supabase
+            .from("scans")
+            .update({
+              status: "error",
+              finished_at: finishedAt,
+              error: message,
+              results: {
+                summary: {
+                  progress: "scan timed out",
+                  probe_count: 0,
+                  worker_restarts: workerRestarts,
+                  max_worker_restarts: 2,
+                  last_error: message,
+                  ran_at: finishedAt,
+                },
+              },
+            })
+            .eq("id", data.id)
+            .in("status", ["pending", "running"])
+            .select("*")
+            .maybeSingle();
+          return failed ?? row;
+        }
+
         const startedAt = new Date().toISOString();
         const { data: rescued } = await supabase
           .from("scans")
@@ -120,6 +212,8 @@ export const getScan = createServerFn({ method: "GET" })
                   ? "worker stalled — restarting scanner"
                   : "restarting scanner",
                 probe_count: 0,
+                worker_restarts: workerRestarts + 1,
+                max_worker_restarts: 2,
                 ran_at: startedAt,
               },
             },
@@ -130,15 +224,19 @@ export const getScan = createServerFn({ method: "GET" })
           .maybeSingle();
 
         if (rescued) {
-          waitUntilBackground(
-            runScanInBackground(
-              rescued.id,
-              rescued.url,
-              rescued.type as "starter" | "deep" | "continuous",
-            ),
-            `scan-rescue:${rescued.id}`,
+          const job = runScanInBackground(
+            rescued.id,
+            rescued.url,
+            rescued.type as "starter" | "deep" | "continuous",
           );
-          return rescued;
+          const scheduled = waitUntilBackground(job, `scan-rescue:${rescued.id}`);
+          if (!scheduled) await job;
+          const { data: refreshed } = await supabase
+            .from("scans")
+            .select("*")
+            .eq("id", rescued.id)
+            .maybeSingle();
+          return refreshed ?? rescued;
         }
     }
     return row;

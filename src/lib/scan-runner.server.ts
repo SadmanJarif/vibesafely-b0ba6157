@@ -98,6 +98,15 @@ export async function runScanJob(
   let probeCount = 0;
   let result: Awaited<ReturnType<typeof runStarterScan>> | null = null;
 
+  const { data: currentRow } = await supabaseAdmin
+    .from("scans")
+    .select("results")
+    .eq("id", scanId)
+    .maybeSingle();
+  const priorSummary = (currentRow?.results as { summary?: { worker_restarts?: number; max_worker_restarts?: number } } | null)?.summary;
+  const workerRestarts = Number(priorSummary?.worker_restarts ?? 0);
+  const maxWorkerRestarts = Number(priorSummary?.max_worker_restarts ?? 2);
+
   const startedAt = new Date().toISOString();
   await supabaseAdmin
     .from("scans")
@@ -111,6 +120,8 @@ export async function runScanJob(
           probe_count: 0,
           attempts: 0,
           max_attempts: maxAttempts,
+          worker_restarts: workerRestarts,
+          max_worker_restarts: maxWorkerRestarts,
           ran_at: startedAt,
         },
       } as unknown as never,
@@ -143,6 +154,8 @@ export async function runScanJob(
               probe_count: probeCount,
               attempts: currentAttempt,
               max_attempts: maxAttempts,
+              worker_restarts: workerRestarts,
+              max_worker_restarts: maxWorkerRestarts,
               last_error: attemptErrors[attemptErrors.length - 1] ?? null,
               ran_at: new Date().toISOString(),
             },
@@ -187,6 +200,8 @@ export async function runScanJob(
                   probe_count: probeCount,
                   attempts: currentAttempt,
                   max_attempts: maxAttempts,
+                  worker_restarts: workerRestarts,
+                  max_worker_restarts: maxWorkerRestarts,
                   last_error: msg,
                   ran_at: new Date().toISOString(),
                 },
@@ -228,6 +243,8 @@ export async function runScanJob(
             probe_count: probeCount,
             attempts: currentAttempt,
             max_attempts: maxAttempts,
+            worker_restarts: workerRestarts,
+            max_worker_restarts: maxWorkerRestarts,
             attempt_errors: attemptErrors,
             ai_summary: aiSummary,
           },
@@ -266,6 +283,8 @@ export async function runScanJob(
             probe_count: probeCount,
             attempts: attemptErrors.length,
             max_attempts: maxAttempts,
+            worker_restarts: workerRestarts,
+            max_worker_restarts: maxWorkerRestarts,
             last_error: finalMsg,
             attempt_errors: attemptErrors,
             ran_at: new Date().toISOString(),

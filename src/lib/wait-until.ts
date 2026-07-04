@@ -8,28 +8,40 @@
 // fire-and-forget with error logging, which is fine because the Node
 // process doesn't tear down promises between requests.
 
-type CfCtx = { waitUntil?: (p: Promise<unknown>) => void };
+type WaitUntilTarget = { waitUntil?: (p: Promise<unknown>) => void };
 
 export function setExecutionContext(ctx: unknown): void {
-  (globalThis as { __cfCtx?: CfCtx }).__cfCtx =
-    ctx && typeof (ctx as CfCtx).waitUntil === "function"
-      ? (ctx as CfCtx)
+  (globalThis as { __cfCtx?: WaitUntilTarget }).__cfCtx =
+    ctx && typeof (ctx as WaitUntilTarget).waitUntil === "function"
+      ? (ctx as WaitUntilTarget)
       : undefined;
 }
 
-export function waitUntilBackground(promise: Promise<unknown>, label = "background-job"): void {
+export function waitUntilBackground(promise: Promise<unknown>, label = "background-job"): boolean {
   const wrapped = promise.catch((err) => {
     console.error(`[${label}] failed:`, err);
   });
-  const ctx = (globalThis as { __cfCtx?: CfCtx }).__cfCtx;
+
+  const edgeRuntime = (globalThis as { EdgeRuntime?: WaitUntilTarget }).EdgeRuntime;
+  if (typeof edgeRuntime?.waitUntil === "function") {
+    try {
+      edgeRuntime.waitUntil(wrapped);
+      return true;
+    } catch (err) {
+      console.error(`[${label}] EdgeRuntime.waitUntil threw, falling back:`, err);
+    }
+  }
+
+  const ctx = (globalThis as { __cfCtx?: WaitUntilTarget }).__cfCtx;
   if (ctx?.waitUntil) {
     try {
       ctx.waitUntil(wrapped);
-      return;
+      return true;
     } catch (err) {
       console.error(`[${label}] ctx.waitUntil threw, falling back:`, err);
     }
   }
   // Dev/Node fallback — promise stays alive because the process persists.
   void wrapped;
+  return false;
 }
