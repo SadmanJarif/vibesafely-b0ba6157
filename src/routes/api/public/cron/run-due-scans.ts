@@ -31,13 +31,22 @@ export const Route = createFileRoute("/api/public/cron/run-due-scans")({
 
         const queued: string[] = [];
         for (const row of due ?? []) {
+          const startedAt = new Date().toISOString();
           const { data: created, error: insErr } = await supabaseAdmin
             .from("scans")
             .insert({
               user_id: row.user_id,
               url: row.url,
               type: "continuous",
-              status: "pending",
+              status: "running",
+              started_at: startedAt,
+              results: {
+                summary: {
+                  progress: "launching scanner",
+                  probe_count: 0,
+                  ran_at: startedAt,
+                },
+              },
             })
             .select("id")
             .single();

@@ -19,6 +19,7 @@ export const createScan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const now = new Date().toISOString();
 
     // throttle: max 5 pending+running scans per user
     const { count } = await supabase
@@ -32,7 +33,21 @@ export const createScan = createServerFn({ method: "POST" })
 
     const { data: row, error } = await supabase
       .from("scans")
-      .insert({ user_id: userId, url: data.url, type: data.type, status: "pending" })
+      .insert({
+        user_id: userId,
+        url: data.url,
+        type: data.type,
+        status: "running",
+        started_at: now,
+        error: null,
+        results: {
+          summary: {
+            progress: "launching scanner",
+            probe_count: 0,
+            ran_at: now,
+          },
+        },
+      })
       .select()
       .single();
     if (error) throw new Error(error.message);
@@ -78,6 +93,42 @@ export const getScan = createServerFn({ method: "GET" })
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
+    if (row?.status === "pending") {
+      const created = new Date(row.created_at).getTime();
+      if (Number.isFinite(created) && Date.now() - created > 4_000) {
+        const startedAt = new Date().toISOString();
+        const { data: rescued } = await supabase
+          .from("scans")
+          .update({
+            status: "running",
+            started_at: startedAt,
+            error: null,
+            results: {
+              summary: {
+                progress: "restarting scanner",
+                probe_count: 0,
+                ran_at: startedAt,
+              },
+            },
+          })
+          .eq("id", data.id)
+          .eq("status", "pending")
+          .select("*")
+          .maybeSingle();
+
+        if (rescued) {
+          waitUntilBackground(
+            runScanInBackground(
+              rescued.id,
+              rescued.url,
+              rescued.type as "starter" | "deep" | "continuous",
+            ),
+            `scan-rescue:${rescued.id}`,
+          );
+          return rescued;
+        }
+      }
+    }
     return row;
   });
 

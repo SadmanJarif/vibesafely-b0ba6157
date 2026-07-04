@@ -141,13 +141,13 @@ async function fetchOnce(url: string, init: RequestInit, timeoutMs: number) {
   }
 }
 
-async function fetchText(url: string, timeoutMs = 10_000) {
+async function fetchText(url: string, timeoutMs = 6_000, attempts = 1) {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const r = await fetchOnce(url, { redirect: "follow" }, timeoutMs);
       // Retry once on transient 5xx
-      if (r.status >= 500 && r.status < 600 && attempt === 0) {
+      if (r.status >= 500 && r.status < 600 && attempt + 1 < attempts) {
         await new Promise((res) => setTimeout(res, 300 + Math.random() * 400));
         continue;
       }
@@ -155,7 +155,7 @@ async function fetchText(url: string, timeoutMs = 10_000) {
       return { ok: r.ok, status: r.status, headers: r.headers, text };
     } catch (e) {
       lastErr = e;
-      if (attempt === 0) {
+      if (attempt + 1 < attempts) {
         await new Promise((res) => setTimeout(res, 300 + Math.random() * 400));
         continue;
       }
@@ -374,7 +374,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
   // Root fetch
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
   await safeCheck(c, "fetch root", async () => {
-    root = await fetchText(url.toString());
+    root = await fetchText(url.toString(), 6_000, 2);
   });
 
   if (!root) {
@@ -475,13 +475,13 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
       scripts.map((s) =>
         limit(async () => {
           await safeCheck(c, `bundle: ${s.slice(0, 60)}`, async () => {
-            const r = await fetchText(s, 8_000);
+            const r = await fetchText(s, 4_000);
             if (r.ok) await scanForSecrets(r.text, s, c);
           });
           // Sourcemap probe — same path + ".map"
           await safeCheck(c, `sourcemap: ${s.slice(0, 60)}`, async () => {
             const mapUrl = s.endsWith(".map") ? s : `${s}.map`;
-            const r = await fetchText(mapUrl, 6_000);
+            const r = await fetchText(mapUrl, 3_000);
             if (r.ok && /"version"\s*:\s*3/.test(r.text) && /"sources"\s*:/.test(r.text)) {
               add(c, {
                 title: "Source map publicly exposed",
@@ -498,7 +498,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
   // robots.txt sanity
   await safeCheck(c, "robots.txt", async () => {
-    const robots = await fetchText(new URL("/robots.txt", url).toString(), 5_000);
+    const robots = await fetchText(new URL("/robots.txt", url).toString(), 3_000);
     if (robots.ok && /Disallow:\s*\/admin/i.test(robots.text)) {
       add(c, {
         title: "Admin path hinted in robots.txt",
@@ -517,7 +517,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
   await Promise.all(
     sensitivePaths.map((p) =>
       safeCheck(c, `file probe: /${p}`, async () => {
-        const r = await fetchText(new URL("/" + p, url).toString(), 5_000);
+        const r = await fetchText(new URL("/" + p, url).toString(), 2_500);
         if (r.ok && r.status === 200 && r.text.length > 5 && !/<html/i.test(r.text)) {
           add(c, {
             title: `Publicly accessible /${p}`,
@@ -535,7 +535,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
   await Promise.all(
     adminPaths.map((p) =>
       safeCheck(c, `admin probe: ${p}`, async () => {
-        const r = await fetchText(new URL(p, url).toString(), 5_000);
+        const r = await fetchText(new URL(p, url).toString(), 2_500);
         if (!r.ok || r.status !== 200) return;
         if (/<input[^>]+type=["']password/i.test(r.text) || /server-status/i.test(p)) {
           add(c, {
@@ -550,7 +550,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
   // /.well-known/security.txt
   await safeCheck(c, "security.txt", async () => {
-    const r = await fetchText(new URL("/.well-known/security.txt", url).toString(), 4_000);
+    const r = await fetchText(new URL("/.well-known/security.txt", url).toString(), 2_500);
     if (!r.ok) {
       add(c, {
         title: "No /.well-known/securitytxt",
@@ -580,7 +580,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   };
 
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
-  await safeCheck(c, "deep: fetch root", async () => { root = await fetchText(url.toString()); });
+  await safeCheck(c, "deep: fetch root", async () => { root = await fetchText(url.toString(), 6_000); });
   if (!root) return { findings: c.findings, diag: c.diag };
 
   // CSP value analysis
@@ -624,7 +624,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     const r = await fetchOnce(url.toString(), {
       headers: { Origin: "https://evil.example" },
       redirect: "manual",
-    }, 6_000);
+    }, 4_000);
     const acao = r.headers.get("access-control-allow-origin") ?? "";
     const acac = r.headers.get("access-control-allow-credentials") ?? "";
     if (acao.includes("evil.example")) {
@@ -648,7 +648,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     ["/uploads/", "/assets/", "/files/", "/images/", "/backup/", "/static/"].map((p) =>
       dirLimit(() =>
         safeCheck(c, `dir listing: ${p}`, async () => {
-          const r = await fetchText(new URL(p, url).toString(), 4_000);
+          const r = await fetchText(new URL(p, url).toString(), 2_500);
           if (r.ok && /<title>Index of\s/i.test(r.text)) {
             add(c, {
               title: `Directory listing enabled at ${p}`,
@@ -716,7 +716,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
         safeCheck(c, `open-redirect: ?${param}=`, async () => {
           const probe = new URL(url.toString());
           probe.searchParams.set(param, "https://evil.example.com/");
-          const r = await fetchOnce(probe.toString(), { redirect: "manual" }, 5_000);
+          const r = await fetchOnce(probe.toString(), { redirect: "manual" }, 3_500);
           const loc = r.headers.get("location") ?? "";
           if (r.status >= 300 && r.status < 400 && /evil\.example\.com/.test(loc)) {
             add(c, {
@@ -736,7 +736,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     const canary = `vibesafely_${Math.random().toString(36).slice(2, 8)}_<svg/onload=alert(1)>`;
     const probe = new URL(url.toString());
     probe.searchParams.set("q", canary);
-    const r = await fetchText(probe.toString(), 6_000);
+    const r = await fetchText(probe.toString(), 3_500);
     // The reflected canary must contain the unescaped `<svg` to count
     if (r.ok && r.text.includes(canary)) {
       add(c, {
@@ -757,7 +757,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ query: "{__schema{types{name}}}" }),
-          }, 6_000);
+          }, 4_000);
           if (!r.ok) return;
           const body = await r.text();
           if (/__schema/.test(body) && /"types"/.test(body)) {
@@ -777,7 +777,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   const fbMatch = root.text.match(/https:\/\/[a-z0-9-]+\.firebaseio\.com/i);
   if (fbMatch) {
     await safeCheck(c, "firebase rtdb", async () => {
-      const r = await fetchText(`${fbMatch[0]}/.json`, 6_000);
+      const r = await fetchText(`${fbMatch[0]}/.json`, 4_000);
       if (r.ok && r.status === 200 && r.text !== "null" && !/"error"/.test(r.text)) {
         add(c, {
           title: "Firebase Realtime Database readable by anyone",
@@ -793,7 +793,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
   const s3Matches = root.text.match(/https:\/\/[a-z0-9-]+\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com/gi) ?? [];
   for (const bucketUrl of Array.from(new Set(s3Matches)).slice(0, 3)) {
     await safeCheck(c, `s3: ${bucketUrl}`, async () => {
-      const r = await fetchText(`${bucketUrl}/`, 6_000);
+      const r = await fetchText(`${bucketUrl}/`, 4_000);
       if (r.ok && /<ListBucketResult/i.test(r.text)) {
         add(c, {
           title: "Open S3 bucket listing",
@@ -823,7 +823,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
     Array.from(links).map((link) =>
       limit4(() =>
         safeCheck(c, `crawl: ${link.slice(0, 60)}`, async () => {
-          const r = await fetchText(link, 8_000);
+          const r = await fetchText(link, 4_000);
           if (r.ok) await scanForSecrets(r.text, link, c);
         }),
       ),
@@ -849,7 +849,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
             safeCheck(c, `supabase table: ${table}`, async () => {
               const r = await fetchOnce(`${supUrl}/rest/v1/${table}?select=*&limit=1`, {
                 headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
-              }, 5_000);
+              }, 3_500);
               if (!r.ok) return;
               const body = await r.text();
               if (body.startsWith("[") && body.length > 5 && body !== "[]") {
@@ -868,7 +868,7 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
       await safeCheck(c, "supabase storage buckets", async () => {
         const r = await fetchOnce(`${supUrl}/storage/v1/bucket`, {
           headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey!}` },
-        }, 5_000);
+        }, 3_500);
         if (!r.ok) return;
         const body = await r.text();
         if (body.startsWith("[") && body.length > 5 && body !== "[]") {
@@ -890,7 +890,12 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
 
 export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
   const key = process.env.LOVABLE_API_KEY;
-  if (!key || findings.length === 0) return findings;
+  if (findings.length === 0) return findings;
+
+  for (const f of findings) {
+    f.fix_prompt = fallbackFixPrompt(f);
+  }
+  if (!key) return findings;
 
   const provider = createOpenAICompatible({
     name: "lovable",
@@ -902,18 +907,26 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
   });
   const model = provider("google/gemini-3-flash-preview");
 
+  const rank = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;
   await Promise.all(
-    findings.map(async (f) => {
+    findings
+      .slice()
+      .sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9))
+      .slice(0, 8)
+      .map(async (f) => {
       try {
-        const { text } = await generateText({
-          model,
-          system:
-            "You write copy-paste fix prompts for non-technical founders using AI coding tools like Lovable, Bolt, or Cursor. Output ONLY the prompt the user will paste into their AI tool. No preamble. Keep it under 120 words. Address the AI tool directly: 'Please fix...'.",
-          prompt: `Security finding:\nTitle: ${f.title}\nSeverity: ${f.severity}\nDescription: ${f.description}\n${f.evidence ? `Evidence: ${f.evidence}` : ""}\n\nWrite a fix prompt I can paste into Lovable / Bolt / Cursor.`,
-        });
+        const { text } = await withAiTimeout(
+          generateText({
+            model,
+            system:
+              "You write copy-paste fix prompts for non-technical founders using AI coding tools like Lovable, Bolt, or Cursor. Output ONLY the prompt the user will paste into their AI tool. No preamble. Keep it under 120 words. Address the AI tool directly: 'Please fix...'.",
+            prompt: `Security finding:\nTitle: ${f.title}\nSeverity: ${f.severity}\nDescription: ${f.description}\n${f.evidence ? `Evidence: ${f.evidence}` : ""}\n\nWrite a fix prompt I can paste into Lovable / Bolt / Cursor.`,
+          }),
+          3_500,
+        );
         f.fix_prompt = text.trim();
       } catch (e) {
-        f.fix_prompt = `(AI fix prompt unavailable: ${(e as Error).message})`;
+        f.fix_prompt = fallbackFixPrompt(f);
       }
     }),
   );
@@ -955,14 +968,32 @@ export async function generateScanSummary(
     .join("\n");
 
   try {
-    const { text } = await generateText({
-      model,
-      system:
-        "You brief non-technical founders on the security posture of their web app. Be direct, calm, and specific. 3-5 short sentences. No bullet points, no markdown headings. Lead with the bottom line (safe / needs attention / urgent). Do not invent findings that aren't listed.",
-      prompt: `URL: ${url}\nTotals: critical=${counts.critical ?? 0}, high=${counts.high ?? 0}, medium=${counts.medium ?? 0}, low=${counts.low ?? 0}\nTop findings:\n${top || "(none)"}\n\nWrite the founder-facing summary.`,
-    });
+    const { text } = await withAiTimeout(
+      generateText({
+        model,
+        system:
+          "You brief non-technical founders on the security posture of their web app. Be direct, calm, and specific. 3-5 short sentences. No bullet points, no markdown headings. Lead with the bottom line (safe / needs attention / urgent). Do not invent findings that aren't listed.",
+        prompt: `URL: ${url}\nTotals: critical=${counts.critical ?? 0}, high=${counts.high ?? 0}, medium=${counts.medium ?? 0}, low=${counts.low ?? 0}\nTop findings:\n${top || "(none)"}\n\nWrite the founder-facing summary.`,
+      }),
+      3_500,
+    );
     return text.trim();
   } catch {
     return null;
   }
+}
+
+function fallbackFixPrompt(f: Finding): string {
+  const evidence = f.evidence ? ` Evidence: ${f.evidence.slice(0, 220)}` : "";
+  return `Please fix this ${f.severity} security issue: ${f.title}. ${f.description ?? "Review the affected configuration and apply the safest production default."}${evidence} Add the fix in the correct server/CDN/app configuration, keep behavior unchanged, and verify the issue no longer appears after a fresh scan.`;
+}
+
+function withAiTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const timer = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new Error("Timed out")), ms);
+  });
+  return Promise.race([promise, timer]).finally(() => {
+    if (timeout) clearTimeout(timeout);
+  }) as Promise<T>;
 }
