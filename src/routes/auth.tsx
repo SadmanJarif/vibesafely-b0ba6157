@@ -34,6 +34,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState<false | "email" | "google">(false);
+  const [checking, setChecking] = useState(true);
+  const [statusMsg, setStatusMsg] = useState<string>("");
   const redirected = useRef(false);
 
   const goNext = () => {
@@ -45,9 +47,12 @@ function AuthPage() {
 
   useEffect(() => {
     // Fast-path: if already signed in, bounce immediately.
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) goNext();
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data.session) goNext();
+      })
+      .finally(() => setChecking(false));
     // Also react to sign-in as soon as it lands (avoids double round-trip).
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) goNext();
@@ -55,6 +60,28 @@ function AuthPage() {
     return () => sub.subscription.unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Rotate a status line while an auth call is in-flight so nothing ever
+  // looks stuck. Consistent copy across sign in and sign up.
+  useEffect(() => {
+    if (!loading) {
+      setStatusMsg("");
+      return;
+    }
+    const emailSteps =
+      mode === "signup"
+        ? ["provisioning account", "hashing credentials", "issuing session token", "almost there"]
+        : ["verifying credentials", "checking session", "issuing token", "almost there"];
+    const googleSteps = ["opening google", "waiting for consent", "finalizing session"];
+    const steps = loading === "google" ? googleSteps : emailSteps;
+    let i = 0;
+    setStatusMsg(steps[0]);
+    const t = setInterval(() => {
+      i = Math.min(i + 1, steps.length - 1);
+      setStatusMsg(steps[i]);
+    }, 1400);
+    return () => clearInterval(t);
+  }, [loading, mode]);
 
   function friendlyError(msg: string): string {
     const m = msg.toLowerCase();
@@ -127,6 +154,26 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen bg-background md:grid-cols-2">
+      {/* Top progress bar shared across sign in and sign up */}
+      <AnimatePresence>
+        {loading && (
+          <motion.div
+            key="auth-topbar"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/10 md:col-span-2"
+          >
+            <motion.div
+              className="h-full w-1/3 bg-primary"
+              initial={{ x: "-100%" }}
+              animate={{ x: ["-100%", "300%"] }}
+              transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Left brand panel */}
       <div className="relative hidden overflow-hidden border-r border-border md:flex md:flex-col md:justify-between md:p-10">
         <div className="absolute inset-0 grid-bg opacity-40" />
@@ -197,6 +244,25 @@ function AuthPage() {
             ))}
           </div>
 
+          {checking ? (
+            <div className="mt-6 space-y-4" aria-busy="true" aria-label="Checking session">
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="h-3 w-14 animate-pulse rounded-sm bg-muted/60" />
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="h-3 w-12 animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-3 w-20 animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <div className="h-10 w-full animate-pulse rounded-sm bg-muted/60" />
+              <p className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                checking session…
+              </p>
+            </div>
+          ) : (
+          <>
           <Button
             type="button"
             variant="outline"
@@ -263,6 +329,22 @@ function AuthPage() {
                 <>{mode === "signup" ? "create account" : "sign in"} <ArrowRight className="h-4 w-4" /></>
               )}
             </Button>
+            <div className="h-4">
+              <AnimatePresence mode="wait">
+                {loading && statusMsg && (
+                  <motion.p
+                    key={statusMsg}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground"
+                  >
+                    · {statusMsg} ·
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
           </form>
 
           <p className="mt-6 text-center font-mono text-[11px] text-muted-foreground">
@@ -276,6 +358,8 @@ function AuthPage() {
               </>
             )}
           </p>
+          </>
+          )}
         </div>
       </div>
     </div>
