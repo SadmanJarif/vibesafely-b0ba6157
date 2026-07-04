@@ -5,7 +5,7 @@ import {
   ArrowLeft, Share2, Copy, CheckCircle2, Download, FileText,
   MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles, Activity,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
@@ -423,7 +423,7 @@ function LiveProgress({ label }: { label?: string }) {
   const [history, setHistory] = useState<string[]>([]);
   const clean = (label ?? "").trim();
   // Track most-recent 6 distinct labels for a growing timeline.
-  useMemo(() => {
+  useEffect(() => {
     if (!clean) return;
     setHistory((h) => (h[0] === clean ? h : [clean, ...h].slice(0, 6)));
   }, [clean]);
