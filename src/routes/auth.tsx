@@ -383,7 +383,17 @@ function AuthPage() {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setEmail(v);
+                    if (touched.email) setEmailErr(validateEmail(v));
+                  }}
+                  onBlur={() => {
+                    setTouched((t) => ({ ...t, email: true }));
+                    setEmailErr(validateEmail(email));
+                  }}
+                  aria-invalid={!!emailErr}
+                  aria-describedby={emailErr ? "email-error" : undefined}
                   autoComplete="email"
                   className="pl-9 font-mono"
                   placeholder="you@company.com"
@@ -391,6 +401,24 @@ function AuthPage() {
                   aria-disabled={!!loading}
                 />
               </div>
+              <AnimatePresence>
+                {emailErr && (
+                  <motion.p
+                    key="email-err"
+                    id="email-error"
+                    role="alert"
+                    aria-live="polite"
+                    initial={{ opacity: 0, y: -2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -2 }}
+                    transition={{ duration: 0.15 }}
+                    className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-destructive"
+                  >
+                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    {emailErr}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
             <div>
               <Label htmlFor="password" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">password</Label>
