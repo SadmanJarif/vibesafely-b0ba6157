@@ -38,6 +38,9 @@ function AuthPage() {
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [lastAction, setLastAction] = useState<null | "email" | "google">(null);
+  const [emailErr, setEmailErr] = useState<string>("");
+  const [pwErr, setPwErr] = useState<string>("");
+  const [touched, setTouched] = useState<{ email: boolean; password: boolean }>({ email: false, password: false });
   const redirected = useRef(false);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const retryBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -108,6 +111,27 @@ function AuthPage() {
     return () => clearInterval(t);
   }, [loading, mode]);
 
+  const emailSchema = z
+    .string()
+    .trim()
+    .min(1, { message: "Email is required." })
+    .max(255, { message: "Email must be under 255 characters." })
+    .email({ message: "Enter a valid email address." });
+  const passwordSchema = z
+    .string()
+    .min(1, { message: "Password is required." })
+    .min(8, { message: "Password must be at least 8 characters." })
+    .max(72, { message: "Password must be under 72 characters." });
+
+  function validateEmail(value: string): string {
+    const r = emailSchema.safeParse(value);
+    return r.success ? "" : r.error.issues[0]?.message ?? "Invalid email.";
+  }
+  function validatePassword(value: string): string {
+    const r = passwordSchema.safeParse(value);
+    return r.success ? "" : r.error.issues[0]?.message ?? "Invalid password.";
+  }
+
   function friendlyError(msg: string): string {
     const m = msg.toLowerCase();
     if (m.includes("invalid login")) return "Wrong email or password.";
@@ -123,19 +147,20 @@ function AuthPage() {
     if (loading) return;
     setErrorMsg("");
     setLastAction("email");
+    // Field-level validation before firing the network request.
+    const eErr = validateEmail(email);
+    const pErr = validatePassword(password);
+    setEmailErr(eErr);
+    setPwErr(pErr);
+    setTouched({ email: true, password: true });
+    if (eErr || pErr) {
+      // Focus the first invalid field for keyboard/SR users.
+      if (eErr) emailInputRef.current?.focus();
+      else passwordInputRef.current?.focus();
+      return;
+    }
     setLoading("email");
     try {
-      const schema = z.object({
-        email: z.string().email().max(255),
-        password: z.string().min(8).max(72),
-      });
-      const parsed = schema.safeParse({ email, password });
-      if (!parsed.success) {
-        const msg = parsed.error.issues[0]?.message ?? "Invalid input";
-        setErrorMsg(msg);
-        toast.error(msg);
-        return;
-      }
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email,
