@@ -418,3 +418,63 @@ function exportCsv(scan: { id: string; url: string; results: any }) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+function LiveProgress({ label }: { label?: string }) {
+  const [history, setHistory] = useState<string[]>([]);
+  const clean = (label ?? "").trim();
+  // Track most-recent 6 distinct labels for a growing timeline.
+  useMemo(() => {
+    if (!clean) return;
+    setHistory((h) => (h[0] === clean ? h : [clean, ...h].slice(0, 6)));
+  }, [clean]);
+
+  return (
+    <div className="mt-10 overflow-hidden border border-dashed border-primary/40 bg-gradient-to-b from-primary/5 to-transparent">
+      <div className="flex items-center gap-3 border-b border-primary/20 px-5 py-3">
+        <motion.span
+          className="inline-block h-2 w-2 rounded-full bg-primary"
+          animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">scan running</span>
+        <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <Activity className="h-3 w-3" /> live
+        </span>
+      </div>
+      <div className="p-6">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">current probe</p>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={clean || "…"}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="mt-2 truncate font-display text-2xl tracking-tight"
+          >
+            {clean || "warming up…"}
+          </motion.p>
+        </AnimatePresence>
+        {history.length > 1 && (
+          <ul className="mt-6 space-y-1.5 font-mono text-[11px] text-muted-foreground">
+            <AnimatePresence initial={false}>
+              {history.slice(1).map((h, i) => (
+                <motion.li
+                  key={h + i}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1 - i * 0.14, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <Check className="h-3 w-3 text-primary/70" />
+                  <span className="truncate">{h}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+        <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">auto-refreshing every 3s</p>
+      </div>
+    </div>
+  );
+}
