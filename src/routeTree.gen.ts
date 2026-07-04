@@ -20,6 +20,7 @@ import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
 import { Route as ToolsPasswordRouteImport } from './routes/tools.password'
 import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
 import { Route as ToolsEmailRouteImport } from './routes/tools.email'
+import { Route as ToolsDnsRouteImport } from './routes/tools.dns'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
@@ -89,6 +90,11 @@ const ToolsJwtRoute = ToolsJwtRouteImport.update({
 const ToolsEmailRoute = ToolsEmailRouteImport.update({
   id: '/tools/email',
   path: '/tools/email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsDnsRoute = ToolsDnsRouteImport.update({
+  id: '/tools/dns',
+  path: '/tools/dns',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsCspRoute = ToolsCspRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
   '/tools/email': typeof ToolsEmailRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/tools/password': typeof ToolsPasswordRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/dns'
     | '/tools/email'
     | '/tools/jwt'
     | '/tools/password'
@@ -300,6 +310,7 @@ export interface FileRouteTypes {
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/dns'
     | '/tools/email'
     | '/tools/jwt'
     | '/tools/password'
@@ -329,6 +340,7 @@ export interface FileRouteTypes {
     | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
+    | '/tools/dns'
     | '/tools/email'
     | '/tools/jwt'
     | '/tools/password'
@@ -355,6 +367,7 @@ export interface RootRouteChildren {
   ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
   ToolsCspRoute: typeof ToolsCspRoute
+  ToolsDnsRoute: typeof ToolsDnsRoute
   ToolsEmailRoute: typeof ToolsEmailRoute
   ToolsJwtRoute: typeof ToolsJwtRoute
   ToolsPasswordRoute: typeof ToolsPasswordRoute
@@ -444,6 +457,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/email'
       fullPath: '/tools/email'
       preLoaderRoute: typeof ToolsEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/dns': {
+      id: '/tools/dns'
+      path: '/tools/dns'
+      fullPath: '/tools/dns'
+      preLoaderRoute: typeof ToolsDnsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/csp': {
@@ -607,6 +627,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,
   ToolsCspRoute: ToolsCspRoute,
+  ToolsDnsRoute: ToolsDnsRoute,
   ToolsEmailRoute: ToolsEmailRoute,
   ToolsJwtRoute: ToolsJwtRoute,
   ToolsPasswordRoute: ToolsPasswordRoute,
