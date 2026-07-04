@@ -93,26 +93,39 @@ export const getScan = createServerFn({ method: "GET" })
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (row?.status === "pending") {
-      const created = new Date(row.created_at).getTime();
-      if (Number.isFinite(created) && Date.now() - created > 4_000) {
+    // Auto-rescue: (1) scans stuck "pending" for >4s (worker never picked it up),
+    // (2) scans stuck "running" past their execution budget + generous grace
+    //     (worker died mid-flight — waitUntil dropped, network partition, etc).
+    const nowMs = Date.now();
+    const created = new Date(row?.created_at ?? 0).getTime();
+    const started = row?.started_at ? new Date(row.started_at).getTime() : null;
+    const budgetMs = row?.type === "deep" ? 90_000 : 45_000;
+    const stuckPending = row?.status === "pending" && Number.isFinite(created) && nowMs - created > 4_000;
+    const stuckRunning =
+      row?.status === "running" && started != null && nowMs - started > budgetMs + 30_000;
+
+    if (row && (stuckPending || stuckRunning)) {
         const startedAt = new Date().toISOString();
         const { data: rescued } = await supabase
           .from("scans")
           .update({
             status: "running",
             started_at: startedAt,
-            error: null,
+            error: stuckRunning
+              ? "previous worker instance timed out — automatically restarted"
+              : null,
             results: {
               summary: {
-                progress: "restarting scanner",
+                progress: stuckRunning
+                  ? "worker stalled — restarting scanner"
+                  : "restarting scanner",
                 probe_count: 0,
                 ran_at: startedAt,
               },
             },
           })
           .eq("id", data.id)
-          .eq("status", "pending")
+          .in("status", stuckRunning ? ["running"] : ["pending"])
           .select("*")
           .maybeSingle();
 
@@ -127,7 +140,6 @@ export const getScan = createServerFn({ method: "GET" })
           );
           return rescued;
         }
-      }
     }
     return row;
   });
