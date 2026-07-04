@@ -92,9 +92,21 @@ export async function runScanJob(
   type: "starter" | "deep" | "continuous",
 ) {
   try {
+    const startedAt = new Date().toISOString();
     await supabaseAdmin
       .from("scans")
-      .update({ status: "running", started_at: new Date().toISOString(), error: null })
+      .update({
+        status: "running",
+        started_at: startedAt,
+        error: null,
+        results: {
+          summary: {
+            progress: "launching scanner",
+            probe_count: 0,
+            ran_at: startedAt,
+          },
+        } as unknown as never,
+      })
       .eq("id", scanId);
 
     // Progress writer — patches results.summary.progress so the dashboard's
@@ -122,11 +134,16 @@ export async function runScanJob(
       } catch { /* progress writes must never fail the scan */ }
     };
 
-    const result =
+    const result = await withTimeout(
       type === "starter"
-        ? await runStarterScan(url, writeProgress)
-        : await runDeepScan(url, writeProgress);
+        ? runStarterScan(url, writeProgress)
+        : runDeepScan(url, writeProgress),
+      type === "deep" ? 90_000 : 45_000,
+      `${type} scan exceeded its execution budget`,
+    );
+    await writeProgress("generating fix guidance");
     const withPrompts = await addFixPrompts(result.findings);
+    await writeProgress("writing final report");
     const aiSummary = await generateScanSummary(url, withPrompts);
 
     const nextRunAt =
@@ -183,4 +200,14 @@ export async function runScanJob(
       })
       .eq("id", scanId);
   }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const timer = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timer]).finally(() => {
+    if (timeout) clearTimeout(timeout);
+  }) as Promise<T>;
 }

@@ -184,9 +184,22 @@ export const retryScan = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (error || !row) throw new Error(error?.message ?? "Scan not found");
+    const now = new Date().toISOString();
     await supabase
       .from("scans")
-      .update({ status: "pending", error: null, results: null, finished_at: null })
+      .update({
+        status: "running",
+        started_at: now,
+        error: null,
+        results: {
+          summary: {
+            progress: "relaunching scanner",
+            probe_count: 0,
+            ran_at: now,
+          },
+        },
+        finished_at: null,
+      })
       .eq("id", data.id);
     const { runScanJob } = await import("@/lib/scan-runner.server");
     const { waitUntilBackground } = await import("@/lib/wait-until");

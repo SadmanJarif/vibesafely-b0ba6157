@@ -38,7 +38,7 @@ function Dashboard() {
     mutationFn: (input: { url: string; type: "starter" | "deep" | "continuous" }) =>
       createFn({ data: input }),
     onSuccess: () => {
-      toast.success("Scan queued");
+      toast.success("Scan started");
       setUrl("");
       qc.invalidateQueries({ queryKey: ["my-scans"] });
     },
