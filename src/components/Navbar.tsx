@@ -36,6 +36,7 @@ export function Navbar() {
         <nav className="hidden items-center gap-1 font-mono text-[12px] md:flex">
           {[
             { to: "/", label: "home" },
+            { to: "/tools", label: "tools" },
             { to: "/pricing", label: "pricing" },
             ...(user ? [{ to: "/dashboard", label: "dashboard" }] : []),
             ...(isAdmin ? [{ to: "/admin", label: "admin" }] : []),

@@ -13,7 +13,21 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
+import { Route as ToolsSslRouteImport } from './routes/tools.ssl'
+import { Route as ToolsSriRouteImport } from './routes/tools.sri'
+import { Route as ToolsSecurityTxtRouteImport } from './routes/tools.security-txt'
+import { Route as ToolsSecretsRouteImport } from './routes/tools.secrets'
+import { Route as ToolsPasswordRouteImport } from './routes/tools.password'
+import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
+import { Route as ToolsHashRouteImport } from './routes/tools.hash'
+import { Route as ToolsEmailRouteImport } from './routes/tools.email'
+import { Route as ToolsDnsRouteImport } from './routes/tools.dns'
+import { Route as ToolsCspRouteImport } from './routes/tools.csp'
+import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
+import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
+import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -24,6 +38,8 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
+import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
 import { Route as ApiPublicBadgeScanIdRouteImport } from './routes/api/public/badge.$scanId'
 
@@ -46,9 +62,79 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsIndexRoute = ToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrustIdRoute = TrustIdRouteImport.update({
   id: '/trust/$id',
   path: '/trust/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSslRoute = ToolsSslRouteImport.update({
+  id: '/tools/ssl',
+  path: '/tools/ssl',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSriRoute = ToolsSriRouteImport.update({
+  id: '/tools/sri',
+  path: '/tools/sri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSecurityTxtRoute = ToolsSecurityTxtRouteImport.update({
+  id: '/tools/security-txt',
+  path: '/tools/security-txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSecretsRoute = ToolsSecretsRouteImport.update({
+  id: '/tools/secrets',
+  path: '/tools/secrets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsPasswordRoute = ToolsPasswordRouteImport.update({
+  id: '/tools/password',
+  path: '/tools/password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsJwtRoute = ToolsJwtRouteImport.update({
+  id: '/tools/jwt',
+  path: '/tools/jwt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsHashRoute = ToolsHashRouteImport.update({
+  id: '/tools/hash',
+  path: '/tools/hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsEmailRoute = ToolsEmailRouteImport.update({
+  id: '/tools/email',
+  path: '/tools/email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsDnsRoute = ToolsDnsRouteImport.update({
+  id: '/tools/dns',
+  path: '/tools/dns',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsCspRoute = ToolsCspRouteImport.update({
+  id: '/tools/csp',
+  path: '/tools/csp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsCorsRoute = ToolsCorsRouteImport.update({
+  id: '/tools/cors',
+  path: '/tools/cors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsBreachRoute = ToolsBreachRouteImport.update({
+  id: '/tools/breach',
+  path: '/tools/breach',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsBase64Route = ToolsBase64RouteImport.update({
+  id: '/tools/base64',
+  path: '/tools/base64',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -103,6 +189,16 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicToolsHeadersRoute = ApiPublicToolsHeadersRouteImport.update({
+  id: '/api/public/tools/headers',
+  path: '/api/public/tools/headers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicToolsFetchRoute = ApiPublicToolsFetchRouteImport.update({
+  id: '/api/public/tools/fetch',
+  path: '/api/public/tools/fetch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronRunDueScansRoute =
   ApiPublicCronRunDueScansRouteImport.update({
     id: '/api/public/cron/run-due-scans',
@@ -123,7 +219,21 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
+  '/tools/breach': typeof ToolsBreachRoute
+  '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
+  '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
+  '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/password': typeof ToolsPasswordRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
+  '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
+  '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools/': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -132,6 +242,8 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
+  '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,7 +252,21 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
+  '/tools/breach': typeof ToolsBreachRoute
+  '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
+  '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
+  '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/password': typeof ToolsPasswordRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
+  '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
+  '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -149,6 +275,8 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
+  '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,7 +288,21 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/tools/base64': typeof ToolsBase64Route
+  '/tools/breach': typeof ToolsBreachRoute
+  '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
+  '/tools/dns': typeof ToolsDnsRoute
+  '/tools/email': typeof ToolsEmailRoute
+  '/tools/hash': typeof ToolsHashRoute
+  '/tools/jwt': typeof ToolsJwtRoute
+  '/tools/password': typeof ToolsPasswordRoute
+  '/tools/secrets': typeof ToolsSecretsRoute
+  '/tools/security-txt': typeof ToolsSecurityTxtRoute
+  '/tools/sri': typeof ToolsSriRoute
+  '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools/': typeof ToolsIndexRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -169,6 +311,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
+  '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -180,7 +324,21 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/base64'
+    | '/tools/breach'
+    | '/tools/cors'
+    | '/tools/csp'
+    | '/tools/dns'
+    | '/tools/email'
+    | '/tools/hash'
+    | '/tools/jwt'
+    | '/tools/password'
+    | '/tools/secrets'
+    | '/tools/security-txt'
+    | '/tools/sri'
+    | '/tools/ssl'
     | '/trust/$id'
+    | '/tools/'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
@@ -189,6 +347,8 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
+    | '/api/public/tools/headers'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -197,7 +357,21 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/base64'
+    | '/tools/breach'
+    | '/tools/cors'
+    | '/tools/csp'
+    | '/tools/dns'
+    | '/tools/email'
+    | '/tools/hash'
+    | '/tools/jwt'
+    | '/tools/password'
+    | '/tools/secrets'
+    | '/tools/security-txt'
+    | '/tools/sri'
+    | '/tools/ssl'
     | '/trust/$id'
+    | '/tools'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
@@ -206,6 +380,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
+    | '/api/public/tools/headers'
   id:
     | '__root__'
     | '/'
@@ -216,7 +392,21 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
+    | '/tools/base64'
+    | '/tools/breach'
+    | '/tools/cors'
+    | '/tools/csp'
+    | '/tools/dns'
+    | '/tools/email'
+    | '/tools/hash'
+    | '/tools/jwt'
+    | '/tools/password'
+    | '/tools/secrets'
+    | '/tools/security-txt'
+    | '/tools/sri'
+    | '/tools/ssl'
     | '/trust/$id'
+    | '/tools/'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/scans'
     | '/_authenticated/admin/settings'
@@ -225,6 +415,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
+    | '/api/public/tools/headers'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -232,9 +424,25 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ToolsBase64Route: typeof ToolsBase64Route
+  ToolsBreachRoute: typeof ToolsBreachRoute
+  ToolsCorsRoute: typeof ToolsCorsRoute
+  ToolsCspRoute: typeof ToolsCspRoute
+  ToolsDnsRoute: typeof ToolsDnsRoute
+  ToolsEmailRoute: typeof ToolsEmailRoute
+  ToolsHashRoute: typeof ToolsHashRoute
+  ToolsJwtRoute: typeof ToolsJwtRoute
+  ToolsPasswordRoute: typeof ToolsPasswordRoute
+  ToolsSecretsRoute: typeof ToolsSecretsRoute
+  ToolsSecurityTxtRoute: typeof ToolsSecurityTxtRoute
+  ToolsSriRoute: typeof ToolsSriRoute
+  ToolsSslRoute: typeof ToolsSslRoute
   TrustIdRoute: typeof TrustIdRoute
+  ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
+  ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
+  ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -267,11 +475,109 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/': {
+      id: '/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trust/$id': {
       id: '/trust/$id'
       path: '/trust/$id'
       fullPath: '/trust/$id'
       preLoaderRoute: typeof TrustIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/ssl': {
+      id: '/tools/ssl'
+      path: '/tools/ssl'
+      fullPath: '/tools/ssl'
+      preLoaderRoute: typeof ToolsSslRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/sri': {
+      id: '/tools/sri'
+      path: '/tools/sri'
+      fullPath: '/tools/sri'
+      preLoaderRoute: typeof ToolsSriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/security-txt': {
+      id: '/tools/security-txt'
+      path: '/tools/security-txt'
+      fullPath: '/tools/security-txt'
+      preLoaderRoute: typeof ToolsSecurityTxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/secrets': {
+      id: '/tools/secrets'
+      path: '/tools/secrets'
+      fullPath: '/tools/secrets'
+      preLoaderRoute: typeof ToolsSecretsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/password': {
+      id: '/tools/password'
+      path: '/tools/password'
+      fullPath: '/tools/password'
+      preLoaderRoute: typeof ToolsPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/jwt': {
+      id: '/tools/jwt'
+      path: '/tools/jwt'
+      fullPath: '/tools/jwt'
+      preLoaderRoute: typeof ToolsJwtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/hash': {
+      id: '/tools/hash'
+      path: '/tools/hash'
+      fullPath: '/tools/hash'
+      preLoaderRoute: typeof ToolsHashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/email': {
+      id: '/tools/email'
+      path: '/tools/email'
+      fullPath: '/tools/email'
+      preLoaderRoute: typeof ToolsEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/dns': {
+      id: '/tools/dns'
+      path: '/tools/dns'
+      fullPath: '/tools/dns'
+      preLoaderRoute: typeof ToolsDnsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/csp': {
+      id: '/tools/csp'
+      path: '/tools/csp'
+      fullPath: '/tools/csp'
+      preLoaderRoute: typeof ToolsCspRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/cors': {
+      id: '/tools/cors'
+      path: '/tools/cors'
+      fullPath: '/tools/cors'
+      preLoaderRoute: typeof ToolsCorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/breach': {
+      id: '/tools/breach'
+      path: '/tools/breach'
+      fullPath: '/tools/breach'
+      preLoaderRoute: typeof ToolsBreachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/base64': {
+      id: '/tools/base64'
+      path: '/tools/base64'
+      fullPath: '/tools/base64'
+      preLoaderRoute: typeof ToolsBase64RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -344,6 +650,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/tools/headers': {
+      id: '/api/public/tools/headers'
+      path: '/api/public/tools/headers'
+      fullPath: '/api/public/tools/headers'
+      preLoaderRoute: typeof ApiPublicToolsHeadersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/tools/fetch': {
+      id: '/api/public/tools/fetch'
+      path: '/api/public/tools/fetch'
+      fullPath: '/api/public/tools/fetch'
+      preLoaderRoute: typeof ApiPublicToolsFetchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/run-due-scans': {
       id: '/api/public/cron/run-due-scans'
       path: '/api/public/cron/run-due-scans'
@@ -404,10 +724,36 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ToolsBase64Route: ToolsBase64Route,
+  ToolsBreachRoute: ToolsBreachRoute,
+  ToolsCorsRoute: ToolsCorsRoute,
+  ToolsCspRoute: ToolsCspRoute,
+  ToolsDnsRoute: ToolsDnsRoute,
+  ToolsEmailRoute: ToolsEmailRoute,
+  ToolsHashRoute: ToolsHashRoute,
+  ToolsJwtRoute: ToolsJwtRoute,
+  ToolsPasswordRoute: ToolsPasswordRoute,
+  ToolsSecretsRoute: ToolsSecretsRoute,
+  ToolsSecurityTxtRoute: ToolsSecurityTxtRoute,
+  ToolsSriRoute: ToolsSriRoute,
+  ToolsSslRoute: ToolsSslRoute,
   TrustIdRoute: TrustIdRoute,
+  ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
+  ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
+  ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
