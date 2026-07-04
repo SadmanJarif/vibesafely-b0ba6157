@@ -529,7 +529,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
   await Promise.all(
     sensitivePaths.map((p) =>
       safeCheck(c, `file probe: /${p}`, async () => {
-        const r = await fetchText(new URL("/" + p, url).toString(), 2_500);
+        const r = await fetchText(new URL("/" + p, url).toString(), boundedTimeout(c, 1_800));
         if (r.ok && r.status === 200 && r.text.length > 5 && !/<html/i.test(r.text)) {
           add(c, {
             title: `Publicly accessible /${p}`,
@@ -547,7 +547,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
   await Promise.all(
     adminPaths.map((p) =>
       safeCheck(c, `admin probe: ${p}`, async () => {
-        const r = await fetchText(new URL(p, url).toString(), 2_500);
+        const r = await fetchText(new URL(p, url).toString(), boundedTimeout(c, 1_800));
         if (!r.ok || r.status !== 200) return;
         if (/<input[^>]+type=["']password/i.test(r.text) || /server-status/i.test(p)) {
           add(c, {
