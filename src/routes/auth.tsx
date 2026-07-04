@@ -87,7 +87,7 @@ function AuthPage() {
   }, [errorNonce, loading]);
 
   function setError(msg: string) {
-    setErrorMsg(msg);
+    setError(msg);
     setErrorNonce((n) => n + 1);
   }
 
@@ -208,7 +208,7 @@ function AuthPage() {
       }
     } catch (err) {
       const msg = friendlyError(err instanceof Error ? err.message : "Authentication failed");
-      setErrorMsg(msg);
+      setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -226,7 +226,7 @@ function AuthPage() {
       });
       if (result.error) {
         const msg = "Google sign-in failed. Please try again.";
-        setErrorMsg(msg);
+        setError(msg);
         toast.error(msg);
         return;
       }
@@ -234,7 +234,7 @@ function AuthPage() {
       goNext();
     } catch (err) {
       const msg = friendlyError(err instanceof Error ? err.message : "Google sign-in failed");
-      setErrorMsg(msg);
+      setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
