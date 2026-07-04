@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
+import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -55,6 +56,11 @@ const ToolsIndexRoute = ToolsIndexRouteImport.update({
 const TrustIdRoute = TrustIdRouteImport.update({
   id: '/trust/$id',
   path: '/trust/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsJwtRoute = ToolsJwtRouteImport.update({
+  id: '/tools/jwt',
+  path: '/tools/jwt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/jwt'
     | '/trust/$id'
     | '/tools/'
     | '/admin/plans'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/jwt'
     | '/trust/$id'
     | '/tools'
     | '/admin/plans'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
+    | '/tools/jwt'
     | '/trust/$id'
     | '/tools/'
     | '/_authenticated/admin/plans'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ToolsJwtRoute: typeof ToolsJwtRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/trust/$id'
       fullPath: '/trust/$id'
       preLoaderRoute: typeof TrustIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/jwt': {
+      id: '/tools/jwt'
+      path: '/tools/jwt'
+      fullPath: '/tools/jwt'
+      preLoaderRoute: typeof ToolsJwtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -424,6 +444,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ToolsJwtRoute: ToolsJwtRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
