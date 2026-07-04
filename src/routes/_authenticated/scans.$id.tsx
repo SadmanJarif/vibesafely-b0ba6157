@@ -3,10 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, Share2, Copy, CheckCircle2, Download, FileText,
-  MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles,
+  MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles, Activity,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,12 +143,9 @@ function ScanDetail() {
                 resolvedSincePrev={(prev?.findings ?? []).filter((pf) => !((scan.results as any)?.findings ?? []).some((f: Finding) => f.id === pf.id))}
               />
             ) : scan.status === "pending" || scan.status === "running" ? (
-              <div className="mt-10 border border-dashed border-border p-10 text-center">
-                <div className="font-mono text-sm text-primary">
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary align-middle" /> scan in progress…
-                </div>
-                <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">this page auto-refreshes</p>
-              </div>
+              <LiveProgress
+                label={(scan.results as { summary?: { progress?: string } } | null)?.summary?.progress}
+              />
             ) : null}
           </>
         )}
@@ -269,18 +267,27 @@ function FindingList({
         </div>
       )}
 
-      <div className="mt-8 space-y-3">
+      <motion.div
+        className="mt-8 space-y-3"
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035 } } }}
+      >
         {sorted.map((f, i) => (
-          <FindingCard
+          <motion.div
             key={f.id ?? i}
-            f={f}
-            host={host}
-            scanId={scanId}
-            isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
-            override={f.id ? overrideMap.get(f.id) : undefined}
-          />
+            variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+          >
+            <FindingCard
+              f={f}
+              host={host}
+              scanId={scanId}
+              isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
+              override={f.id ? overrideMap.get(f.id) : undefined}
+            />
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
 
       <ScanDiagnostics diag={(results?._diag as { check: string; error: string }[] | undefined) ?? []} />
     </div>
@@ -327,8 +334,19 @@ function FindingCard({
 
   const dimmed = !!override;
 
+  const sevAccent: Record<string, string> = {
+    critical: "before:bg-destructive",
+    high: "before:bg-orange-500",
+    medium: "before:bg-amber-500",
+    low: "before:bg-primary/60",
+    info: "before:bg-muted-foreground/40",
+  };
+  const accent = sevAccent[String(f.severity ?? "info")] ?? sevAccent.info;
+
   return (
-    <div className={`border border-border bg-card ${dimmed ? "opacity-60" : ""}`}>
+    <div
+      className={`relative overflow-hidden border border-border bg-card transition-shadow duration-200 hover:shadow-[0_10px_30px_-15px_hsl(var(--primary)/0.35)] before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] ${accent} ${dimmed ? "opacity-60" : ""}`}
+    >
       <div className="flex items-start justify-between gap-3 border-b border-border p-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -386,9 +404,33 @@ function FindingCard({
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">fix prompt</span>
             <button
               onClick={copy}
-              className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground hover:text-primary"
+              className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
             >
-              <Copy className="h-3 w-3" /> {copied ? "copied" : "copy"}
+              <AnimatePresence mode="wait" initial={false}>
+                {copied ? (
+                  <motion.span
+                    key="ok"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="inline-flex items-center gap-1.5 text-primary"
+                  >
+                    <Check className="h-3 w-3" /> copied
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="idle"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="h-3 w-3" /> copy
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
           <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{f.fix_prompt}</pre>
@@ -419,4 +461,64 @@ function exportCsv(scan: { id: string; url: string; results: any }) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+function LiveProgress({ label }: { label?: string }) {
+  const [history, setHistory] = useState<string[]>([]);
+  const clean = (label ?? "").trim();
+  // Track most-recent 6 distinct labels for a growing timeline.
+  useEffect(() => {
+    if (!clean) return;
+    setHistory((h) => (h[0] === clean ? h : [clean, ...h].slice(0, 6)));
+  }, [clean]);
+
+  return (
+    <div className="mt-10 overflow-hidden border border-dashed border-primary/40 bg-gradient-to-b from-primary/5 to-transparent">
+      <div className="flex items-center gap-3 border-b border-primary/20 px-5 py-3">
+        <motion.span
+          className="inline-block h-2 w-2 rounded-full bg-primary"
+          animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">scan running</span>
+        <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <Activity className="h-3 w-3" /> live
+        </span>
+      </div>
+      <div className="p-6">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">current probe</p>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={clean || "…"}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="mt-2 truncate font-display text-2xl tracking-tight"
+          >
+            {clean || "warming up…"}
+          </motion.p>
+        </AnimatePresence>
+        {history.length > 1 && (
+          <ul className="mt-6 space-y-1.5 font-mono text-[11px] text-muted-foreground">
+            <AnimatePresence initial={false}>
+              {history.slice(1).map((h, i) => (
+                <motion.li
+                  key={h + i}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1 - i * 0.14, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <Check className="h-3 w-3 text-primary/70" />
+                  <span className="truncate">{h}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+        <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">auto-refreshing every 3s</p>
+      </div>
+    </div>
+  );
 }

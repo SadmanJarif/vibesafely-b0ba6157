@@ -240,6 +240,129 @@ async function scanForSecrets(text: string, source: string, c: ScanContext) {
       evidence: accepted[0].slice(0, 90) + (accepted[0].length > 90 ? "…" : ""),
     });
   }
+
+  // JWT alg:none — accepted-signature JWTs are a critical auth bypass.
+  const jwtRe = /eyJ[A-Za-z0-9_-]{6,}\.eyJ[A-Za-z0-9_-]{6,}\.?[A-Za-z0-9_-]*/g;
+  const jwts = text.match(jwtRe) ?? [];
+  for (const t of jwts.slice(0, 6)) {
+    try {
+      const headerPart = t.split(".")[0];
+      const b64 = headerPart.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (headerPart.length % 4)) % 4);
+      const header = JSON.parse(atob(b64)) as { alg?: string };
+      if (header.alg && header.alg.toLowerCase() === "none") {
+        add(c, {
+          title: "JWT with alg:none accepted",
+          severity: "critical",
+          description: `A JWT in ${source} uses alg:"none", meaning the server accepts unsigned tokens. Anyone can forge admin sessions. Require HS256/RS256.`,
+          evidence: t.slice(0, 80),
+        });
+        break;
+      }
+    } catch { /* ignore */ }
+  }
+}
+
+// ─── Extra heuristics: PII / stack traces / vulnerable libs / SRI ──────────
+
+const VULN_LIB_PATTERNS: Array<{ name: string; re: RegExp; below: string; severity: Severity }> = [
+  { name: "jQuery", re: /jquery[-.](\d+)\.(\d+)(?:\.(\d+))?/i, below: "3.5.0", severity: "medium" },
+  { name: "Bootstrap", re: /bootstrap[-.](\d+)\.(\d+)(?:\.(\d+))?/i, below: "4.3.1", severity: "low" },
+  { name: "Lodash", re: /lodash[-.](\d+)\.(\d+)(?:\.(\d+))?/i, below: "4.17.21", severity: "medium" },
+  { name: "AngularJS", re: /angular[-.](1)\.(\d+)(?:\.(\d+))?/i, below: "9.9.9", severity: "high" }, // any AngularJS is EOL
+];
+
+function versionBelow(a: [number, number, number], b: [number, number, number]): boolean {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+function parseVer(v: string): [number, number, number] {
+  const [x = "0", y = "0", z = "0"] = v.split(".");
+  return [parseInt(x, 10) || 0, parseInt(y, 10) || 0, parseInt(z, 10) || 0];
+}
+
+function scanVulnerableLibs(scripts: string[], html: string, c: ScanContext) {
+  const haystack = scripts.join("\n") + "\n" + html.slice(0, 20_000);
+  for (const p of VULN_LIB_PATTERNS) {
+    const m = haystack.match(p.re);
+    if (!m) continue;
+    const found: [number, number, number] = [parseInt(m[1], 10) || 0, parseInt(m[2], 10) || 0, parseInt(m[3] ?? "0", 10) || 0];
+    if (versionBelow(found, parseVer(p.below))) {
+      add(c, {
+        title: `Outdated ${p.name} ${found.join(".")}`,
+        severity: p.severity,
+        description: `${p.name} ${found.join(".")} has published CVEs. Upgrade to ${p.below} or newer.`,
+        evidence: m[0],
+      });
+    }
+  }
+}
+
+function scanMissingSRI(html: string, c: ScanContext) {
+  const re = /<script\b[^>]*\bsrc=["']https?:\/\/([^"'/]+)[^"']*["'][^>]*>/gi;
+  let m: RegExpExecArray | null;
+  const offenders: string[] = [];
+  while ((m = re.exec(html))) {
+    const tag = m[0];
+    const host = m[1].toLowerCase();
+    if (/integrity=/i.test(tag)) continue;
+    // Only flag cross-origin CDNs, not first-party bundles
+    if (/(cdn|unpkg|jsdelivr|cloudflare|googleapis|gstatic|maxcdn)/i.test(host)) {
+      offenders.push(host);
+    }
+  }
+  if (offenders.length > 0) {
+    add(c, {
+      title: `Third-party script${offenders.length === 1 ? "" : "s"} without SRI`,
+      severity: "low",
+      description: "Cross-origin <script> tags lack integrity= hashes. If the CDN is compromised, attackers can swap in malicious code and browsers will run it.",
+      evidence: Array.from(new Set(offenders)).slice(0, 5).join(", "),
+    });
+  }
+}
+
+function scanPII(html: string, c: ScanContext) {
+  // Strip <script> and <style> blocks so we're looking at rendered content.
+  const visible = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ");
+  const findings: string[] = [];
+  const ssn = visible.match(/\b\d{3}-\d{2}-\d{4}\b/);
+  if (ssn) findings.push(`SSN-shaped: ${ssn[0]}`);
+  const emails = visible.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g) ?? [];
+  const nonBrand = emails.filter((e) => !/(?:example|test|noreply|no-reply|support|hello|info|contact|sales)@/i.test(e));
+  if (nonBrand.length >= 3) findings.push(`${nonBrand.length} personal emails`);
+  if (findings.length > 0) {
+    add(c, {
+      title: "Possible PII exposed in page HTML",
+      severity: "low",
+      description: "The rendered page contains data that looks like personal information. Confirm it should be public and consider server-side redaction.",
+      evidence: findings.join(" · "),
+    });
+  }
+}
+
+function scanStackTraces(html: string, c: ScanContext) {
+  // Only match if there are 2+ signals — avoids false positives on blog posts.
+  const signals = [
+    /at\s+[A-Za-z_$][\w$.]*\s*\([^)]*\.(?:js|ts|py|java|rb|php):\d+/,
+    /Traceback \(most recent call last\)/,
+    /Fatal error:/i,
+    /Warning:\s+\w+\(\)/,
+    /Uncaught\s+(?:TypeError|ReferenceError|SyntaxError)/,
+    /^\s+at\s.+:\d+:\d+$/m,
+  ];
+  const hits = signals.filter((r) => r.test(html));
+  if (hits.length >= 2) {
+    const sample = html.match(signals[0]) ?? html.match(/Uncaught[^<\n]{0,120}/) ?? [""];
+    add(c, {
+      title: "Verbose error / stack trace leaked in response",
+      severity: "medium",
+      description: "The page includes a raw stack trace or framework error. Attackers use these to map internal file paths and pick vulnerable versions. Return generic error pages in production.",
+      evidence: (sample[0] ?? "").slice(0, 160),
+    });
+  }
 }
 
 // ─── Starter scan ───────────────────────────────────────────────────────────
@@ -329,6 +452,11 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
     // Secret scan on root HTML
     await safeCheck(c, "secret scan: root html", () => scanForSecrets(root!.text, url.toString(), c));
 
+    // New heuristics on root HTML
+    await safeCheck(c, "pii scan: root html", async () => scanPII(root!.text, c));
+    await safeCheck(c, "stack trace scan: root html", async () => scanStackTraces(root!.text, c));
+    await safeCheck(c, "SRI check: root html", async () => scanMissingSRI(root!.text, c));
+
     // Supabase URL detection (informational)
     const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
     if (supabaseMatch) {
@@ -341,6 +469,7 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
     // Bundle scripts: parallel + secret scan + sourcemap probe
     const scripts = extractScripts(root.text, url);
+    await safeCheck(c, "vuln libs: scripts", async () => scanVulnerableLibs(scripts, root!.text, c));
     const limit = pLimit(4);
     await Promise.all(
       scripts.map((s) =>
@@ -480,7 +609,58 @@ export async function runDeepScan(targetUrl: string, progress?: ScanContext["pro
         description: "default-src * effectively disables CSP. Tighten to specific origins.",
       });
     }
+    // Missing frame-ancestors AND no X-Frame-Options → clickjackable
+    if (!/frame-ancestors/i.test(csp) && !root.headers.get("x-frame-options")) {
+      add(c, {
+        title: "No clickjacking protection",
+        severity: "medium",
+        description: "CSP has no frame-ancestors directive and X-Frame-Options is unset. Attackers can iframe your app on a hostile page and trick users into clicks. Add `frame-ancestors 'self'` to CSP.",
+      });
+    }
   }
+
+  // CORS reflection: does the origin echo an arbitrary Origin + credentials?
+  await safeCheck(c, "cors reflection", async () => {
+    const r = await fetchOnce(url.toString(), {
+      headers: { Origin: "https://evil.example" },
+      redirect: "manual",
+    }, 6_000);
+    const acao = r.headers.get("access-control-allow-origin") ?? "";
+    const acac = r.headers.get("access-control-allow-credentials") ?? "";
+    if (acao.includes("evil.example")) {
+      const critical = /true/i.test(acac);
+      add(c, {
+        title: critical
+          ? "CORS reflects arbitrary Origin with credentials"
+          : "CORS reflects arbitrary Origin",
+        severity: critical ? "critical" : "high",
+        description: critical
+          ? "The server echoes back any Origin and sets Allow-Credentials: true. Any attacker site can read authenticated responses on behalf of a signed-in victim."
+          : "The server echoes back any Origin. Combined with credentialed cookies elsewhere, this can leak authenticated data.",
+        evidence: `ACAO: ${acao} · ACAC: ${acac}`,
+      });
+    }
+  });
+
+  // Directory listing on common asset paths
+  const dirLimit = pLimit(3);
+  await Promise.all(
+    ["/uploads/", "/assets/", "/files/", "/images/", "/backup/", "/static/"].map((p) =>
+      dirLimit(() =>
+        safeCheck(c, `dir listing: ${p}`, async () => {
+          const r = await fetchText(new URL(p, url).toString(), 4_000);
+          if (r.ok && /<title>Index of\s/i.test(r.text)) {
+            add(c, {
+              title: `Directory listing enabled at ${p}`,
+              severity: "medium",
+              description: `${p} returns a browsable index of files. Disable Autoindex / directory listing at your web server.`,
+              evidence: r.text.match(/<title>[^<]+<\/title>/i)?.[0]?.slice(0, 120),
+            });
+          }
+        }),
+      ),
+    ),
+  );
 
   // Cookie flag audit
   const cookies = root.headers.get("set-cookie");
