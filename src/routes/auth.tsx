@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, EyeOff, Loader2, ArrowRight, Mail, Lock } from "lucide-react";
+import { Eye, EyeOff, Loader2, ArrowRight, Mail, Lock, AlertTriangle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +36,8 @@ function AuthPage() {
   const [loading, setLoading] = useState<false | "email" | "google">(false);
   const [checking, setChecking] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState<string>("");
+  const [lastAction, setLastAction] = useState<null | "email" | "google">(null);
   const redirected = useRef(false);
 
   const goNext = () => {
@@ -96,6 +98,8 @@ function AuthPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (loading) return;
+    setErrorMsg("");
+    setLastAction("email");
     setLoading("email");
     try {
       const schema = z.object({
@@ -104,7 +108,9 @@ function AuthPage() {
       });
       const parsed = schema.safeParse({ email, password });
       if (!parsed.success) {
-        toast.error(parsed.error.issues[0]?.message ?? "Invalid input");
+        const msg = parsed.error.issues[0]?.message ?? "Invalid input";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
       if (mode === "signup") {
@@ -128,7 +134,9 @@ function AuthPage() {
         goNext();
       }
     } catch (err) {
-      toast.error(friendlyError(err instanceof Error ? err.message : "Authentication failed"));
+      const msg = friendlyError(err instanceof Error ? err.message : "Authentication failed");
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -136,19 +144,39 @@ function AuthPage() {
 
   async function handleGoogle() {
     if (loading) return;
+    setErrorMsg("");
+    setLastAction("google");
     setLoading("google");
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
       if (result.error) {
-        toast.error("Google sign-in failed");
+        const msg = "Google sign-in failed. Please try again.";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
       if (result.redirected) return;
       goNext();
+    } catch (err) {
+      const msg = friendlyError(err instanceof Error ? err.message : "Google sign-in failed");
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
+    }
+  }
+
+  function handleRetry() {
+    if (loading) return;
+    setErrorMsg("");
+    if (lastAction === "google") {
+      void handleGoogle();
+    } else {
+      // Re-submit the email form programmatically.
+      const form = document.getElementById("auth-form") as HTMLFormElement | null;
+      form?.requestSubmit();
     }
   }
 
@@ -283,7 +311,7 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form id="auth-form" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</Label>
               <div className="relative mt-1.5">
@@ -329,6 +357,37 @@ function AuthPage() {
                 <>{mode === "signup" ? "create account" : "sign in"} <ArrowRight className="h-4 w-4" /></>
               )}
             </Button>
+            <AnimatePresence>
+              {errorMsg && !loading && (
+                <motion.div
+                  key="auth-error"
+                  initial={{ opacity: 0, y: -4, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -4, height: 0 }}
+                  transition={{ duration: 0.18 }}
+                  role="alert"
+                  aria-live="assertive"
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-destructive">
+                        {lastAction === "google" ? "google sign-in failed" : mode === "signup" ? "sign-up failed" : "sign-in failed"}
+                      </p>
+                      <p className="mt-1 text-sm text-foreground break-words">{errorMsg}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRetry}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-destructive/40 bg-background px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <RotateCw className="h-3 w-3" /> retry
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div className="h-4">
               <AnimatePresence mode="wait">
                 {loading && statusMsg && (
