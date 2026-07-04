@@ -22,6 +22,7 @@ import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
 import { Route as ToolsEmailRouteImport } from './routes/tools.email'
 import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
+import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -98,6 +99,11 @@ const ToolsCspRoute = ToolsCspRouteImport.update({
 const ToolsCorsRoute = ToolsCorsRouteImport.update({
   id: '/tools/cors',
   path: '/tools/cors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsBreachRoute = ToolsBreachRouteImport.update({
+  id: '/tools/breach',
+  path: '/tools/breach',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/email': typeof ToolsEmailRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/email': typeof ToolsEmailRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
   '/tools/csp': typeof ToolsCspRoute
   '/tools/email': typeof ToolsEmailRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/email'
@@ -287,6 +297,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/settings'
+    | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/email'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
+    | '/tools/breach'
     | '/tools/cors'
     | '/tools/csp'
     | '/tools/email'
@@ -340,6 +352,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
   ToolsCspRoute: typeof ToolsCspRoute
   ToolsEmailRoute: typeof ToolsEmailRoute
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/cors'
       fullPath: '/tools/cors'
       preLoaderRoute: typeof ToolsCorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/breach': {
+      id: '/tools/breach'
+      path: '/tools/breach'
+      fullPath: '/tools/breach'
+      preLoaderRoute: typeof ToolsBreachRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -584,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,
   ToolsCspRoute: ToolsCspRoute,
   ToolsEmailRoute: ToolsEmailRoute,
