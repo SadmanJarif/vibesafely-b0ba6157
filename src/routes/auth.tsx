@@ -87,7 +87,7 @@ function AuthPage() {
   }, [errorNonce, loading]);
 
   function setError(msg: string) {
-    setError(msg);
+    setErrorMsg(msg);
     setErrorNonce((n) => n + 1);
   }
 
