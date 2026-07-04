@@ -17,6 +17,7 @@ import {
 import { SeverityPill } from "@/components/SeverityPill";
 import { StatusDot } from "@/components/StatusDot";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
+import { ScanSummary } from "@/components/ScanSummary";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost, setOverride, clearOverride } from "@/lib/triage.functions";
 
@@ -133,7 +134,15 @@ function ScanDetail() {
             )}
 
             {scan.status === "complete" && scan.results ? (
-              <FindingList
+              <>
+                <ScanSummary
+                  findings={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings : []}
+                  url={scan.url}
+                  startedAt={(scan as any).started_at ?? scan.created_at}
+                  finishedAt={(scan as any).finished_at ?? null}
+                  tier={(scan.results as any)?.summary?.tier ?? scan.type}
+                />
+                <FindingList
                 results={scan.results}
                 scanId={scan.id}
                 host={host}
@@ -141,7 +150,8 @@ function ScanDetail() {
                 prevIds={new Set((prev?.findings ?? []).map((f) => f.id))}
                 hasPrev={!!prev?.prevScanId}
                 resolvedSincePrev={(prev?.findings ?? []).filter((pf) => !((scan.results as any)?.findings ?? []).some((f: Finding) => f.id === pf.id))}
-              />
+                />
+              </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               <LiveProgress
                 label={(scan.results as { summary?: { progress?: string } } | null)?.summary?.progress}
