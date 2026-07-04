@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
 import { Route as ToolsJwtRouteImport } from './routes/tools.jwt'
+import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
@@ -62,6 +63,11 @@ const TrustIdRoute = TrustIdRouteImport.update({
 const ToolsJwtRoute = ToolsJwtRouteImport.update({
   id: '/tools/jwt',
   path: '/tools/jwt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsCspRoute = ToolsCspRouteImport.update({
+  id: '/tools/csp',
+  path: '/tools/csp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsCorsRoute = ToolsCorsRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools': typeof ToolsIndexRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/tools/cors': typeof ToolsCorsRoute
+  '/tools/csp': typeof ToolsCspRoute
   '/tools/jwt': typeof ToolsJwtRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/settings'
     | '/tools/cors'
+    | '/tools/csp'
     | '/tools/jwt'
     | '/trust/$id'
     | '/tools/'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/settings'
     | '/tools/cors'
+    | '/tools/csp'
     | '/tools/jwt'
     | '/trust/$id'
     | '/tools'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
     | '/tools/cors'
+    | '/tools/csp'
     | '/tools/jwt'
     | '/trust/$id'
     | '/tools/'
@@ -269,6 +281,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
+  ToolsCspRoute: typeof ToolsCspRoute
   ToolsJwtRoute: typeof ToolsJwtRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/jwt'
       fullPath: '/tools/jwt'
       preLoaderRoute: typeof ToolsJwtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/csp': {
+      id: '/tools/csp'
+      path: '/tools/csp'
+      fullPath: '/tools/csp'
+      preLoaderRoute: typeof ToolsCspRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/cors': {
@@ -465,6 +485,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
   ToolsCorsRoute: ToolsCorsRoute,
+  ToolsCspRoute: ToolsCspRoute,
   ToolsJwtRoute: ToolsJwtRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
