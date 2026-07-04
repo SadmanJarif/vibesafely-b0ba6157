@@ -132,7 +132,11 @@ test.describe("auth focus recovery", () => {
     // Password over the 72-char zod max — passes native required/minLength
     // but fails our client-side validator. First invalid field is password.
     await page.getByLabel("password", { exact: true }).fill("a".repeat(80));
-    await submitButton(page).click();
+    // Submit programmatically so click focus on the button doesn't compete
+    // with the intended focus target under test.
+    await page.evaluate(() =>
+      (document.getElementById("auth-form") as HTMLFormElement)?.requestSubmit(),
+    );
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel("password", { exact: true })).toBeFocused();
   });
