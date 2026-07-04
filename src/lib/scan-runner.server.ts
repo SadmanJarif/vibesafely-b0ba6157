@@ -1,7 +1,7 @@
 // Server-only runner: executes a scan job and writes results.
 // Lives in a *.server.ts file so it's never reachable from client bundles.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { runStarterScan, runDeepScan, addFixPrompts } from "@/lib/scanner.server";
+import { runStarterScan, runDeepScan, addFixPrompts, generateScanSummary } from "@/lib/scanner.server";
 
 type StoredFinding = { id: string; title: string; severity: string };
 
@@ -121,6 +121,7 @@ export async function runScanJob(
         ? await runStarterScan(url, writeProgress)
         : await runDeepScan(url, writeProgress);
     const withPrompts = await addFixPrompts(result.findings);
+    const aiSummary = await generateScanSummary(url, withPrompts);
 
     const nextRunAt =
       type === "continuous"
@@ -142,6 +143,7 @@ export async function runScanJob(
             tier: type,
             ran_at: new Date().toISOString(),
             diag_count: result.diag.length,
+            ai_summary: aiSummary,
           },
         } as unknown as never,
       })
