@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
+import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
 import { Route as ApiPublicBadgeScanIdRouteImport } from './routes/api/public/badge.$scanId'
 
@@ -175,6 +176,11 @@ const ApiPublicToolsHeadersRoute = ApiPublicToolsHeadersRouteImport.update({
   path: '/api/public/tools/headers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicToolsFetchRoute = ApiPublicToolsFetchRouteImport.update({
+  id: '/api/public/tools/fetch',
+  path: '/api/public/tools/fetch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronRunDueScansRoute =
   ApiPublicCronRunDueScansRouteImport.update({
     id: '/api/public/cron/run-due-scans',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRoutesByTo {
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRoutesById {
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
 }
 export interface FileRouteTypes {
@@ -308,6 +317,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
   id:
     | '__root__'
@@ -368,6 +379,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
   fileRoutesById: FileRoutesById
 }
@@ -390,6 +402,7 @@ export interface RootRouteChildren {
   ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
+  ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
 }
 
@@ -584,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicToolsHeadersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tools/fetch': {
+      id: '/api/public/tools/fetch'
+      path: '/api/public/tools/fetch'
+      fullPath: '/api/public/tools/fetch'
+      preLoaderRoute: typeof ApiPublicToolsFetchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/run-due-scans': {
       id: '/api/public/cron/run-due-scans'
       path: '/api/public/cron/run-due-scans'
@@ -658,6 +678,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
+  ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
 }
 export const routeTree = rootRouteImport
