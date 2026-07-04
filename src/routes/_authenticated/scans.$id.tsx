@@ -18,6 +18,7 @@ import { SeverityPill } from "@/components/SeverityPill";
 import { StatusDot } from "@/components/StatusDot";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { ScanSummary } from "@/components/ScanSummary";
+import { ScanMetrics } from "@/components/ScanMetrics";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost, setOverride, clearOverride } from "@/lib/triage.functions";
 
@@ -132,6 +133,18 @@ function ScanDetail() {
                 ! {scan.error}
               </div>
             )}
+
+            <ScanMetrics
+              status={scan.status}
+              createdAt={scan.created_at}
+              startedAt={(scan as any).started_at ?? null}
+              finishedAt={(scan as any).finished_at ?? null}
+              findingsCount={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings.length : 0}
+              diagCount={Array.isArray((scan.results as any)?._diag) ? (scan.results as any)._diag.length : 0}
+              probeCount={(scan.results as any)?.summary?.probe_count ?? null}
+              currentProbe={(scan.results as any)?.summary?.progress ?? null}
+              error={scan.error ?? null}
+            />
 
             {scan.status === "complete" && scan.results ? (
               <>
