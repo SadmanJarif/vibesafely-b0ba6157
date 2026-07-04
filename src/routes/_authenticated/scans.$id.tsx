@@ -61,7 +61,7 @@ function ScanDetail() {
     queryFn: () => getFn({ data: { id } }),
     refetchInterval: (q) => {
       const s = q.state.data?.status;
-      return s === "pending" || s === "running" ? 3000 : false;
+      return s === "pending" || s === "running" ? 1500 : false;
     },
   });
 
@@ -167,7 +167,14 @@ function ScanDetail() {
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               <LiveProgress
-                label={(scan.results as { summary?: { progress?: string } } | null)?.summary?.progress}
+                label={(scan.results as any)?.summary?.progress}
+                probeCount={(scan.results as any)?.summary?.probe_count ?? 0}
+                attempts={(scan.results as any)?.summary?.attempts ?? 0}
+                maxAttempts={(scan.results as any)?.summary?.max_attempts ?? 2}
+                lastError={(scan.results as any)?.summary?.last_error ?? null}
+                startedAt={(scan as any).started_at ?? scan.created_at}
+                tier={scan.type}
+                status={scan.status}
               />
             ) : null}
           </>
