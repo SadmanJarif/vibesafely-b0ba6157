@@ -129,9 +129,9 @@ test.describe("auth focus recovery", () => {
   test("client validation: focus falls back to password when email is valid", async ({ page }) => {
     await page.goto("/auth?mode=signin");
     await page.getByLabel(/email/i).fill("user@example.com");
-    // Invalid but non-empty password so browser-native `required` passes
-    // and our zod validator rejects on min length.
-    await page.getByLabel("password", { exact: true }).fill("short");
+    // Password over the 72-char zod max — passes native required/minLength
+    // but fails our client-side validator. First invalid field is password.
+    await page.getByLabel("password", { exact: true }).fill("a".repeat(80));
     await submitButton(page).click();
     await expect(page.getByRole("button", { name: /retry/i })).toHaveCount(0);
     await expect(page.getByLabel("password", { exact: true })).toBeFocused();
