@@ -94,15 +94,15 @@ export const getScan = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     // Auto-rescue: (1) scans stuck "pending" for >4s (worker never picked it up),
-    // (2) scans stuck "running" past their execution budget + generous grace
+    // (2) scans stuck "running" past their execution window
     //     (worker died mid-flight — waitUntil dropped, network partition, etc).
     const nowMs = Date.now();
     const created = new Date(row?.created_at ?? 0).getTime();
     const started = row?.started_at ? new Date(row.started_at).getTime() : null;
-    const budgetMs = row?.type === "deep" ? 90_000 : 45_000;
+    const budgetMs = row?.type === "deep" ? 80_000 : 50_000;
     const stuckPending = row?.status === "pending" && Number.isFinite(created) && nowMs - created > 4_000;
     const stuckRunning =
-      row?.status === "running" && started != null && nowMs - started > budgetMs + 30_000;
+      row?.status === "running" && started != null && nowMs - started > budgetMs;
 
     if (row && (stuckPending || stuckRunning)) {
         const startedAt = new Date().toISOString();
@@ -112,7 +112,7 @@ export const getScan = createServerFn({ method: "GET" })
             status: "running",
             started_at: startedAt,
             error: stuckRunning
-              ? "previous worker instance timed out — automatically restarted"
+              ? "scan worker stalled, so a fresh attempt started automatically"
               : null,
             results: {
               summary: {
