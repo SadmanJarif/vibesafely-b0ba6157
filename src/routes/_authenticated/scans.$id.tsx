@@ -196,6 +196,8 @@ function ScanDetail() {
                 probeCount={(scan.results as any)?.summary?.probe_count ?? 0}
                 attempts={(scan.results as any)?.summary?.attempts ?? 0}
                 maxAttempts={(scan.results as any)?.summary?.max_attempts ?? 2}
+                workerRestarts={(scan.results as any)?.summary?.worker_restarts ?? 0}
+                maxWorkerRestarts={(scan.results as any)?.summary?.max_worker_restarts ?? 2}
                 lastError={(scan.results as any)?.summary?.last_error ?? null}
                 startedAt={(scan as any).started_at ?? scan.created_at}
                 tier={scan.type}
@@ -519,12 +521,14 @@ function exportCsv(scan: { id: string; url: string; results: any }) {
 }
 
 function LiveProgress({
-  label, probeCount, attempts, maxAttempts, lastError, startedAt, tier, status,
+  label, probeCount, attempts, maxAttempts, workerRestarts, maxWorkerRestarts, lastError, startedAt, tier, status,
 }: {
   label?: string;
   probeCount: number;
   attempts: number;
   maxAttempts: number;
+  workerRestarts: number;
+  maxWorkerRestarts: number;
   lastError: string | null;
   startedAt: string;
   tier: "starter" | "deep" | "continuous";
@@ -598,14 +602,24 @@ function LiveProgress({
         </div>
 
         {/* Metric grid */}
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Metric label="probes run" value={String(probeCount)} />
           <Metric
             label="attempt"
             value={`${Math.max(1, attempts)}/${maxAttempts}`}
           />
+          <Metric
+            label="worker retries"
+            value={`${workerRestarts}/${maxWorkerRestarts}`}
+          />
           <Metric label="tier" value={tier} />
         </div>
+
+        {workerRestarts > 0 && (
+          <div className="mt-4 border border-primary/30 bg-primary/5 p-3 font-mono text-[11px] text-primary">
+            worker stalled — automatic retry {workerRestarts}/{maxWorkerRestarts} in progress
+          </div>
+        )}
 
         {lastError && (
           <div className="mt-5 border border-destructive/40 bg-destructive/10 p-3 font-mono text-[11px] text-destructive">
