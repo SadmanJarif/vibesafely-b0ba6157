@@ -203,10 +203,9 @@ export const retryScan = createServerFn({ method: "POST" })
       .eq("id", data.id);
     const { runScanJob } = await import("@/lib/scan-runner.server");
     const { waitUntilBackground } = await import("@/lib/wait-until");
-    waitUntilBackground(
-      runScanJob(row.id, row.url, row.type as "starter" | "deep" | "continuous"),
-      `admin-rescan:${row.id}`,
-    );
+    const job = runScanJob(row.id, row.url, row.type as "starter" | "deep" | "continuous");
+    const scheduled = waitUntilBackground(job, `admin-rescan:${row.id}`);
+    if (!scheduled) await job;
     return { ok: true };
   });
 

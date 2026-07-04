@@ -56,10 +56,9 @@ export const Route = createFileRoute("/api/public/cron/run-due-scans")({
             .update({ next_run_at: null })
             .eq("id", row.id);
           queued.push(created.id);
-          waitUntilBackground(
-            runScanJob(created.id, row.url, "continuous"),
-            `cron-scan:${created.id}`,
-          );
+          const job = runScanJob(created.id, row.url, "continuous");
+          const scheduled = waitUntilBackground(job, `cron-scan:${created.id}`);
+          if (!scheduled) await job;
         }
 
         return Response.json({ queued: queued.length, ids: queued });
