@@ -5,7 +5,7 @@ import {
   ArrowLeft, Share2, Copy, CheckCircle2, Download, FileText,
   MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, Sparkles, Activity,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
