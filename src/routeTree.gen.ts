@@ -13,6 +13,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as TrustIdRouteImport } from './routes/trust.$id'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
@@ -44,6 +45,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsIndexRoute = ToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrustIdRoute = TrustIdRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools/': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/trust/$id': typeof TrustIdRoute
+  '/tools/': typeof ToolsIndexRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/settings'
     | '/trust/$id'
+    | '/tools/'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/settings'
     | '/trust/$id'
+    | '/tools'
     | '/admin/plans'
     | '/admin/scans'
     | '/admin/settings'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
     | '/trust/$id'
+    | '/tools/'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/scans'
     | '/_authenticated/admin/settings'
@@ -233,6 +245,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
   TrustIdRoute: typeof TrustIdRoute
+  ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
 }
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/': {
+      id: '/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ToolsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trust/$id': {
@@ -405,6 +425,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
   TrustIdRoute: TrustIdRoute,
+  ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
 }
