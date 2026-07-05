@@ -17,7 +17,7 @@ export function ToolShell({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main className="mx-auto max-w-4xl px-6 py-12 md:py-16">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12 md:py-16">
         <Link
           to="/tools"
           className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground"

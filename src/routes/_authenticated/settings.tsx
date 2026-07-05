@@ -24,7 +24,7 @@ function SettingsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">// settings</div>
         <h1 className="mt-3 font-display text-5xl tracking-tight">Account.</h1>
         <div className="mt-10 border border-border bg-card">

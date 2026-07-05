@@ -115,7 +115,7 @@ function ScanDetail() {
         .print-page-break { page-break-after: always; }
       }`}</style>
       <div className="no-print"><Navbar /></div>
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" /> back to workspace
         </Link>

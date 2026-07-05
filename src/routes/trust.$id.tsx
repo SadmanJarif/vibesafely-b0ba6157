@@ -52,7 +52,7 @@ function TrustPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <main className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <main id="main-content" className="mx-auto max-w-2xl px-6 py-20 text-center">
           <h1 className="font-mono text-2xl font-semibold">Report not found</h1>
           <p className="mt-2 text-muted-foreground">This scan may have been deleted.</p>
         </main>
@@ -84,7 +84,7 @@ function TrustPage() {
         body { background: white !important; color: black !important; }
       }`}</style>
       <div className="no-print"><Navbar /></div>
-      <main className="mx-auto max-w-3xl px-6 py-14">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-14">
         <div className="no-print mb-6 flex justify-end">
           <Button size="sm" variant="outline" onClick={() => window.print()} className="font-mono">
             <Download className="h-4 w-4" /> download pdf
