@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { LazyOnVisible } from "@/components/LazyOnVisible";
+import { SectionSkeleton } from "@/components/SectionSkeleton";
 
 // Everything below the fold ships as its own JS chunk. It only mounts once
 // the user scrolls near it, so the hero paints and hydrates without waiting
@@ -90,25 +91,26 @@ function Landing() {
           </div>
         </section>
 
-        {/* Everything else — lazy-loaded on scroll for faster hero paint. */}
+        {/*
+          Everything below ships as its own JS chunk and only mounts once
+          the user scrolls near it. The offscreen placeholder is silent
+          (aria-hidden) — we don't want to announce future content the
+          user hasn't reached. When the chunk is actually resolving,
+          SectionSkeleton politely announces the loading state and
+          reserves layout so focus and scroll don't shift on mount.
+        */}
         <LazyOnVisible
           rootMargin="600px 0px"
           minHeight={800}
           fallback={
             <div
               aria-hidden="true"
-              className="h-[800px] border-b border-border bg-background"
+              style={{ minHeight: 800 }}
+              className="border-b border-border bg-background"
             />
           }
         >
-          <Suspense
-            fallback={
-              <div
-                aria-hidden="true"
-                className="h-[800px] border-b border-border bg-background"
-              />
-            }
-          >
+          <Suspense fallback={<SectionSkeleton label="Loading landing page sections" minHeight={800} />}>
             <LandingBelowFold />
           </Suspense>
         </LazyOnVisible>
