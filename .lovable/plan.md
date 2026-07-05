@@ -1,70 +1,60 @@
-# Scanner v2 — more detections, fewer lies, more reliable
+## Goal
 
-The scanner today runs ~10 starter / ~20 deep checks, has a few false-positive bugs, and silently swallows failures. This plan rewrites `src/lib/scanner.server.ts` and tightens `src/lib/scan-runner.server.ts`. No UI changes — all wins flow into the existing scan detail page.
+Ship a moderate-risk pass across auth, dashboard+scans, tools, and marketing/admin covering three areas in this priority order:
 
-## 1. New detections
+1. **Error handling** (correctness first — cheap, high impact)
+2. **Performance** (measurable wins on the two hot routes)
+3. **UI/UX + a11y polish** (visible improvements without a redesign)
 
-### More secret patterns (high-value, low false-positive)
-GitHub PAT (`ghp_`, `gho_`, `ghs_`), Slack tokens (`xoxb-`, `xoxp-`), Slack/Discord webhook URLs, SendGrid (`SG.`), Twilio (`AC…` + `SK…`), Mapbox (`pk.eyJ…`), Mailgun (`key-…`), npm tokens (`npm_`), Firebase API keys + config blob, GitLab PAT (`glpat-`), Square (`sq0…`), Datadog, Cloudflare API token, JWT inspector that decodes payload and only flags `service_role` / `admin` / non-`anon` roles.
+Auth is already well-hardened from recent turns, so it's mostly left alone.
 
-### New external probes
-- **Sourcemap exposure** — for each script in the bundle, HEAD `<script>.map`; flag critical if it's a real source map (`"version":3,"sources":`).
-- **Backup / config file probe** — `/.env.local`, `/.env.production`, `/config.json`, `/package.json`, `/composer.json`, `/wp-config.php.bak`, `/backup.sql`, `/database.sqlite`, `/dump.sql`. Same 200-non-HTML heuristic as `.env`.
-- **Admin-panel discovery** — `/admin`, `/administrator`, `/wp-admin`, `/phpmyadmin`, `/server-status`, `/_next/data` index — flag any 200 with a login form.
-- **GraphQL introspection** — POST `__schema` query to `/graphql`, `/api/graphql`, `/v1/graphql`; flag critical if introspection returns the schema.
-- **Firebase RTDB open rules** — when a `firebaseio.com` URL is in the bundle, GET `<db>/.json`; flag critical on non-401.
-- **Open S3 bucket** — when a `s3.amazonaws.com` URL is in the bundle, GET the bucket root; flag if XML listing returns.
-- **Server / framework fingerprint disclosure** — flag low when `Server`, `X-Powered-By`, `X-AspNet-Version` headers leak versions.
-- **`.well-known/security.txt` missing** — informational/low.
-- **Reflected XSS canary** — append `?vibesafely_xss=<svg/onload=alert(1)>` to root; flag medium if the unescaped string lands inside the HTML body (not just URL).
-- **Clickjacking** — already covered by missing `X-Frame-Options`, but additionally inspect CSP `frame-ancestors`; downgrade severity when CSP already covers it.
-- **Cookies — `__Host-` / `__Secure-` prefix mismatch**, plus `Set-Cookie` with `Domain=.` overly broad.
-- **Public Supabase Storage bucket listing** — when a Supabase URL is detected, hit `/storage/v1/bucket` with the anon key; flag any unexpectedly listable bucket.
+## Priority 1 — Error handling
 
-## 2. False-positive + scoring bugs
+- Add a shared `AsyncBoundary` (error + suspense) plus a root-level `ErrorBoundary` and a friendly `errorComponent` on every route with a loader (dashboard, scans.$id, admin.*, trust.$id, notifications, settings). Each shows a titled message, cause when safe, and a Retry that calls `router.invalidate()`.
+- Wrap every `createServerFn` handler in the codebase with try/catch that maps known failures (Zod, PostgREST 401/403/404, network) to typed `{ code, message }` responses; unknown errors return a generic message and are logged server-side.
+- Add Zod `inputValidator` to any server fn that's currently untyped.
+- Tools pages (`tools.*`): standardize on a `useAsync` hook that surfaces `{ data, error, loading }` with friendly copy — replace ad-hoc `try/catch → toast` patterns. Add input Zod schemas per tool (URL, domain, email, hash input, JWT, etc.) with inline field errors.
+- Public API routes (`api/public/*`): validate params with Zod, return JSON `{ error }` with correct status, never leak stack traces.
+- Global `toast` helper `notifyError(err, fallback)` that recognizes `PostgrestError`, `Error`, and unknowns.
 
-- **JWT pattern**: today `payload.role === "service_role"` returns true (correct) but other JWTs (anon already filtered, but custom roles like `authenticated`) silently get reported. Tighten: only flag when `role` is `service_role` OR JWT lacks an `iss=supabase` claim and looks privileged.
-- **Generic `.env-style secret` regex** matches Tailwind/util constants like `SECRET=hash` in bundled CSS-in-JS. Require the matched value to contain at least one digit AND have ≥20 chars of entropy (Shannon > 3.5).
-- **Duplicate findings across pages** — `scanForSecrets` currently pushes per-page hits but the cross-page crawl re-pushes the same secret with a different `source`, producing 3-5 duplicate cards. Dedupe by `findingKey(title, evidence)` before push.
-- **Mixed-content false positive** — currently any `src="http://` triggers; ignore well-known schemas like `http://www.w3.org/2000/svg` (SVG xmlns).
-- **Missing-headers spam** — collapse 5 separate "Missing X header" findings into ONE finding with an `evidence` listing the missing headers; keeps severity at the highest in the set.
-- **"Site unreachable" hides everything else** — currently returns early. Keep it as a finding but still attempt secondary probes (`/.env`, headers via HEAD) — most hosts that 500 on `/` still serve assets.
-- **Robots.txt false positive** — flagging `/admin` in robots.txt is fine; downgrade to `info` (we don't have that severity yet → keep `low` but reword so users don't panic).
+## Priority 2 — Performance
 
-## 3. Reliability
+- **`_authenticated/scans.$id.tsx` (668 lines)**: split into subcomponents (already have ScanSummary/Metrics/Diagnostics), memoize derived data with `useMemo`, wrap heavy children in `React.memo`, move the loader to `ensureQueryData` + `useSuspenseQuery` so re-navigation is instant.
+- **`dashboard.tsx`**: convert list rendering to virtualized list only if >100 rows (check first); at minimum add `useMemo` for filters/sorts and stable `key`s.
+- **`index.tsx` (569 lines)** landing: lazy-load below-the-fold sections with `React.lazy` + `Suspense`; preload the LCP hero image via route `head().links`.
+- **DB indexes**: check `scans` table for indexes on `(user_id, created_at desc)` and `(status)`; add via migration if missing. Run supabase--slow_queries first to confirm.
+- **Query cache**: set `staleTime: 30_000` on scan detail and dashboard queries so tab-switching doesn't refetch.
+- **Bundle**: verify no `export function Component` in route files (defeats code splitting) — fix any offenders.
 
-- **Per-check timeout + error boundary** — wrap every probe in a `safeCheck(name, fn)` helper that catches, logs a structured `_diag` entry, and never aborts the whole scan.
-- **Concurrency cap** — current code awaits scripts sequentially (slow) and probes parallel-unbounded (rate-limit risk). Add a small `pLimit(4)` for asset fetches and `pLimit(2)` for write-shaped probes (open-redirect, GraphQL, XSS canary).
-- **Retry with backoff** — `fetchText` retries once on 5xx / network reset, with 500 ms jitter. Caps at 2 tries.
-- **Progress writes** — after every section (headers / secrets / crawl / supabase), patch `scans.results.summary.progress = "checking cookies"` so the dashboard's 5 s poll shows live status instead of just "running".
-- **Diagnostics surface** — store `_diag: [{check, error}]` in `results` and render a tiny collapsible "scan diagnostics" block on the scan detail page so we can see WHY a probe was skipped (without changing the design).
-- **Engine version bump** — `summary.engine` → `"starter-v2"` / `"deep-v2"`. This lets the runner re-run a scan and the dashboard surface "engine updated since last scan".
-- **Background-task safety** — wrap `runScanJob` in an outer `try/finally` that always writes a terminal status, so a crash inside `addFixPrompts` no longer leaves a scan stuck on `running` forever (today the catch covers it; verify and add `waitUntil`-style guard).
+## Priority 3 — UI/UX + accessibility
 
-## 4. Out of scope (call out explicitly)
+- **Responsive**: audit `Navbar` and every route header for the two-column grid pattern (`grid-cols-[minmax(0,1fr)_auto]` + `min-w-0` + `shrink-0` + `truncate`). Fix any that break under 375px.
+- **A11y quick wins**:
+  - `aria-label` on all icon-only buttons across tools + admin
+  - Ensure single `<main>` per route
+  - `h-dvh` in place of any `h-screen`
+  - `role="status"` / `aria-live="polite"` on tool result panels
+  - Focus-visible rings on custom interactive elements
+  - Skip-to-content link in `__root`
+- **Modernization (light, no redesign)**:
+  - Consistent card elevation + spacing tokens across tools pages (they currently vary)
+  - Empty states with an icon + one-line copy + primary action on dashboard, notifications, admin lists
+  - Loading skeletons (not spinners) for dashboard rows and scan detail
+- **SEO / head metadata**: verify every top-level route has a unique `title` + `description` in `head()`; add og tags where missing.
 
-- No new UI surfaces. Only the existing scan detail page gains the diagnostics collapsible.
-- No DB schema changes — diag and progress live inside the existing `scans.results` JSONB.
-- No paid-only checks gating — Starter stays free, Deep stays Deep; the new checks are split appropriately (admin probe + sourcemap + extra secret patterns → Starter; XSS canary + GraphQL + Firebase + S3 + Supabase storage → Deep).
+## Technical notes
 
-## Technical breakdown
+- New files: `src/lib/errors.ts` (mapping + `notifyError`), `src/lib/useAsync.ts`, `src/components/AsyncBoundary.tsx`, `src/components/EmptyState.tsx`, `src/components/Skeletons.tsx`.
+- Migrations only if `slow_queries` shows an index-missable pattern; otherwise skip to stay moderate.
+- No visual redesign — same tokens, same fonts, same layout language.
+- No behavior changes to auth (recent focus/retry work stays intact).
 
-```text
-src/lib/scanner.server.ts
-├── SECRET_PATTERNS         (+12 patterns, entropy guard)
-├── safeCheck()             new wrapper
-├── pLimit()                tiny inline limiter
-├── runStarterScan()        + admin paths, sourcemaps, backups, fingerprint, collapsed headers, dedupe
-├── runDeepScan()           + GraphQL, Firebase, S3, XSS canary, supabase storage, security.txt
-├── decodeJwt()             centralized — used by secrets + supabase probe
-└── progressWriter()        receives scanId, patches results.summary.progress
+## Verification
 
-src/lib/scan-runner.server.ts
-├── pass progressWriter into scanner
-└── tighter outer try/finally — always sets terminal status
+- `bun run build` + typecheck must pass.
+- Playwright: run the existing auth-focus specs to confirm no regression.
+- Manually sanity-check dashboard, one scan detail, one tool page, and admin.users at 375px and 1280px viewports via Playwright screenshots.
 
-src/routes/_authenticated/scans.$id.tsx
-└── small <details>Diagnostics</details> block reading results._diag (only when non-empty)
-```
+## What I'm NOT doing
 
-Build verification: `tsgo --noEmit`, then a live run against this very preview URL through the dashboard to confirm the engine logs a deeper finding set without false alarms.
+- No new features, no schema changes beyond optional perf indexes, no auth flow changes, no font/palette changes, no rewrite of `index.tsx` content.

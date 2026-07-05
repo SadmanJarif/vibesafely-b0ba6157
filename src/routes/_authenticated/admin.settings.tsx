@@ -1,3 +1,5 @@
+import { RouteError } from "@/components/RouteError";
+import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,6 +12,7 @@ import { listAppSettings, setAppSetting } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: AdminSettings,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
 
 function AdminSettings() {
@@ -26,7 +29,7 @@ function AdminSettings() {
       setKey(""); setValue("");
       qc.invalidateQueries({ queryKey: ["admin", "settings"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
 
   return (

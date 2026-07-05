@@ -34,7 +34,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main>
+      <main id="main-content">
         {/* HERO */}
         <section className="relative overflow-hidden border-b border-border">
           <div className="absolute inset-0 grid-bg opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />

@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/RouteError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,6 +11,7 @@ import { listNotifications, markAllRead, markOneRead } from "@/lib/notifications
 export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({ meta: [{ title: "Notifications — VibeSafely" }] }),
   component: NotificationsPage,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
 
 function NotificationsPage() {
@@ -42,7 +44,7 @@ function NotificationsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <div className="flex items-center justify-between">
           <div>
             <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">// alerts</div>

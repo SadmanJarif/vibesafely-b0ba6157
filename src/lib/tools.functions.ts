@@ -76,7 +76,7 @@ export const sslCheck = createServerFn({ method: "POST" })
     const res = await fetch(`https://ssl-checker.io/api/v1/check/${host}`, {
       headers: { accept: "application/json" },
     });
-    if (!res.ok) throw new Error(`Upstream failed (${res.status})`);
+    if (!res.ok) throw new Error(`SSL check service is unavailable right now (status ${res.status}). Please try again in a moment.`);
     const j = (await res.json()) as any;
     const r = j?.result ?? j;
     return {
@@ -179,7 +179,7 @@ export const breachEmail = createServerFn({ method: "POST" })
       { headers: { accept: "application/json" } },
     );
     if (res.status === 404) return { breached: false, sources: [] as string[] };
-    if (!res.ok) throw new Error(`Upstream failed (${res.status})`);
+    if (!res.ok) throw new Error(`Breach lookup service is unavailable right now (status ${res.status}). Please try again in a moment.`);
     const j = (await res.json()) as any;
     const raw = j?.breaches;
     let list: string[] = [];
@@ -199,6 +199,6 @@ export const pwnedPassword = createServerFn({ method: "POST" })
     const res = await fetch(`https://api.pwnedpasswords.com/range/${data.prefix}`, {
       headers: { "add-padding": "true" },
     });
-    if (!res.ok) throw new Error(`HIBP range failed (${res.status})`);
+    if (!res.ok) throw new Error(`Password breach service is unavailable right now (status ${res.status}). Please try again in a moment.`);
     return { body: await res.text() };
   });

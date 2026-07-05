@@ -48,7 +48,7 @@ function PricingPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-6 py-20">
+      <main id="main-content" className="mx-auto max-w-6xl px-6 py-20">
         <SectionLabel n="00">pricing</SectionLabel>
         <h1 className="mt-6 max-w-2xl font-display text-6xl tracking-tight">
           Honest pricing for <em className="text-primary">honest scans.</em>

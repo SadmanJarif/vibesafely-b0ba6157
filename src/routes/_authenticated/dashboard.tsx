@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
+import { notifyError } from "@/lib/errors";
+import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
@@ -18,7 +20,7 @@ import { listMyScans, createScan } from "@/lib/scans.functions";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — VibeSafely" }] }),
   component: Dashboard,
-  errorComponent: ({ error }) => <div className="p-10 text-center">Error: {String(error?.message ?? error)}</div>,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} title="We couldn't load your workspace" />,
   notFoundComponent: () => <div className="p-10 text-center">Not found</div>,
 });
 
@@ -42,13 +44,13 @@ function Dashboard() {
       setUrl("");
       qc.invalidateQueries({ queryKey: ["my-scans"] });
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err) => notifyError(err, "Couldn't start scan."),
   });
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <SectionLabel n="//">workspace</SectionLabel>

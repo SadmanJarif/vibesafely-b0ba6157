@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,11 +22,12 @@ import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost, setOverride, clearOverride } from "@/lib/triage.functions";
+import { RouteError } from "@/components/RouteError";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
   head: () => ({ meta: [{ title: "Scan — VibeSafely" }] }),
   component: ScanDetail,
-  errorComponent: ({ error }) => <div className="p-10 text-center">Error: {String(error?.message ?? error)}</div>,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} title="We couldn't load this scan" />,
   notFoundComponent: () => <div className="p-10 text-center">Scan not found</div>,
 });
 
@@ -113,7 +115,7 @@ function ScanDetail() {
         .print-page-break { page-break-after: always; }
       }`}</style>
       <div className="no-print"><Navbar /></div>
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" /> back to workspace
         </Link>
@@ -378,7 +380,7 @@ function FindingCard({
       qc.invalidateQueries({ queryKey: ["overrides", host] });
       toast.success("Updated");
     },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e) => notifyError(e),
   });
 
   async function copy() {
