@@ -3,10 +3,23 @@ import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { listUsers, setUserRole, setUserBanned } from "@/lib/admin.functions";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Gift } from "lucide-react";
+import { listUsers, setUserRole, setUserBanned, giftCredits } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   component: AdminUsers,
@@ -18,6 +31,7 @@ function AdminUsers() {
   const listFn = useServerFn(listUsers);
   const roleFn = useServerFn(setUserRole);
   const banFn = useServerFn(setUserBanned);
+  const giftFn = useServerFn(giftCredits);
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ["admin", "users"],
@@ -42,6 +56,15 @@ function AdminUsers() {
     onError: (e) => notifyError(e),
   });
 
+  const gift = useMutation({
+    mutationFn: (v: { user_id: string; amount: number; note?: string }) => giftFn({ data: v }),
+    onSuccess: (res: { ok: boolean; balance: number }) => {
+      toast.success(`Credits updated · new balance ${res.balance}`);
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+    onError: (e) => notifyError(e),
+  });
+
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   return (
@@ -51,6 +74,7 @@ function AdminUsers() {
           <tr>
             <th className="px-4 py-3">Email</th>
             <th className="px-4 py-3">Roles</th>
+            <th className="px-4 py-3">Credits</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
@@ -71,11 +95,20 @@ function AdminUsers() {
                     ))}
                   </div>
                 </td>
+                <td className="px-4 py-3 font-mono tabular-nums">{u.credits ?? 0}</td>
                 <td className="px-4 py-3">
                   {u.banned ? <Badge variant="destructive">banned</Badge> : <Badge variant="outline">active</Badge>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-2">
+                    <GiftCreditsDialog
+                      email={u.email}
+                      balance={u.credits ?? 0}
+                      onSubmit={(amount, note) =>
+                        gift.mutate({ user_id: u.user_id, amount, note: note || undefined })
+                      }
+                      pending={gift.isPending}
+                    />
                     {u.roles.includes("superadmin") ? null : (
                       <Button
                         size="sm"
@@ -103,5 +136,87 @@ function AdminUsers() {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function GiftCreditsDialog({
+  email,
+  balance,
+  onSubmit,
+  pending,
+}: {
+  email: string;
+  balance: number;
+  onSubmit: (amount: number, note: string) => void;
+  pending: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("10");
+  const [note, setNote] = useState("");
+
+  const handleSubmit = () => {
+    const n = Number(amount);
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n === 0) {
+      toast.error("Enter a non-zero whole number");
+      return;
+    }
+    if (Math.abs(n) > 10000) {
+      toast.error("Amount must be between -10,000 and 10,000");
+      return;
+    }
+    onSubmit(n, note.trim());
+    setOpen(false);
+    setAmount("10");
+    setNote("");
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline">
+          <Gift className="mr-1.5 h-3.5 w-3.5" /> Gift credits
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Gift credits</DialogTitle>
+          <DialogDescription>
+            Adjust credits for <span className="font-mono">{email}</span>. Current balance: {balance}.
+            Use a negative value to deduct credits.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label htmlFor="gift-amount">Amount</Label>
+            <Input
+              id="gift-amount"
+              type="number"
+              step="1"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="e.g. 25"
+            />
+          </div>
+          <div>
+            <Label htmlFor="gift-note">Note (optional)</Label>
+            <Input
+              id="gift-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={280}
+              placeholder="Reason shown in audit log"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={pending}>
+            {pending ? "Applying…" : "Apply"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
