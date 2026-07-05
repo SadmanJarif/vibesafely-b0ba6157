@@ -35,6 +35,33 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_grants: {
+        Row: {
+          amount: number
+          created_at: string
+          granted_by: string | null
+          id: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       finding_overrides: {
         Row: {
           created_at: string
@@ -188,6 +215,7 @@ export type Database = {
         Row: {
           banned: boolean
           created_at: string
+          credits: number
           display_name: string | null
           email: string
           updated_at: string
@@ -196,6 +224,7 @@ export type Database = {
         Insert: {
           banned?: boolean
           created_at?: string
+          credits?: number
           display_name?: string | null
           email: string
           updated_at?: string
@@ -204,6 +233,7 @@ export type Database = {
         Update: {
           banned?: boolean
           created_at?: string
+          credits?: number
           display_name?: string | null
           email?: string
           updated_at?: string
