@@ -106,7 +106,7 @@ export const giftCredits = createServerFn({ method: "POST" })
     z
       .object({
         user_id: z.string().uuid(),
-        amount: z.number().int().refine((n) => n !== 0, "Amount must be non-zero").min(-10000).max(10000),
+        amount: z.number().int().min(-10000).max(10000).refine((n) => n !== 0, "Amount must be non-zero"),
         note: z.string().max(280).optional(),
       })
       .parse(input),
