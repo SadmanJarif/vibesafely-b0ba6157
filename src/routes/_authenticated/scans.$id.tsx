@@ -21,11 +21,12 @@ import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost, setOverride, clearOverride } from "@/lib/triage.functions";
+import { RouteError } from "@/components/RouteError";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
   head: () => ({ meta: [{ title: "Scan — VibeSafely" }] }),
   component: ScanDetail,
-  errorComponent: ({ error }) => <div className="p-10 text-center">Error: {String(error?.message ?? error)}</div>,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} title="We couldn't load this scan" />,
   notFoundComponent: () => <div className="p-10 text-center">Scan not found</div>,
 });
 
