@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -379,7 +380,7 @@ function FindingCard({
       qc.invalidateQueries({ queryKey: ["overrides", host] });
       toast.success("Updated");
     },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e) => notifyError(e),
   });
 
   async function copy() {

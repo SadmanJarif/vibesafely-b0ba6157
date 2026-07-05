@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,7 +28,7 @@ function AdminUsers() {
       toast.success("Role updated");
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
 
   const ban = useMutation({
@@ -36,7 +37,7 @@ function AdminUsers() {
       toast.success("Saved");
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;

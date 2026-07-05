@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -26,7 +27,7 @@ function AdminSettings() {
       setKey(""); setValue("");
       qc.invalidateQueries({ queryKey: ["admin", "settings"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
 
   return (

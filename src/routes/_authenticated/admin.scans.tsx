@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,12 +25,12 @@ function AdminScans() {
   const retry = useMutation({
     mutationFn: (id: string) => retryFn({ data: { id } }),
     onSuccess: () => { toast.success("Retry queued"); invalidate(); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
   const cancel = useMutation({
     mutationFn: (id: string) => cancelFn({ data: { id } }),
     onSuccess: () => { toast.success("Cancelled"); invalidate(); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return (

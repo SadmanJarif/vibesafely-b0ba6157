@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,7 +36,7 @@ function AdminPlans() {
       qc.invalidateQueries({ queryKey: ["admin", "plans"] });
       qc.invalidateQueries({ queryKey: ["plans", "public"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e) => notifyError(e),
   });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;

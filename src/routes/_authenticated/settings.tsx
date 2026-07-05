@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -82,7 +83,7 @@ function NotificationSettingsCard() {
       toast.success("Saved");
       qc.invalidateQueries({ queryKey: ["notif-settings"] });
     },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e) => notifyError(e),
   });
 
   function toggleSev(s: string) {
