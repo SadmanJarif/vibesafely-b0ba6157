@@ -35,7 +35,7 @@ export const listUsers = createServerFn({ method: "GET" })
 
     const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("user_id, email, display_name, banned, created_at")
+      .select("user_id, email, display_name, banned, credits, created_at")
       .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error(error.message);
