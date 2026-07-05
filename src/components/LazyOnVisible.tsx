@@ -52,6 +52,10 @@ export function LazyOnVisible({
   return (
     <div
       ref={ref}
+      // Keep the wrapper focus-neutral: no tabIndex, no role. When the
+      // fallback unmounts and children mount, the DOM node (and any
+      // ancestor focus) stays where it was — React never reassigns
+      // document.activeElement on mount.
       style={visible ? undefined : { minHeight, contentVisibility: "auto" as const }}
     >
       {visible ? children : fallback}
