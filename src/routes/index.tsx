@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import {
-  ArrowRight, ScanSearch, Bot, AlertTriangle, Lock, Zap, Terminal,
-  Database, Key, ShieldCheck, ShieldAlert, Eye, Clock, Bell,
-  Check, X, Copy, Sparkles, GitBranch, Workflow,
-} from "lucide-react";
+import { ArrowRight, Terminal } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
-import { SectionLabel } from "@/components/SectionLabel";
-import { SeverityPill } from "@/components/SeverityPill";
+import { LazyOnVisible } from "@/components/LazyOnVisible";
+
+// Everything below the fold ships as its own JS chunk. It only mounts once
+// the user scrolls near it, so the hero paints and hydrates without waiting
+// on ~30KB+ of icons, framer-motion sections, table markup, and FAQ copy.
+const LandingBelowFold = lazy(() => import("@/components/LandingBelowFold"));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,7 +90,63 @@ function Landing() {
           </div>
         </section>
 
-        {/* WHAT WE CATCH */}
+        {/* Everything else — lazy-loaded on scroll for faster hero paint. */}
+        <LazyOnVisible
+          rootMargin="600px 0px"
+          minHeight={800}
+          fallback={
+            <div
+              aria-hidden="true"
+              className="h-[800px] border-b border-border bg-background"
+            />
+          }
+        >
+          <Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="h-[800px] border-b border-border bg-background"
+              />
+            }
+          >
+            <LandingBelowFold />
+          </Suspense>
+        </LazyOnVisible>
+      </main>
+      <footer className="border-t border-border">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <Link to="/" className="flex items-center gap-2.5">
+              <span className="grid h-7 w-7 place-items-center border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">//</span>
+              <span className="font-mono text-sm font-semibold">vibesafely<span className="text-primary">.</span></span>
+            </Link>
+            <p className="mt-4 max-w-sm text-sm text-muted-foreground">
+              Security scans for AI-built apps. From the outside, fixes you can paste.
+            </p>
+          </div>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">product</div>
+            <ul className="mt-4 space-y-2 font-mono text-[12px]">
+              <li><Link to="/pricing" className="hover:text-foreground">pricing</Link></li>
+              <li><Link to="/auth" className="hover:text-foreground">sign in</Link></li>
+              <li><Link to="/auth" search={{ mode: "signup" }} className="hover:text-foreground">free scan</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">about</div>
+            <ul className="mt-4 space-y-2 font-mono text-[12px] text-muted-foreground">
+              <li>built for solo founders</li>
+              <li>not a pentest replacement</li>
+              <li>© {new Date().getFullYear()} vibesafely</li>
+            </ul>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function ScanTerminal() {
         <section className="border-b border-border">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <SectionLabel n="01">what we catch</SectionLabel>
