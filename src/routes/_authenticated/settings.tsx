@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/RouteError";
 import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import { getNotificationSettings, saveNotificationSettings } from "@/lib/notific
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — VibeSafely" }] }),
   component: SettingsPage,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
 
 function SettingsPage() {

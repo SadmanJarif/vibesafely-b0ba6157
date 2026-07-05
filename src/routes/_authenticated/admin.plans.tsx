@@ -1,3 +1,4 @@
+import { RouteError } from "@/components/RouteError";
 import { notifyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import { upsertPlan } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/plans")({
   component: AdminPlans,
+  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
 
 function AdminPlans() {
