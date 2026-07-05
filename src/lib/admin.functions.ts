@@ -35,7 +35,7 @@ export const listUsers = createServerFn({ method: "GET" })
 
     const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("user_id, email, display_name, banned, created_at")
+      .select("user_id, email, display_name, banned, credits, created_at")
       .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error(error.message);
@@ -98,6 +98,48 @@ export const setUserBanned = createServerFn({ method: "POST" })
       .eq("user_id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+export const giftCredits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        amount: z.number().int().min(-10000).max(10000).refine((n) => n !== 0, "Amount must be non-zero"),
+        note: z.string().max(280).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: profile, error: readErr } = await supabase
+      .from("profiles")
+      .select("credits")
+      .eq("user_id", data.user_id)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    if (!profile) throw new Error("User not found");
+
+    const nextBalance = Math.max(0, (profile.credits ?? 0) + data.amount);
+
+    const { error: updErr } = await supabase
+      .from("profiles")
+      .update({ credits: nextBalance })
+      .eq("user_id", data.user_id);
+    if (updErr) throw new Error(updErr.message);
+
+    const { error: logErr } = await supabase.from("credit_grants").insert({
+      user_id: data.user_id,
+      granted_by: userId,
+      amount: data.amount,
+      note: data.note ?? null,
+    });
+    if (logErr) throw new Error(logErr.message);
+
+    return { ok: true, balance: nextBalance };
   });
 
 export const upsertPlan = createServerFn({ method: "POST" })
