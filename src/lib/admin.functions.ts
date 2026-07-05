@@ -100,6 +100,48 @@ export const setUserBanned = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const giftCredits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        amount: z.number().int().refine((n) => n !== 0, "Amount must be non-zero").min(-10000).max(10000),
+        note: z.string().max(280).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+
+    const { data: profile, error: readErr } = await supabase
+      .from("profiles")
+      .select("credits")
+      .eq("user_id", data.user_id)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    if (!profile) throw new Error("User not found");
+
+    const nextBalance = Math.max(0, (profile.credits ?? 0) + data.amount);
+
+    const { error: updErr } = await supabase
+      .from("profiles")
+      .update({ credits: nextBalance })
+      .eq("user_id", data.user_id);
+    if (updErr) throw new Error(updErr.message);
+
+    const { error: logErr } = await supabase.from("credit_grants").insert({
+      user_id: data.user_id,
+      granted_by: userId,
+      amount: data.amount,
+      note: data.note ?? null,
+    });
+    if (logErr) throw new Error(logErr.message);
+
+    return { ok: true, balance: nextBalance };
+  });
+
 export const upsertPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
