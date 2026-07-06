@@ -18,6 +18,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Gift } from "lucide-react";
 import { listUsers, setUserRole, setUserBanned, giftCredits } from "@/lib/admin.functions";
 
@@ -151,10 +161,11 @@ function GiftCreditsDialog({
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [amount, setAmount] = useState("10");
   const [note, setNote] = useState("");
 
-  const handleSubmit = () => {
+  const handleReview = () => {
     const n = Number(amount);
     if (!Number.isFinite(n) || !Number.isInteger(n) || n === 0) {
       toast.error("Enter a non-zero whole number");
@@ -164,13 +175,24 @@ function GiftCreditsDialog({
       toast.error("Amount must be between -10,000 and 10,000");
       return;
     }
+    setConfirmOpen(true);
+  };
+
+  const handleConfirm = () => {
+    const n = Number(amount);
     onSubmit(n, note.trim());
+    setConfirmOpen(false);
     setOpen(false);
     setAmount("10");
     setNote("");
   };
 
+  const parsedAmount = Number(amount);
+  const validPreview = Number.isFinite(parsedAmount) && Number.isInteger(parsedAmount) && parsedAmount !== 0;
+  const nextBalance = validPreview ? Math.max(0, balance + parsedAmount) : balance;
+
   return (
+    <>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
@@ -198,13 +220,13 @@ function GiftCreditsDialog({
             />
           </div>
           <div>
-            <Label htmlFor="gift-note">Note (optional)</Label>
+            <Label htmlFor="gift-note">Reason (optional)</Label>
             <Input
               id="gift-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={280}
-              placeholder="Reason shown in audit log"
+              placeholder="Shown in the audit log"
             />
           </div>
         </div>
@@ -212,11 +234,53 @@ function GiftCreditsDialog({
           <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={pending}>
-            {pending ? "Applying…" : "Apply"}
+          <Button onClick={handleReview} disabled={pending}>
+            Review…
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {validPreview && parsedAmount > 0 ? "Confirm gift" : "Confirm deduction"}
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2 text-sm">
+              <div>
+                {validPreview && parsedAmount > 0 ? "Grant " : "Deduct "}
+                <span className="font-mono font-semibold text-foreground">
+                  {validPreview ? Math.abs(parsedAmount) : 0}
+                </span>{" "}
+                credits {validPreview && parsedAmount > 0 ? "to" : "from"}{" "}
+                <span className="font-mono text-foreground">{email}</span>.
+              </div>
+              <div className="text-muted-foreground">
+                Balance: <span className="font-mono">{balance}</span> →{" "}
+                <span className="font-mono text-foreground">{nextBalance}</span>
+              </div>
+              {note.trim() ? (
+                <div className="rounded-md border border-border/60 bg-secondary/40 px-3 py-2 text-foreground">
+                  <span className="text-muted-foreground">Reason: </span>
+                  {note.trim()}
+                </div>
+              ) : (
+                <div className="text-xs text-muted-foreground">
+                  No reason provided — this action will still be recorded in the audit log.
+                </div>
+              )}
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Back</AlertDialogCancel>
+          <AlertDialogAction onClick={handleConfirm} disabled={pending || !validPreview}>
+            {pending ? "Applying…" : "Confirm"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
