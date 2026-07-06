@@ -26,8 +26,11 @@ export function Navbar() {
     <header className="sticky top-4 z-40 px-4">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 rounded-2xl border border-border/70 bg-card/70 px-5 py-3 shadow-2xl shadow-black/40 ring-1 ring-white/5 backdrop-blur-xl">
         <Link to="/" className="group flex items-center gap-2">
-          <span className="font-mono text-[15px] font-bold tracking-tighter text-primary">
-            //&nbsp;vibesafely<span className="text-primary">.</span>
+          <span className="grid h-6 w-6 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">
+            //
+          </span>
+          <span className="font-mono text-sm font-semibold tracking-tight">
+            vibesafely<span className="text-primary">.</span>
           </span>
         </Link>
         <nav className="hidden items-center gap-10 font-mono text-[13px] md:flex">
