@@ -2,11 +2,12 @@ import { memo, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion, AnimatePresence } from "framer-motion";
-import { Activity, AlertTriangle, Check, Loader2 } from "lucide-react";
+import { Activity, AlertTriangle, Check, Loader2, Radio } from "lucide-react";
 import { StatusDot } from "@/components/StatusDot";
 import { SectionLabel } from "@/components/SectionLabel";
 import { GradeHeader } from "./GradeHeader";
 import { getScanProgress } from "@/lib/scans.functions";
+import { supabase } from "@/integrations/supabase/client";
 import type {
   EngineProgressEntry,
   EngineFailure,
@@ -136,6 +137,12 @@ export const LivePipeline = memo(function LivePipeline({
 }) {
   const getProgress = useServerFn(getScanProgress);
   const qc = useQueryClient();
+  // "live" once we've received at least one postgres_changes event —
+  // driven by realtime, not polling. If it stays false past a short
+  // grace window we fall back to a slow refetch so the UI never stalls.
+  const [streaming, setStreaming] = useState(false);
+  const [streamFallback, setStreamFallback] = useState(false);
+
   const { data } = useQuery({
     queryKey: ["scan-progress", scanId],
     queryFn: () => getProgress({ data: { id: scanId } }),
@@ -148,11 +155,72 @@ export const LivePipeline = memo(function LivePipeline({
       engines_failed: initialFailures,
       finished_at: null,
     } as never,
+    // No polling: updates arrive via Supabase Realtime below.
+    // A slow 4s fallback only kicks in if the channel never connects.
     refetchInterval: (q) => {
       const s = (q.state.data as { status?: string } | undefined)?.status;
-      return s === "pending" || s === "running" ? 1000 : false;
+      if (s !== "pending" && s !== "running") return false;
+      return streamFallback ? 4000 : false;
     },
   });
+
+  // Subscribe to row-level updates on this scan. RLS on public.scans
+  // scopes the stream to the owner, and REPLICA IDENTITY FULL is set
+  // on the table so payload.new carries every column (progress,
+  // engines_failed, grade, score, status).
+  useEffect(() => {
+    let cancelled = false;
+    const channel = supabase
+      .channel(`scan:${scanId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "scans",
+          filter: `id=eq.${scanId}`,
+        },
+        (payload) => {
+          if (cancelled) return;
+          const row = payload.new as Record<string, unknown>;
+          setStreaming(true);
+          setStreamFallback(false);
+          qc.setQueryData(["scan-progress", scanId], (prev) => ({
+            ...(prev as Record<string, unknown> | undefined),
+            id: scanId,
+            status: row.status,
+            grade: row.grade,
+            score: row.score,
+            progress: row.progress,
+            engines_failed: row.engines_failed,
+            finished_at: row.finished_at,
+          }));
+        },
+      )
+      .subscribe((s) => {
+        // If the channel can't connect (network, realtime disabled),
+        // enable the slow refetch fallback so progress still ticks.
+        if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
+          setStreamFallback(true);
+        }
+      });
+
+    // Grace window: if no realtime event lands within 6s while the
+    // scan is active, turn on the fallback poll. Realtime delivery
+    // still updates the cache once it comes through.
+    const graceTimer = setTimeout(() => {
+      if (!cancelled && !streaming) setStreamFallback(true);
+    }, 6000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(graceTimer);
+      supabase.removeChannel(channel);
+    };
+    // scanId is the only real dependency — streaming is used lazily
+    // inside the timeout and reads through the closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanId, qc]);
 
   const liveStatus =
     ((data as unknown as { status?: string } | undefined)?.status ?? status) as
@@ -238,8 +306,22 @@ export const LivePipeline = memo(function LivePipeline({
           <span aria-hidden>·</span>
           <span className="tabular-nums text-foreground">{fmtDuration(elapsed)}</span>
           <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1">
-            <Activity className="h-3 w-3" aria-hidden /> live
+          <span
+            className="inline-flex items-center gap-1"
+            title={
+              streaming
+                ? "Streaming updates via realtime"
+                : streamFallback
+                ? "Realtime unavailable — falling back to slow poll"
+                : "Connecting to live stream"
+            }
+          >
+            {streaming ? (
+              <Radio className="h-3 w-3 text-primary" aria-hidden />
+            ) : (
+              <Activity className="h-3 w-3" aria-hidden />
+            )}
+            {streaming ? "streaming" : streamFallback ? "fallback" : "live"}
           </span>
         </span>
       </header>
