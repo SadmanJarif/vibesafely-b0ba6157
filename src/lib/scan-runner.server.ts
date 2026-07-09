@@ -2,6 +2,23 @@
 // Lives in a *.server.ts file so it's never reachable from client bundles.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runStarterScan, runDeepScan, addFixPrompts, generateScanSummary } from "@/lib/scanner.server";
+import type { Finding as LegacyFinding } from "@/lib/scanner.server";
+import { normalizeLegacyFindings } from "@/lib/engines/normalize";
+import { correlate } from "@/lib/scan/correlator";
+import { scoreFindings, countsBySeverity } from "@/lib/scan/scorer";
+import { log } from "@/lib/scan/logger";
+import {
+  ENGINE_VERSIONS,
+  enginesForTier,
+  engineForLabel,
+} from "@/lib/engines/registry.server";
+import type {
+  EngineFailure,
+  EngineName,
+  EngineProgressEntry,
+  ProgressState,
+  ScanSummary,
+} from "@/lib/engines/types";
 
 type StoredFinding = { id: string; title: string; severity: string };
 
@@ -108,12 +125,54 @@ export async function runScanJob(
   const maxWorkerRestarts = Number(priorSummary?.max_worker_restarts ?? 2);
 
   const startedAt = new Date().toISOString();
+  const runnerStart = Date.now();
+  const tierEngines = enginesForTier(type);
+  const engineState = new Map<EngineName, EngineProgressEntry>();
+  for (const name of tierEngines) {
+    engineState.set(name, {
+      name,
+      status: "queued",
+      started_at: null,
+      ended_at: null,
+      findings_count: 0,
+    });
+  }
+  const engineFailures: EngineFailure[] = [];
+  const buildProgress = (): ProgressState => ({
+    engines: tierEngines.map((n) => engineState.get(n)!),
+    updated_at: new Date().toISOString(),
+  });
+  const transitionEngine = (
+    name: EngineName,
+    status: EngineProgressEntry["status"],
+    extra: Partial<EngineProgressEntry> = {},
+  ) => {
+    const cur = engineState.get(name);
+    if (!cur) return;
+    const nowIso = new Date().toISOString();
+    engineState.set(name, {
+      ...cur,
+      status,
+      started_at:
+        cur.started_at ?? (status === "running" ? nowIso : cur.started_at),
+      ended_at:
+        status === "done" || status === "failed" ? nowIso : cur.ended_at,
+      ...extra,
+    });
+  };
+
   await supabaseAdmin
     .from("scans")
     .update({
       status: "running",
       started_at: startedAt,
       error: null,
+      grade: null,
+      score: null,
+      engine_versions: ENGINE_VERSIONS as unknown as never,
+      engines_failed: [] as unknown as never,
+      correlated_findings: [] as unknown as never,
+      progress: buildProgress() as unknown as never,
       results: {
         summary: {
           progress: "launching scanner",
@@ -137,12 +196,40 @@ export async function runScanJob(
       .eq("status", "running");
   };
 
+  // Persist per-engine progress. Best-effort; never fails the scan.
+  let lastProgressWrite = 0;
+  const persistProgress = async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastProgressWrite < 800) return;
+    lastProgressWrite = now;
+    try {
+      await updateIfCurrent({
+        progress: buildProgress() as unknown as never,
+        engines_failed: engineFailures as unknown as never,
+      });
+    } catch { /* ignore */ }
+  };
+
+  // Track which engine is "current" based on the last progress label.
+  let currentEngine: EngineName | null = null;
+
   // Progress writer — patches results.summary so the dashboard's poll
   // surfaces what the scanner is currently doing. Best-effort.
   let lastProgressAt = 0;
   let currentAttempt = 0;
   const writeProgress = async (label: string) => {
     probeCount += 1;
+    // Attribute this label to an engine and transition state.
+    const engine = engineForLabel(label);
+    if (currentEngine && currentEngine !== engine) {
+      transitionEngine(currentEngine, "done");
+    }
+    if (engine !== currentEngine) {
+      transitionEngine(engine, "running");
+      currentEngine = engine;
+      log("info", scanId, engine, "engine.start", { label });
+    }
+    await persistProgress();
     const now = Date.now();
     if (now - lastProgressAt < 1500) return;
     lastProgressAt = now;
@@ -187,6 +274,18 @@ export async function runScanJob(
       } catch (err) {
         const msg = (err as Error).message || "unknown scanner error";
         attemptErrors.push(msg);
+        // If any engine was mid-flight when the attempt failed, mark it failed.
+        if (currentEngine) {
+          transitionEngine(currentEngine, "failed", { error: msg });
+          engineFailures.push({
+            engine: currentEngine,
+            reason: msg,
+            ms: Date.now() - runnerStart,
+          });
+          log("error", scanId, currentEngine, "engine.failed", { msg });
+          currentEngine = null;
+          await persistProgress(true);
+        }
         // Persist the last error immediately so the UI reflects the retry.
         try {
           await updateIfCurrent({
@@ -214,10 +313,64 @@ export async function runScanJob(
 
     if (!result) throw new Error("scan produced no result");
 
+    // Mark the last streaming engine done — the AI reviewer stage picks up next.
+    if (currentEngine) {
+      transitionEngine(currentEngine, "done");
+      currentEngine = null;
+    }
+    transitionEngine("ai-reviewer", "running");
+    await persistProgress(true);
+
     await writeProgress("generating fix guidance");
     const withPrompts = await addFixPrompts(result.findings);
     await writeProgress("writing final report");
     const aiSummary = await generateScanSummary(url, withPrompts);
+    transitionEngine("ai-reviewer", "done");
+
+    // Any engines that never got a label are marked done (they had nothing to do)
+    // — this keeps the live UI honest instead of leaving rows stuck queued.
+    for (const name of tierEngines) {
+      const cur = engineState.get(name)!;
+      if (cur.status === "queued") transitionEngine(name, "done");
+    }
+
+    // Normalize into the v2 Finding contract, then correlate + score.
+    let host = "";
+    try { host = new URL(url).host; } catch { /* ignore */ }
+    const nowIso = new Date().toISOString();
+    const v2Findings = normalizeLegacyFindings(
+      withPrompts as LegacyFinding[],
+      { host, nowIso },
+    );
+    // Attribute findings back to engines for the streaming counters.
+    for (const f of v2Findings) {
+      const cur = engineState.get(f.engine as EngineName);
+      if (cur) {
+        engineState.set(f.engine as EngineName, {
+          ...cur,
+          findings_count: cur.findings_count + 1,
+        });
+      }
+    }
+    const clusters = correlate(v2Findings);
+    const { score, grade } = scoreFindings(v2Findings);
+    const summary: ScanSummary = {
+      grade,
+      score,
+      counts_by_severity: countsBySeverity(v2Findings),
+      clusters,
+      engines_run: tierEngines,
+      engines_failed: engineFailures,
+      duration_ms: Date.now() - runnerStart,
+    };
+    log("info", scanId, "runner", "scan.done", {
+      score,
+      grade,
+      findings: v2Findings.length,
+      clusters: clusters.length,
+      failed: engineFailures.length,
+      ms: summary.duration_ms,
+    });
 
     const nextRunAt =
       type === "continuous"
@@ -231,8 +384,16 @@ export async function runScanJob(
         error: attemptErrors.length > 0
           ? `succeeded on attempt ${currentAttempt}/${maxAttempts} after: ${attemptErrors.join(" | ")}`
           : null,
+        grade,
+        score,
+        engine_versions: ENGINE_VERSIONS as unknown as never,
+        engines_failed: engineFailures as unknown as never,
+        correlated_findings: clusters as unknown as never,
+        progress: buildProgress() as unknown as never,
         results: {
           findings: withPrompts,
+          findings_v2: v2Findings,
+          summary_v2: summary,
           _diag: result.diag,
           summary: {
             total: withPrompts.length,
@@ -247,6 +408,8 @@ export async function runScanJob(
             max_worker_restarts: maxWorkerRestarts,
             attempt_errors: attemptErrors,
             ai_summary: aiSummary,
+            grade,
+            score,
           },
         },
       });
@@ -273,10 +436,26 @@ export async function runScanJob(
     const detail = attemptErrors.length > 0
       ? `Failed after ${attemptErrors.length}/${maxAttempts} attempts. Last error: ${finalMsg}`
       : finalMsg;
+    // Mark any still-running engine as failed for the live UI.
+    if (currentEngine) {
+      transitionEngine(currentEngine, "failed", { error: finalMsg });
+      engineFailures.push({
+        engine: currentEngine,
+        reason: finalMsg,
+        ms: Date.now() - runnerStart,
+      });
+    }
+    for (const name of tierEngines) {
+      const cur = engineState.get(name)!;
+      if (cur.status === "queued") transitionEngine(name, "failed", { error: "scan aborted before engine ran" });
+    }
+    log("error", scanId, "runner", "scan.error", { msg: finalMsg });
     await updateIfCurrent({
         status: "error",
         finished_at: new Date().toISOString(),
         error: detail,
+        engines_failed: engineFailures as unknown as never,
+        progress: buildProgress() as unknown as never,
         results: {
           summary: {
             progress: "scan failed",

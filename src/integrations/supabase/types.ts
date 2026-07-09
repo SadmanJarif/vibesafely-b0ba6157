@@ -243,12 +243,18 @@ export type Database = {
       }
       scans: {
         Row: {
+          correlated_findings: Json
           created_at: string
+          engine_versions: Json
+          engines_failed: Json
           error: string | null
           finished_at: string | null
+          grade: string | null
           id: string
           next_run_at: string | null
+          progress: Json
           results: Json | null
+          score: number | null
           started_at: string | null
           status: Database["public"]["Enums"]["scan_status"]
           type: Database["public"]["Enums"]["scan_type"]
@@ -257,12 +263,18 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          correlated_findings?: Json
           created_at?: string
+          engine_versions?: Json
+          engines_failed?: Json
           error?: string | null
           finished_at?: string | null
+          grade?: string | null
           id?: string
           next_run_at?: string | null
+          progress?: Json
           results?: Json | null
+          score?: number | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["scan_status"]
           type?: Database["public"]["Enums"]["scan_type"]
@@ -271,12 +283,18 @@ export type Database = {
           user_id: string
         }
         Update: {
+          correlated_findings?: Json
           created_at?: string
+          engine_versions?: Json
+          engines_failed?: Json
           error?: string | null
           finished_at?: string | null
+          grade?: string | null
           id?: string
           next_run_at?: string | null
+          progress?: Json
           results?: Json | null
+          score?: number | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["scan_status"]
           type?: Database["public"]["Enums"]["scan_type"]
