@@ -49,6 +49,33 @@ function fmtDate(iso: string | null): string {
 const SEV_ORDER: Sev[] = ["critical", "high", "medium", "low", "info"];
 
 export function exportScanSummaryPdf(input: ExportScanInput): void {
+  const doc = buildScanSummaryPdf(input);
+  doc.save(pdfFilename(input));
+}
+
+export function buildScanSummaryPdfBlobUrl(input: ExportScanInput): {
+  url: string;
+  filename: string;
+  revoke: () => void;
+} {
+  const doc = buildScanSummaryPdf(input);
+  const blob = doc.output("blob");
+  const url = URL.createObjectURL(blob);
+  return { url, filename: pdfFilename(input), revoke: () => URL.revokeObjectURL(url) };
+}
+
+function pdfFilename(input: ExportScanInput): string {
+  const safeHost = (() => {
+    try {
+      return new URL(input.url).host.replace(/[^a-z0-9.-]/gi, "_");
+    } catch {
+      return "scan";
+    }
+  })();
+  return `vibesafely-${safeHost}-${input.id.slice(0, 8)}.pdf`;
+}
+
+function buildScanSummaryPdf(input: ExportScanInput): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -253,12 +280,5 @@ export function exportScanSummaryPdf(input: ExportScanInput): void {
     );
   }
 
-  const safeHost = (() => {
-    try {
-      return new URL(input.url).host.replace(/[^a-z0-9.-]/gi, "_");
-    } catch {
-      return "scan";
-    }
-  })();
-  doc.save(`vibesafely-${safeHost}-${input.id.slice(0, 8)}.pdf`);
+  return doc;
 }
