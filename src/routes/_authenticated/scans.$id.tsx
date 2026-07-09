@@ -278,10 +278,15 @@ function ScanDetail() {
                           try {
                             const built = await runPdfWithProgress("preview", t, "Rendering preview…");
                             setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
-                            toast.dismiss(t);
+                            toast.success("PDF preview ready", {
+                              id: t,
+                              description: "Opening the preview viewer.",
+                            });
+                            announceStatus("PDF preview ready. Opening the preview viewer.");
                           } catch (err) {
                             toast.dismiss(t);
                             notifyError(err, "Couldn't render the preview. Please try again.");
+                            announceAlert("PDF preview failed. Please try again.");
                           } finally {
                             setPreviewing(false);
                             setPdfProgress(null);
@@ -318,11 +323,13 @@ function ScanDetail() {
                             a.remove();
                             toast.success("PDF ready", {
                               id: t,
-                              description: "Your download should begin shortly.",
+                              description: `Downloading ${filename}.`,
                             });
+                            announceStatus(`PDF ready. Downloading ${filename}.`);
                           } catch (err) {
                             toast.dismiss(t);
                             notifyError(err, "Couldn't generate the PDF. Please try again.");
+                            announceAlert("PDF export failed. Please try again.");
                           } finally {
                             setExporting(false);
                             setPdfProgress(null);
