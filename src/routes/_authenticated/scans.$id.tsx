@@ -325,22 +325,37 @@ function ScanDetail() {
                       </button>
                     </div>
                     {pdfProgress && (
-                      <div
-                        className="ml-4 flex min-w-[220px] flex-col gap-1"
-                        role="status"
-                        aria-live="polite"
-                      >
-                        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      <div className="ml-4 flex min-w-[220px] flex-col gap-1">
+                        <div
+                          className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
+                          aria-hidden="true"
+                        >
                           <span>
                             {pdfProgress.kind === "preview" ? "preview" : "export"} · {pdfProgress.phase}
                           </span>
                           <span className="tabular-nums text-foreground">{pdfProgress.percent}%</span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden border border-border bg-background">
+                        <div
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={pdfProgress.percent}
+                          aria-valuetext={`${pdfProgress.phase}, ${pdfProgress.percent} percent`}
+                          aria-label={
+                            pdfProgress.kind === "preview"
+                              ? "PDF preview generation progress"
+                              : "PDF export generation progress"
+                          }
+                          className="h-1.5 w-full overflow-hidden border border-border bg-background"
+                        >
                           <div
                             className="h-full bg-primary transition-[width] duration-200 ease-out"
                             style={{ width: `${pdfProgress.percent}%` }}
                           />
+                        </div>
+                        {/* Screen-reader-only live region: announces each phase change without duplicating the visual text for sighted users. */}
+                        <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+                          {pdfProgress.kind === "preview" ? "Preview" : "Export"}: {pdfProgress.phase} — {pdfProgress.percent}% complete
                         </div>
                       </div>
                     )}
