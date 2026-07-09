@@ -46,7 +46,6 @@ import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authentic
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
-import { Route as ApiPublicBadgeScanIdRouteImport } from './routes/api/public/badge.$scanId'
 
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
@@ -235,11 +234,6 @@ const ApiPublicCronRunDueScansRoute =
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicBadgeScanIdRoute = ApiPublicBadgeScanIdRouteImport.update({
-  id: '/api/public/badge/$scanId',
-  path: '/api/public/badge/$scanId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -275,7 +269,6 @@ export interface FileRoutesByFullPath {
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
-  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -313,7 +306,6 @@ export interface FileRoutesByTo {
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
-  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -354,7 +346,6 @@ export interface FileRoutesById {
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
   '/_authenticated/scans/new': typeof AuthenticatedScansNewRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
-  '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -395,7 +386,6 @@ export interface FileRouteTypes {
     | '/scans/$id'
     | '/scans/new'
     | '/admin/'
-    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -433,7 +423,6 @@ export interface FileRouteTypes {
     | '/scans/$id'
     | '/scans/new'
     | '/admin'
-    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -473,7 +462,6 @@ export interface FileRouteTypes {
     | '/_authenticated/scans/$id'
     | '/_authenticated/scans/new'
     | '/_authenticated/admin/'
-    | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -500,7 +488,6 @@ export interface RootRouteChildren {
   ToolsSslRoute: typeof ToolsSslRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
-  ApiPublicBadgeScanIdRoute: typeof ApiPublicBadgeScanIdRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
@@ -767,13 +754,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/badge/$scanId': {
-      id: '/api/public/badge/$scanId'
-      path: '/api/public/badge/$scanId'
-      fullPath: '/api/public/badge/$scanId'
-      preLoaderRoute: typeof ApiPublicBadgeScanIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -844,7 +824,6 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsSslRoute: ToolsSslRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
-  ApiPublicBadgeScanIdRoute: ApiPublicBadgeScanIdRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,

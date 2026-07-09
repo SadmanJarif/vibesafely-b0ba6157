@@ -235,7 +235,7 @@ export default function LandingBelowFold() {
                   ["AI fix prompts for Lovable / Bolt / Cursor", "yes", "no", "no"],
                   ["catches Supabase RLS holes", "yes", "maybe", "yes"],
                   ["continuous re-scans + diff", "yes", "no", "quarterly"],
-                  ["public trust page + badge", "yes", "no", "no"],
+                  ["public trust page", "yes", "no", "no"],
                   ["cost for a solo founder", "free → $50/mo", "your time", "$8k+ engagement"],
                 ].map(([cap, a, b, c]) => (
                   <tr key={cap} className="border-b border-border last:border-b-0">

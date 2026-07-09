@@ -183,28 +183,15 @@ function TrustPage() {
 
         <section className="no-print mt-10 border border-border bg-card">
           <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            embed badge
+            share this report
           </div>
           <div className="p-6">
             <p className="text-sm text-muted-foreground">
-              Drop this badge in your footer or README to signal you scan for vulnerabilities.
+              Anyone with this link can view the sanitized public report.
             </p>
-            <div className="mt-4 flex items-center gap-3 border border-border bg-background p-4">
-              <img src={badgeUrl} alt="VibeSafely badge" height={28} className="h-7" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">live preview</span>
-            </div>
-            <pre className="mt-4 overflow-x-auto border border-border bg-background p-4 font-mono text-[12px]">{embed}</pre>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => copy(embed, "badge")} className="font-mono">
-                <Copy className="h-4 w-4" /> {copied === "badge" ? "copied" : "copy embed"}
-              </Button>
+            <div className="mt-4">
               <Button size="sm" variant="outline" onClick={() => copy(pageUrl, "link")} className="font-mono">
                 <Copy className="h-4 w-4" /> {copied === "link" ? "copied" : "copy link"}
-              </Button>
-              <Button asChild size="sm" variant="ghost" className="font-mono">
-                <a href={badgeUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink className="h-4 w-4" /> svg
-                </a>
               </Button>
             </div>
           </div>
