@@ -241,6 +241,44 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_shares: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          scan_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          scan_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          scan_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scan_shares_scan_id_fkey"
+            columns: ["scan_id"]
+            isOneToOne: false
+            referencedRelation: "scans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scans: {
         Row: {
           correlated_findings: Json
@@ -304,6 +342,33 @@ export type Database = {
         }
         Relationships: []
       }
+      trust_slugs: {
+        Row: {
+          created_at: string
+          host: string
+          id: string
+          slug: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          host: string
+          id?: string
+          slug: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          host?: string
+          id?: string
+          slug?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -337,7 +402,7 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "user" | "admin" | "superadmin"
+      app_role: "user" | "admin" | "superadmin" | "pro"
       plan_interval: "once" | "month" | "free"
       scan_status: "pending" | "running" | "complete" | "error" | "cancelled"
       scan_type: "starter" | "deep" | "continuous"
@@ -468,7 +533,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["user", "admin", "superadmin"],
+      app_role: ["user", "admin", "superadmin", "pro"],
       plan_interval: ["once", "month", "free"],
       scan_status: ["pending", "running", "complete", "error", "cancelled"],
       scan_type: ["starter", "deep", "continuous"],

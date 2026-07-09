@@ -28,6 +28,7 @@ import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
+import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
 import { Route as AuthenticatedProtectRouteImport } from './routes/_authenticated/protect'
@@ -141,6 +142,11 @@ const ToolsBase64Route = ToolsBase64RouteImport.update({
   path: '/tools/base64',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportTokenRoute = ReportTokenRouteImport.update({
+  id: '/report/$token',
+  path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/_authenticated/protect': typeof AuthenticatedProtectRoute
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/protect'
     | '/refer'
     | '/settings'
+    | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/protect'
     | '/refer'
     | '/settings'
+    | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -439,6 +450,7 @@ export interface FileRouteTypes {
     | '/_authenticated/protect'
     | '/_authenticated/refer'
     | '/_authenticated/settings'
+    | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -472,6 +484,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ReportTokenRoute: typeof ReportTokenRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
@@ -626,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/base64'
       fullPath: '/tools/base64'
       preLoaderRoute: typeof ToolsBase64RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$token': {
+      id: '/report/$token'
+      path: '/report/$token'
+      fullPath: '/report/$token'
+      preLoaderRoute: typeof ReportTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/settings': {
@@ -808,6 +828,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ReportTokenRoute: ReportTokenRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,

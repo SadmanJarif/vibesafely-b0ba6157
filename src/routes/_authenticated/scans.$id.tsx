@@ -14,6 +14,7 @@ import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
+import { TrustSharePanel } from "@/components/scans/TrustSharePanel";
 import { buildScanSummaryPdfBlobUrl, type ExportScanInput } from "@/lib/export-scan-pdf";
 import { notifyError } from "@/lib/errors";
 import type { OverrideRow } from "@/components/scans/types";
@@ -489,6 +490,9 @@ function ScanDetail() {
                     )}
                   </div>
                 )}
+                <div className="no-print">
+                  <TrustSharePanel scanId={scan.id} host={host} currentSlug={null} />
+                </div>
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               (scan as any).progress?.engines?.length ? (

@@ -1,23 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ShieldCheck, ShieldAlert, ExternalLink, Copy, Download } from "lucide-react";
+import { ShieldCheck, ShieldAlert, ExternalLink, Copy, Download, Radar } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
-import { getPublicScanSummary } from "@/lib/public-scans.functions";
+import {
+  getPublicScanSummary,
+  getPublicScanBySlug,
+  type PublicScanSummary,
+} from "@/lib/public-scans.functions";
 
-const summaryQuery = (id: string) =>
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const summaryQuery = (idOrSlug: string) =>
   queryOptions({
-    queryKey: ["public-scan", id],
-    queryFn: () => getPublicScanSummary({ data: { id } }),
+    queryKey: ["public-scan", idOrSlug],
+    queryFn: (): Promise<PublicScanSummary | null> =>
+      UUID_RE.test(idOrSlug)
+        ? getPublicScanSummary({ data: { id: idOrSlug } })
+        : getPublicScanBySlug({ data: { slug: idOrSlug.toLowerCase() } }),
   });
 
 export const Route = createFileRoute("/trust/$id")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(summaryQuery(params.id)),
   head: ({ loaderData }) => {
-    const d = loaderData as Awaited<ReturnType<typeof getPublicScanSummary>> | undefined;
+    const d = loaderData as PublicScanSummary | null | undefined;
     const title = d
       ? `${d.passed ? "Secure" : "Scan report"} — ${d.host} · VibeSafely`
       : "Trust report — VibeSafely";
@@ -75,6 +84,14 @@ function TrustPage() {
 
   const passed = data.passed;
   const Icon = passed ? ShieldCheck : ShieldAlert;
+  const gradeTone =
+    data.grade === "A" || data.grade === "B"
+      ? "text-primary"
+      : data.grade === "C"
+      ? "text-[var(--sev-medium)]"
+      : data.grade
+      ? "text-destructive"
+      : "text-muted-foreground";
 
   return (
     <div className="min-h-screen bg-background">
@@ -115,6 +132,20 @@ function TrustPage() {
               <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 scanned · {new Date(data.finished_at ?? data.created_at).toLocaleString()}
               </p>
+              {data.slug && (
+                <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  vanity url · /trust/{data.slug}
+                </p>
+              )}
+            </div>
+            <div className="hidden sm:flex flex-col items-end gap-1 border-l border-border pl-6">
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">grade</span>
+              <span className={`font-display text-6xl leading-none ${gradeTone}`}>
+                {data.grade ?? "—"}
+              </span>
+              <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                {data.score ?? "—"} <span className="opacity-60">/100</span>
+              </span>
             </div>
           </div>
         </div>
@@ -132,6 +163,27 @@ function TrustPage() {
             </div>
           ))}
         </div>
+
+        {data.engines.length > 0 && (
+          <section className="mt-8 border border-border bg-card">
+            <div className="flex items-center gap-2 border-b border-border px-5 py-2.5">
+              <Radar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                scan coverage · {data.engines.length} engines
+              </span>
+            </div>
+            <ul className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+              {data.engines.map((e) => (
+                <li
+                  key={e}
+                  className="bg-card px-5 py-3 font-mono text-[12px] tracking-tight text-foreground"
+                >
+                  {e}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="no-print mt-10 border border-border bg-card">
           <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
