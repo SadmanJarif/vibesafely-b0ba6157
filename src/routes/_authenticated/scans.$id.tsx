@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { ArrowLeft, FileText } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
@@ -10,11 +10,9 @@ import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost } from "@/lib/triage.functions";
 import { RouteError } from "@/components/RouteError";
 import { ScanHeader } from "@/components/scans/ScanHeader";
-import { FindingList } from "@/components/scans/FindingList";
 import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
-import { GradeHeader } from "@/components/scans/GradeHeader";
-import { ClusteredFindings } from "@/components/scans/ClusteredFindings";
+import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
 import type { OverrideRow } from "@/components/scans/types";
 
@@ -90,6 +88,18 @@ function ScanDetail() {
     );
   }, [prev?.findings, scan?.results]);
 
+  // Slide-up report drawer: auto-open once when the scan transitions to complete.
+  const [reportOpen, setReportOpen] = useState(false);
+  const autoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (scan?.status === "complete" && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      // Small delay lets the pipeline "complete" animation land first.
+      const t = setTimeout(() => setReportOpen(true), 500);
+      return () => clearTimeout(t);
+    }
+  }, [scan?.status]);
+
   return (
     <div className="min-h-screen bg-background">
       <style>{`@media print {
@@ -130,15 +140,6 @@ function ScanDetail() {
 
             {scan.status === "complete" && scan.results ? (
               <>
-                {(scan as any).grade && typeof (scan as any).score === "number" && (
-                  <GradeHeader
-                    grade={(scan as any).grade}
-                    score={(scan as any).score}
-                    counts={((scan.results as any)?.summary_v2?.counts_by_severity) ?? {}}
-                    enginesFailed={((scan as any).engines_failed ?? []) as any}
-                    totalEngines={((scan as any).progress?.engines?.length) ?? 0}
-                  />
-                )}
                 <ScanSummary
                   findings={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings : []}
                   url={scan.url}
@@ -146,28 +147,16 @@ function ScanDetail() {
                   finishedAt={(scan as any).finished_at ?? null}
                   tier={(scan.results as any)?.summary?.tier ?? scan.type}
                 />
-                {Array.isArray((scan as any).correlated_findings) &&
-                (scan as any).correlated_findings.length > 0 ? (
-                  <ClusteredFindings
-                    clusters={(scan as any).correlated_findings as any}
-                    findingsV2={((scan.results as any)?.findings_v2 ?? []) as any}
-                    legacyFindings={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings : []}
-                    host={host}
-                    scanId={scan.id}
-                    overrides={(overrides ?? []) as OverrideRow[]}
-                    prevIds={prevIds}
-                    hasPrev={!!prev?.prevScanId}
-                  />
-                ) : (
-                  <FindingList
-                results={scan.results}
-                scanId={scan.id}
-                host={host}
-                overrides={(overrides ?? []) as OverrideRow[]}
-                prevIds={prevIds}
-                hasPrev={!!prev?.prevScanId}
-                resolvedSincePrev={resolvedSincePrev}
-                  />
+                {!reportOpen && (
+                  <div className="no-print mt-8 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(true)}
+                      className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> view full report
+                    </button>
+                  </div>
                 )}
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
@@ -198,6 +187,19 @@ function ScanDetail() {
           </>
         )}
       </main>
+
+      {scan && scan.status === "complete" && scan.results && (
+        <ReportDrawer
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          scan={scan}
+          host={host}
+          overrides={(overrides ?? []) as OverrideRow[]}
+          prevIds={prevIds}
+          hasPrev={!!prev?.prevScanId}
+          resolvedSincePrev={resolvedSincePrev}
+        />
+      )}
     </div>
   );
 }
