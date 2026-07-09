@@ -6,6 +6,7 @@ import { Activity, AlertTriangle, Check, Loader2, Radio } from "lucide-react";
 import { StatusDot } from "@/components/StatusDot";
 import { SectionLabel } from "@/components/SectionLabel";
 import { GradeHeader } from "./GradeHeader";
+import { LiveScoreSummary } from "./LiveScoreSummary";
 import { getScanProgress } from "@/lib/scans.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type {
@@ -289,6 +290,14 @@ export const LivePipeline = memo(function LivePipeline({
         totalEngines={total}
       />
     )}
+    <LiveScoreSummary
+      engines={engines}
+      failures={failures}
+      startedAt={startedAt}
+      liveStatus={liveStatus}
+      liveGrade={liveGrade}
+      liveScore={liveScore}
+    />
     <section
       aria-label="Live scan pipeline"
       className="mt-8 border border-border/70 bg-card/40"
