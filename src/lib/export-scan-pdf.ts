@@ -153,8 +153,8 @@ export function exportScanSummaryPdf(input: ExportScanInput): void {
       // Bar
       const barX = margin + 120;
       const barW = 280;
-      doc.setDrawColor(220);
-      doc.setFillColor(240);
+      doc.setDrawColor(220, 220, 220);
+      doc.setFillColor(240, 240, 240);
       doc.rect(barX, y - 8, barW, 8, "F");
       const max = Math.max(1, ...SEV_ORDER.map((k) => input.countsBySeverity[k] ?? 0));
       const w = (n / max) * barW;
