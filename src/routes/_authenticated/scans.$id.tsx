@@ -14,6 +14,8 @@ import { ScanHeader } from "@/components/scans/ScanHeader";
 import { FindingList } from "@/components/scans/FindingList";
 import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
+import { GradeHeader } from "@/components/scans/GradeHeader";
+import { ClusteredFindings } from "@/components/scans/ClusteredFindings";
 import { hostFromUrl } from "@/components/scans/utils";
 import type { OverrideRow } from "@/components/scans/types";
 
@@ -129,6 +131,15 @@ function ScanDetail() {
 
             {scan.status === "complete" && scan.results ? (
               <>
+                {(scan as any).grade && typeof (scan as any).score === "number" && (
+                  <GradeHeader
+                    grade={(scan as any).grade}
+                    score={(scan as any).score}
+                    counts={((scan.results as any)?.summary_v2?.counts_by_severity) ?? {}}
+                    enginesFailed={((scan as any).engines_failed ?? []) as any}
+                    totalEngines={((scan as any).progress?.engines?.length) ?? 0}
+                  />
+                )}
                 <ScanSummary
                   findings={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings : []}
                   url={scan.url}
@@ -136,7 +147,20 @@ function ScanDetail() {
                   finishedAt={(scan as any).finished_at ?? null}
                   tier={(scan.results as any)?.summary?.tier ?? scan.type}
                 />
-                <FindingList
+                {Array.isArray((scan as any).correlated_findings) &&
+                (scan as any).correlated_findings.length > 0 ? (
+                  <ClusteredFindings
+                    clusters={(scan as any).correlated_findings as any}
+                    findingsV2={((scan.results as any)?.findings_v2 ?? []) as any}
+                    legacyFindings={Array.isArray((scan.results as any)?.findings) ? (scan.results as any).findings : []}
+                    host={host}
+                    scanId={scan.id}
+                    overrides={(overrides ?? []) as OverrideRow[]}
+                    prevIds={prevIds}
+                    hasPrev={!!prev?.prevScanId}
+                  />
+                ) : (
+                  <FindingList
                 results={scan.results}
                 scanId={scan.id}
                 host={host}
@@ -144,7 +168,8 @@ function ScanDetail() {
                 prevIds={prevIds}
                 hasPrev={!!prev?.prevScanId}
                 resolvedSincePrev={resolvedSincePrev}
-                />
+                  />
+                )}
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               (scan as any).progress?.engines?.length ? (
