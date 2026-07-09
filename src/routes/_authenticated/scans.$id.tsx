@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, Download } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
@@ -14,6 +14,7 @@ import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
+import { exportScanSummaryPdf } from "@/lib/export-scan-pdf";
 import type { OverrideRow } from "@/components/scans/types";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
@@ -151,13 +152,39 @@ function ScanDetail() {
                 />
                 {!reportOpen && (
                   <div className="no-print mt-8 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => setReportOpen(true)}
-                      className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <FileText className="h-3.5 w-3.5" /> view full report
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setReportOpen(true)}
+                        className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <FileText className="h-3.5 w-3.5" /> view full report
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          exportScanSummaryPdf({
+                            id: scan.id,
+                            url: scan.url,
+                            tier: ((scan.results as any)?.summary?.tier ?? scan.type) ?? null,
+                            grade: ((scan as any).grade ?? null) as any,
+                            score: typeof (scan as any).score === "number" ? (scan as any).score : null,
+                            startedAt: (scan as any).started_at ?? scan.created_at ?? null,
+                            finishedAt: (scan as any).finished_at ?? null,
+                            countsBySeverity:
+                              ((scan.results as any)?.summary_v2?.counts_by_severity) ?? {},
+                            findingsCount: Array.isArray((scan.results as any)?.findings)
+                              ? (scan.results as any).findings.length
+                              : 0,
+                            engines: (((scan as any).progress?.engines) ?? []) as any,
+                            enginesFailed: (((scan as any).engines_failed) ?? []) as any,
+                          });
+                        }}
+                        className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Download className="h-3.5 w-3.5" /> export summary
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
