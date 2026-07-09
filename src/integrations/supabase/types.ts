@@ -337,7 +337,7 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "user" | "admin" | "superadmin"
+      app_role: "user" | "admin" | "superadmin" | "pro"
       plan_interval: "once" | "month" | "free"
       scan_status: "pending" | "running" | "complete" | "error" | "cancelled"
       scan_type: "starter" | "deep" | "continuous"
@@ -468,7 +468,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["user", "admin", "superadmin"],
+      app_role: ["user", "admin", "superadmin", "pro"],
       plan_interval: ["once", "month", "free"],
       scan_status: ["pending", "running", "complete", "error", "cancelled"],
       scan_type: ["starter", "deep", "continuous"],
