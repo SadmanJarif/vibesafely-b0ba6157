@@ -324,6 +324,26 @@ function ScanDetail() {
                         )}
                       </button>
                     </div>
+                    {pdfProgress && (
+                      <div
+                        className="ml-4 flex min-w-[220px] flex-col gap-1"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                          <span>
+                            {pdfProgress.kind === "preview" ? "preview" : "export"} · {pdfProgress.phase}
+                          </span>
+                          <span className="tabular-nums text-foreground">{pdfProgress.percent}%</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden border border-border bg-background">
+                          <div
+                            className="h-full bg-primary transition-[width] duration-200 ease-out"
+                            style={{ width: `${pdfProgress.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
