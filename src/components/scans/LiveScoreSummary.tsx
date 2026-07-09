@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { Radio, RefreshCw, WifiOff, CheckCircle2 } from "lucide-react";
 import type { EngineProgressEntry, EngineFailure, ProgressState } from "@/lib/engines/types";
 
 /**
@@ -71,6 +72,77 @@ function projectedGrade(pct: number): { grade: string; tone: "ok" | "warn" | "cr
   return { grade: "F", tone: "critical" };
 }
 
+export type LiveConnectionState =
+  | "connected"
+  | "reconnecting"
+  | "fallback"
+  | "closed";
+
+function ConnectionBadge({ state }: { state: LiveConnectionState }) {
+  const map: Record<
+    LiveConnectionState,
+    { label: string; cls: string; Icon: React.ComponentType<{ className?: string }>; pulse: boolean; sr: string }
+  > = {
+    connected: {
+      label: "live · realtime",
+      cls: "text-[var(--sev-info)] border-[var(--sev-info)]/50 bg-[var(--sev-info)]/10",
+      Icon: Radio,
+      pulse: true,
+      sr: "Realtime connection is active",
+    },
+    reconnecting: {
+      label: "reconnecting…",
+      cls: "text-[var(--sev-medium)] border-[var(--sev-medium)]/50 bg-[var(--sev-medium)]/10",
+      Icon: RefreshCw,
+      pulse: false,
+      sr: "Reconnecting to realtime stream",
+    },
+    fallback: {
+      label: "polling fallback",
+      cls: "text-[var(--sev-high)] border-[var(--sev-high)]/50 bg-[var(--sev-high)]/10",
+      Icon: WifiOff,
+      pulse: false,
+      sr: "Realtime unavailable — polling every 4 seconds",
+    },
+    closed: {
+      label: "stream closed",
+      cls: "text-muted-foreground border-border bg-card",
+      Icon: CheckCircle2,
+      pulse: false,
+      sr: "Scan finalised — stream closed",
+    },
+  };
+  const { label, cls, Icon, pulse, sr } = map[state];
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className={
+        "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] " +
+        cls
+      }
+    >
+      <span aria-hidden className="relative inline-flex h-2 w-2">
+        {pulse && (
+          <motion.span
+            className="absolute inset-0 rounded-full bg-current opacity-60"
+            animate={{ scale: [1, 2.2, 1], opacity: [0.6, 0, 0.6] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+          />
+        )}
+        <Icon
+          className={
+            "relative h-2.5 w-2.5 " +
+            (state === "reconnecting" ? "animate-spin" : "")
+          }
+        />
+      </span>
+      <span>{label}</span>
+      <span className="sr-only">{sr}</span>
+    </span>
+  );
+}
+
 export const LiveScoreSummary = memo(function LiveScoreSummary({
   engines,
   failures,
@@ -78,6 +150,7 @@ export const LiveScoreSummary = memo(function LiveScoreSummary({
   liveStatus,
   liveGrade,
   liveScore,
+  connection = "connected",
 }: {
   engines: EngineProgressEntry[];
   failures: EngineFailure[];
@@ -85,6 +158,7 @@ export const LiveScoreSummary = memo(function LiveScoreSummary({
   liveStatus: "pending" | "running" | "complete" | "error" | "cancelled";
   liveGrade: "A" | "B" | "C" | "D" | "F" | null;
   liveScore: number | null;
+  connection?: LiveConnectionState;
 }) {
   // Tick every 500ms while the scan is active so the elapsed tile animates.
   const [now, setNow] = useState(() => Date.now());
@@ -135,8 +209,15 @@ export const LiveScoreSummary = memo(function LiveScoreSummary({
     <section
       aria-label="Live score summary"
       aria-live="polite"
-      className="mt-6 grid grid-cols-2 border border-border/70 bg-card/50 sm:grid-cols-4"
+      className="mt-6 border border-border/70 bg-card/50"
     >
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          live scoreboard
+        </span>
+        <ConnectionBadge state={connection} />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4">
       <Tile label="Score" tone={gradeTone} emphasise>
         <span className="flex items-baseline gap-1.5">
           <AnimatedNumber value={scoreDisplay} />
@@ -181,6 +262,7 @@ export const LiveScoreSummary = memo(function LiveScoreSummary({
           </span>
         </span>
       </Tile>
+      </div>
     </section>
   );
 });
