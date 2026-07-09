@@ -257,6 +257,23 @@ export const cancelScan = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Thin, cheap poll of a scan's live per-engine progress. The scan detail
+// page polls this at ~1s cadence while status = running, so keep the
+// projection narrow.
+export const getScanProgress = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: row, error } = await supabase
+      .from("scans")
+      .select("id, status, grade, score, progress, engines_failed, finished_at")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
 // Returns the immediate previous COMPLETE scan for the same user + URL,
 // excluding the given scan. Used to render NEW / RESOLVED diff badges.
 export const getPreviousScanFindings = createServerFn({ method: "GET" })
