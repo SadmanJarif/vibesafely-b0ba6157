@@ -4,9 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { deleteScan, listMyScans } from "@/lib/scans.functions";
+import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — VibeSafely" }] }),
@@ -99,6 +100,7 @@ function hostOf(url: string) {
 function Dashboard() {
   const listFn = useServerFn(listMyScans);
   const deleteFn = useServerFn(deleteScan);
+  const deleteManyFn = useServerFn(deleteScans);
   const queryClient = useQueryClient();
 
   const { data: scans = [], isLoading } = useQuery({
@@ -128,6 +130,62 @@ function Dashboard() {
       toast.error((err as Error).message || "Couldn't delete that scan.");
     },
     onSuccess: () => toast.success("Scan deleted."),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["my-scans"] }),
+  });
+
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  // A scan is only selectable once it's stopped moving. Deleting a running
+  // row would race the worker's own writes and reappear as a zombie.
+  const isSelectable = (status: string) => status !== "running" && status !== "pending";
+  const selectableIds = useMemo(
+    () => scans.filter((s) => isSelectable(s.status)).map((s) => s.id),
+    [scans],
+  );
+  // Drop stale ids (e.g. a scan finished/deleted since we last rendered).
+  const selectedIds = useMemo(
+    () => Array.from(selected).filter((id) => selectableIds.includes(id)),
+    [selected, selectableIds],
+  );
+  const allSelected = selectableIds.length > 0 && selectedIds.length === selectableIds.length;
+  const someSelected = selectedIds.length > 0 && !allSelected;
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function toggleAll() {
+    setSelected(allSelected ? new Set() : new Set(selectableIds));
+  }
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
+  const removeMany = useMutation({
+    mutationFn: (ids: string[]) => deleteManyFn({ data: { ids } }),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: ["my-scans"] });
+      const previous = queryClient.getQueryData<typeof scans>(["my-scans"]);
+      const drop = new Set(ids);
+      queryClient.setQueryData<typeof scans>(["my-scans"], (curr) =>
+        (curr ?? []).filter((s) => !drop.has(s.id)),
+      );
+      return { previous };
+    },
+    onError: (err, _ids, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(["my-scans"], ctx.previous);
+      toast.error((err as Error).message || "Couldn't delete those scans.");
+    },
+    onSuccess: ({ deleted }) => {
+      toast.success(`${deleted} scan${deleted === 1 ? "" : "s"} deleted.`);
+      clearSelection();
+      setBulkOpen(false);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["my-scans"] }),
   });
 
@@ -174,6 +232,17 @@ function Dashboard() {
         ) : scans.length === 0 ? (
           <EmptyState />
         ) : (
+          <>
+            <BulkBar
+              total={selectableIds.length}
+              selectedCount={selectedIds.length}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              onToggleAll={toggleAll}
+              onClear={clearSelection}
+              onDelete={() => setBulkOpen(true)}
+              busy={removeMany.isPending}
+            />
           <motion.ul
             initial="hidden"
             animate="show"
@@ -184,8 +253,26 @@ function Dashboard() {
               <motion.li
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
-                className="group/row relative"
+                className="group/row relative flex items-stretch gap-3"
               >
+                <div className="flex items-start pt-6">
+                  {isSelectable(s.status) ? (
+                    <Checkbox
+                      checked={selected.has(s.id)}
+                      onCheckedChange={() => toggleOne(s.id)}
+                      aria-label={`Select scan of ${hostOf(s.url)}`}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="grid h-4 w-4 place-items-center text-muted-foreground/40"
+                      title="In-flight scans can't be selected"
+                    >
+                      <span className="h-1 w-1 rounded-full bg-current" />
+                    </span>
+                  )}
+                </div>
+                <div className="relative flex-1">
                 <Link
                   to="/scans/$id"
                   params={{ id: s.id }}
@@ -214,15 +301,122 @@ function Dashboard() {
                 </Link>
                 <DeleteScanButton
                   host={hostOf(s.url)}
-                  disabled={s.status === "running" || s.status === "pending" || remove.isPending}
+                  disabled={!isSelectable(s.status) || remove.isPending || removeMany.isPending}
                   onConfirm={() => remove.mutate(s.id)}
                 />
+                </div>
               </motion.li>
             ))}
           </motion.ul>
+
+          <AlertDialog open={bulkOpen} onOpenChange={setBulkOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Delete {selectedIds.length} scan{selectedIds.length === 1 ? "" : "s"}?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  This permanently removes the selected scans, their findings, share links,
+                  and any notifications tied to them. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={removeMany.isPending}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={removeMany.isPending || selectedIds.length === 0}
+                  onClick={(e) => {
+                    // Keep the dialog open until the mutation settles so a
+                    // slow network still shows the spinner in-place.
+                    e.preventDefault();
+                    removeMany.mutate(selectedIds);
+                  }}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {removeMany.isPending ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Deleting…
+                    </span>
+                  ) : (
+                    `Delete ${selectedIds.length} scan${selectedIds.length === 1 ? "" : "s"}`
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          </>
         )}
       </section>
     </main>
+  );
+}
+
+function BulkBar({
+  total,
+  selectedCount,
+  allSelected,
+  someSelected,
+  onToggleAll,
+  onClear,
+  onDelete,
+  busy,
+}: {
+  total: number;
+  selectedCount: number;
+  allSelected: boolean;
+  someSelected: boolean;
+  onToggleAll: () => void;
+  onClear: () => void;
+  onDelete: () => void;
+  busy: boolean;
+}) {
+  const active = selectedCount > 0;
+  return (
+    <div
+      className={`mt-6 flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5 font-mono text-[12px] transition-colors ${
+        active
+          ? "border-primary/60 bg-primary/5 text-foreground"
+          : "border-border bg-card/40 text-muted-foreground"
+      }`}
+      role="toolbar"
+      aria-label="Bulk actions"
+    >
+      <label className="inline-flex items-center gap-2">
+        <Checkbox
+          checked={allSelected ? true : someSelected ? "indeterminate" : false}
+          onCheckedChange={onToggleAll}
+          disabled={total === 0}
+          aria-label={allSelected ? "Deselect all scans" : "Select all scans"}
+        />
+        <span>
+          {active
+            ? `${selectedCount} selected`
+            : total === 0
+            ? "Nothing to select"
+            : `Select all (${total})`}
+        </span>
+      </label>
+      <div className="flex items-center gap-2">
+        {active && (
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={busy}
+            className="inline-flex items-center gap-1 px-2 py-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          >
+            <X className="h-3.5 w-3.5" /> Clear
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={!active || busy}
+          className="inline-flex items-center gap-1.5 border border-destructive/50 bg-destructive/10 px-3 py-1 text-destructive transition-colors hover:bg-destructive/20 disabled:pointer-events-none disabled:opacity-40"
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          Delete selected
+        </button>
+      </div>
+    </div>
   );
 }
 
