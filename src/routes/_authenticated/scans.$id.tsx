@@ -450,7 +450,12 @@ function ScanDetail() {
                 <a
                   href={preview.url}
                   download={preview.filename}
-                  onClick={() => toast.success("PDF ready", { description: "Your download should begin shortly." })}
+                  onClick={() => {
+                    toast.success("PDF ready", {
+                      description: `Downloading ${preview.filename}.`,
+                    });
+                    announceStatus(`PDF ready. Downloading ${preview.filename}.`);
+                  }}
                   className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20"
                 >
                   <Download className="h-3.5 w-3.5" /> download
@@ -473,6 +478,16 @@ function ScanDetail() {
           </div>
         </div>
       )}
+
+      {/* Persistent screen-reader live regions. Mounted for the full route so
+          "PDF ready / downloading" and error announcements land reliably,
+          independent of the transient inline progress region. */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {srStatus}
+      </div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">
+        {srAlert}
+      </div>
     </div>
   );
 }
