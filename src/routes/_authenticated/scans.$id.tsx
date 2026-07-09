@@ -96,11 +96,20 @@ function ScanDetail() {
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<{ url: string; filename: string; revoke: () => void } | null>(null);
 
+  // Memoized PDF cache — preview and download reuse the same rendered blob
+  // as long as the underlying export input hasn't changed.
+  const pdfCacheRef = useRef<{
+    key: string;
+    url: string;
+    filename: string;
+    revoke: () => void;
+  } | null>(null);
+
   useEffect(() => {
     return () => {
-      if (preview) preview.revoke();
+      pdfCacheRef.current?.revoke();
+      pdfCacheRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const buildExportInput = (): ExportScanInput | null => {
@@ -123,8 +132,22 @@ function ScanDetail() {
     };
   };
 
+  const ensurePdf = (): { url: string; filename: string } => {
+    const input = buildExportInput();
+    if (!input) throw new Error("Scan not ready");
+    const key = JSON.stringify(input);
+    const cached = pdfCacheRef.current;
+    if (cached && cached.key === key) {
+      return { url: cached.url, filename: cached.filename };
+    }
+    if (cached) cached.revoke();
+    const built = buildScanSummaryPdfBlobUrl(input);
+    pdfCacheRef.current = { key, ...built };
+    return { url: built.url, filename: built.filename };
+  };
+
   const closePreview = () => {
-    if (preview) preview.revoke();
+    // Keep the cached PDF around — only hide the modal.
     setPreview(null);
   };
 
