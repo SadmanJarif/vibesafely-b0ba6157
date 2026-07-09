@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, FileText, Download, Loader2, Eye, X } from "lucide-react";
+import { ArrowLeft, FileText, Download, Loader2, Eye, X, RefreshCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
