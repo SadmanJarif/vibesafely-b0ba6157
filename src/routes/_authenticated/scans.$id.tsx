@@ -490,6 +490,9 @@ function ScanDetail() {
                     )}
                   </div>
                 )}
+                <div className="no-print">
+                  <TrustSharePanel scanId={scan.id} host={host} currentSlug={null} />
+                </div>
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               (scan as any).progress?.engines?.length ? (
