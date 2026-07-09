@@ -15,7 +15,6 @@ import { LivePipeline } from "@/components/scans/LivePipeline";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
 import { TrustSharePanel } from "@/components/scans/TrustSharePanel";
-import { getPublicScanSummary } from "@/lib/public-scans.functions";
 import { buildScanSummaryPdfBlobUrl, type ExportScanInput } from "@/lib/export-scan-pdf";
 import { notifyError } from "@/lib/errors";
 import type { OverrideRow } from "@/components/scans/types";
