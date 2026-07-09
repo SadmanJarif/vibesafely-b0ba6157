@@ -98,6 +98,23 @@ function ScanDetail() {
   const [pdfProgress, setPdfProgress] = useState<
     { phase: string; percent: number; kind: "preview" | "export" } | null
   >(null);
+  // Persistent screen-reader announcements. Kept mounted across the whole
+  // route so state transitions (ready / downloading / error) are announced
+  // even after `pdfProgress` clears and the inline live region unmounts.
+  const [srStatus, setSrStatus] = useState("");
+  const [srAlert, setSrAlert] = useState("");
+
+  // Announce via the polite region. Re-emits the same text by briefly
+  // clearing first so screen readers pick it up even when it hasn't changed.
+  const announceStatus = (msg: string) => {
+    setSrStatus("");
+    // Two frames is enough for AT to notice the change.
+    requestAnimationFrame(() => requestAnimationFrame(() => setSrStatus(msg)));
+  };
+  const announceAlert = (msg: string) => {
+    setSrAlert("");
+    requestAnimationFrame(() => requestAnimationFrame(() => setSrAlert(msg)));
+  };
 
   // Memoized PDF cache — preview and download reuse the same rendered blob
   // as long as the underlying export input hasn't changed.
