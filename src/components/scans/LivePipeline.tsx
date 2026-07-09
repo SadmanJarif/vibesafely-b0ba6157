@@ -300,6 +300,11 @@ export const LivePipeline = memo(function LivePipeline({
       liveGrade={liveGrade}
       liveScore={liveScore}
     />
+    <EngineScoreBreakdown
+      engines={engines}
+      failures={failures}
+      findingsV2={[] as Finding[]}
+    />
     <section
       aria-label="Live scan pipeline"
       className="mt-8 border border-border/70 bg-card/40"
