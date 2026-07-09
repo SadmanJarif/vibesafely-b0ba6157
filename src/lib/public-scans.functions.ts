@@ -20,7 +20,7 @@ export type PublicScanSummary = {
   slug: string | null;
 };
 
-function sanitize(row: {
+export function sanitizePublicScan(row: {
   id: string;
   url: string;
   type: string;
