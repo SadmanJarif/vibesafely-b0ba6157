@@ -146,6 +146,8 @@ function ScanDetail() {
                   startedAt={(scan as any).started_at ?? scan.created_at}
                   finishedAt={(scan as any).finished_at ?? null}
                   tier={(scan.results as any)?.summary?.tier ?? scan.type}
+                  grade={(scan as any).grade ?? null}
+                  score={typeof (scan as any).score === "number" ? (scan as any).score : null}
                 />
                 {!reportOpen && (
                   <div className="no-print mt-8 flex justify-center">
