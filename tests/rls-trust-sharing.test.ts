@@ -127,22 +127,28 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
   });
 
   it("required GRANTs are in place for both tables", () => {
-    // has_table_privilege is authoritative and role-agnostic; it doesn't
-    // require the querying user to be a member of the tested role.
-    const check = (role: string, table: string, priv: string) =>
-      psql(
-        `SELECT CASE WHEN has_table_privilege('${role}', 'public.${table}', '${priv}') THEN '1' ELSE '0' END;`,
-      ).trim();
+    // Ask Postgres for every relevant (role, table, priv) permission in a
+    // single round-trip — 17 psql calls exceed the vitest test timeout.
+    const grants = psql(
+      `SELECT string_agg(
+         r || '|' || t || '|' || p || '=' ||
+           CASE WHEN has_table_privilege(r, 'public.' || t, p) THEN '1' ELSE '0' END,
+         E'\\n'
+       )
+       FROM (VALUES ('anon'),('authenticated'),('service_role')) roles(r)
+       CROSS JOIN (VALUES ('trust_slugs'),('scan_shares')) tables(t)
+       CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE')) privs(p);`,
+    );
 
-    // trust_slugs is publicly readable → anon SELECT is required so the
-    // public policy has grants to satisfy.
-    expect(check("anon", "trust_slugs", "SELECT")).toBe("1");
+    // trust_slugs is publicly readable → anon SELECT grant is required so
+    // the public SELECT policy has anything to satisfy.
+    expect(grants).toContain("anon|trust_slugs|SELECT=1");
     // Both tables must be reachable by authenticated + service_role — the
     // Data API cannot see them without these grants regardless of RLS.
     for (const t of ["trust_slugs", "scan_shares"]) {
       for (const priv of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
-        expect(check("authenticated", t, priv)).toBe("1");
-        expect(check("service_role", t, priv)).toBe("1");
+        expect(grants).toContain(`authenticated|${t}|${priv}=1`);
+        expect(grants).toContain(`service_role|${t}|${priv}=1`);
       }
     }
     // NOTE: anon may or may not carry a SELECT grant on scan_shares — the
