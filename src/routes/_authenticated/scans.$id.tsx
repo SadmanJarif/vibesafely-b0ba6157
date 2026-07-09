@@ -203,31 +203,45 @@ function ScanDetail() {
     return "Unknown error";
   };
 
-  const runPreview = async () => {
+  const runPreview = async (isRetry = false) => {
     if (previewing) return;
+    const priorPhase = pdfError?.kind === "preview" ? pdfError.phase : null;
     setPreviewing(true);
     setPdfError(null);
-    const t = toast.loading("Rendering preview…", { description: "Starting…" });
+    const t = toast.loading(isRetry ? "Retrying preview…" : "Rendering preview…", {
+      description: "Starting…",
+    });
+    if (isRetry) {
+      announceStatus(
+        priorPhase
+          ? `Retrying PDF preview from ${priorPhase.toLowerCase()}.`
+          : "Retrying PDF preview.",
+      );
+    }
     try {
-      const built = await runPdfWithProgress("preview", t, "Rendering preview…");
+      const built = await runPdfWithProgress("preview", t, isRetry ? "Retrying preview…" : "Rendering preview…");
       setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
-      toast.success("PDF preview ready", {
+      toast.success(isRetry ? "Retry succeeded — PDF preview ready" : "PDF preview ready", {
         id: t,
         description: "Opening the preview viewer.",
       });
-      announceStatus("PDF preview ready. Opening the preview viewer.");
+      announceStatus(
+        isRetry
+          ? "Retry succeeded. PDF preview ready. Opening the preview viewer."
+          : "PDF preview ready. Opening the preview viewer.",
+      );
     } catch (err) {
       const phase = currentPhaseRef.current;
       const message = errorMessage(err);
       setPdfError({ kind: "preview", phase, message });
-      toast.error("PDF preview failed", {
+      toast.error(isRetry ? "Retry failed — PDF preview" : "PDF preview failed", {
         id: t,
         description: `${phase}: ${message}`,
         duration: 10000,
-        action: { label: "Retry", onClick: () => void runPreview() },
+        action: { label: "Retry", onClick: () => void runPreview(true) },
       });
       announceAlert(
-        `PDF preview failed while ${phase.toLowerCase()}. ${message}. A retry action is available.`,
+        `${isRetry ? "Retry failed again. " : ""}PDF preview failed while ${phase.toLowerCase()}. ${message}. A retry action is available.`,
       );
     } finally {
       setPreviewing(false);
@@ -235,15 +249,25 @@ function ScanDetail() {
     }
   };
 
-  const runExport = async () => {
+  const runExport = async (isRetry = false) => {
     if (exporting) return;
+    const priorPhase = pdfError?.kind === "export" ? pdfError.phase : null;
     setExporting(true);
     setPdfError(null);
-    const t = toast.loading("Generating PDF…", { description: "Starting…" });
+    const t = toast.loading(isRetry ? "Retrying PDF export…" : "Generating PDF…", {
+      description: "Starting…",
+    });
+    if (isRetry) {
+      announceStatus(
+        priorPhase
+          ? `Retrying PDF export from ${priorPhase.toLowerCase()}.`
+          : "Retrying PDF export.",
+      );
+    }
     let downloadStarted = false;
     let filenameForAnnounce = "";
     try {
-      const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
+      const { url, filename } = await runPdfWithProgress("export", t, isRetry ? "Retrying PDF export…" : "Generating PDF…");
       filenameForAnnounce = filename;
       currentPhaseRef.current = "Starting download";
       const a = document.createElement("a");
@@ -253,23 +277,30 @@ function ScanDetail() {
       a.click();
       a.remove();
       downloadStarted = true;
-      toast.success("PDF ready", {
+      toast.success(isRetry ? "Retry succeeded — PDF ready" : "PDF ready", {
         id: t,
         description: `Downloading ${filename}.`,
       });
-      announceStatus(`PDF ready. Downloading ${filename}.`);
+      announceStatus(
+        `${isRetry ? "Retry succeeded. " : ""}PDF ready. Downloading ${filename}.`,
+      );
     } catch (err) {
       const phase = downloadStarted ? "Starting download" : currentPhaseRef.current;
       const message = errorMessage(err);
       setPdfError({ kind: "export", phase, message });
-      toast.error(downloadStarted ? "Download failed" : "PDF export failed", {
-        id: t,
-        description: `${phase}: ${message}`,
-        duration: 10000,
-        action: { label: "Retry", onClick: () => void runExport() },
-      });
+      toast.error(
+        isRetry
+          ? downloadStarted ? "Retry failed — download" : "Retry failed — PDF export"
+          : downloadStarted ? "Download failed" : "PDF export failed",
+        {
+          id: t,
+          description: `${phase}: ${message}`,
+          duration: 10000,
+          action: { label: "Retry", onClick: () => void runExport(true) },
+        },
+      );
       announceAlert(
-        `PDF export failed while ${phase.toLowerCase()}${filenameForAnnounce ? ` for ${filenameForAnnounce}` : ""}. ${message}. A retry action is available.`,
+        `${isRetry ? "Retry failed again. " : ""}PDF export failed while ${phase.toLowerCase()}${filenameForAnnounce ? ` for ${filenameForAnnounce}` : ""}. ${message}. A retry action is available.`,
       );
     } finally {
       setExporting(false);
