@@ -342,3 +342,25 @@ export const deleteScan = createServerFn({ method: "POST" })
     if (!count) throw new Error("Scan not found or already deleted.");
     return { ok: true as const };
   });
+
+/**
+ * Bulk-delete scans owned by the calling user. Caps input at 100 to keep
+ * the request bounded; RLS still filters to `auth.uid() = user_id`, and FK
+ * cascades wipe related `scan_shares` and `notifications` rows. Returns
+ * `{ deleted }` so the client can reconcile its cache and toast.
+ */
+export const deleteScans = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { error, count } = await supabase
+      .from("scans")
+      .delete({ count: "exact" })
+      .in("id", data.ids)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    return { deleted: count ?? 0 };
+  });
