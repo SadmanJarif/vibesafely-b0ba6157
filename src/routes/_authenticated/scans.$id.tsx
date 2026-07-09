@@ -98,6 +98,10 @@ function ScanDetail() {
   const [pdfProgress, setPdfProgress] = useState<
     { phase: string; percent: number; kind: "preview" | "export" } | null
   >(null);
+  const [pdfError, setPdfError] = useState<
+    { kind: "preview" | "export"; phase: string; message: string } | null
+  >(null);
+  const currentPhaseRef = useRef<string>("Preparing scan data");
   // Persistent screen-reader announcements. Kept mounted across the whole
   // route so state transitions (ready / downloading / error) are announced
   // even after `pdfProgress` clears and the inline live region unmounts.
@@ -176,6 +180,7 @@ function ScanDetail() {
   ): Promise<{ url: string; filename: string }> => {
     const yieldPaint = () => new Promise((r) => setTimeout(r, 30));
     const step = async (phase: string, percent: number) => {
+      currentPhaseRef.current = phase;
       setPdfProgress({ phase, percent, kind });
       toast.loading(toastTitle, { id: toastId, description: `${phase} · ${percent}%` });
       await yieldPaint();
@@ -190,6 +195,86 @@ function ScanDetail() {
     await step("Finalizing document", 90);
     await step("Done", 100);
     return built;
+  };
+
+  const errorMessage = (err: unknown) => {
+    if (err instanceof Error && err.message) return err.message;
+    if (typeof err === "string") return err;
+    return "Unknown error";
+  };
+
+  const runPreview = async () => {
+    if (previewing) return;
+    setPreviewing(true);
+    setPdfError(null);
+    const t = toast.loading("Rendering preview…", { description: "Starting…" });
+    try {
+      const built = await runPdfWithProgress("preview", t, "Rendering preview…");
+      setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
+      toast.success("PDF preview ready", {
+        id: t,
+        description: "Opening the preview viewer.",
+      });
+      announceStatus("PDF preview ready. Opening the preview viewer.");
+    } catch (err) {
+      const phase = currentPhaseRef.current;
+      const message = errorMessage(err);
+      setPdfError({ kind: "preview", phase, message });
+      toast.error("PDF preview failed", {
+        id: t,
+        description: `${phase}: ${message}`,
+        duration: 10000,
+        action: { label: "Retry", onClick: () => void runPreview() },
+      });
+      announceAlert(
+        `PDF preview failed while ${phase.toLowerCase()}. ${message}. A retry action is available.`,
+      );
+    } finally {
+      setPreviewing(false);
+      setPdfProgress(null);
+    }
+  };
+
+  const runExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setPdfError(null);
+    const t = toast.loading("Generating PDF…", { description: "Starting…" });
+    let downloadStarted = false;
+    let filenameForAnnounce = "";
+    try {
+      const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
+      filenameForAnnounce = filename;
+      currentPhaseRef.current = "Starting download";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      downloadStarted = true;
+      toast.success("PDF ready", {
+        id: t,
+        description: `Downloading ${filename}.`,
+      });
+      announceStatus(`PDF ready. Downloading ${filename}.`);
+    } catch (err) {
+      const phase = downloadStarted ? "Starting download" : currentPhaseRef.current;
+      const message = errorMessage(err);
+      setPdfError({ kind: "export", phase, message });
+      toast.error(downloadStarted ? "Download failed" : "PDF export failed", {
+        id: t,
+        description: `${phase}: ${message}`,
+        duration: 10000,
+        action: { label: "Retry", onClick: () => void runExport() },
+      });
+      announceAlert(
+        `PDF export failed while ${phase.toLowerCase()}${filenameForAnnounce ? ` for ${filenameForAnnounce}` : ""}. ${message}. A retry action is available.`,
+      );
+    } finally {
+      setExporting(false);
+      setPdfProgress(null);
+    }
   };
 
   const closePreview = () => {
