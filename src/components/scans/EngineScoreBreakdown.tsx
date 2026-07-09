@@ -27,13 +27,12 @@ const SEV_TOKEN: Record<Severity, string> = {
 
 function StatusPill({ status }: { status: EngineProgressEntry["status"] }) {
   const map: Record<EngineProgressEntry["status"], { label: string; cls: string }> = {
-    pending: { label: "queued", cls: "text-muted-foreground border-border/70" },
+    queued: { label: "queued", cls: "text-muted-foreground border-border/70" },
     running: { label: "running", cls: "text-primary border-primary/60" },
     done: { label: "done", cls: "text-[var(--sev-info)] border-[var(--sev-info)]/50" },
     failed: { label: "failed", cls: "text-destructive border-destructive/50" },
-    skipped: { label: "skipped", cls: "text-muted-foreground border-border/70" },
   };
-  const { label, cls } = map[status] ?? map.pending;
+  const { label, cls } = map[status] ?? map.queued;
   return (
     <span
       className={`inline-flex items-center border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] ${cls}`}
