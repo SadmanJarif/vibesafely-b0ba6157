@@ -1,60 +1,117 @@
-## Goal
+# VibeSafely v2 — Scanner depth + live scan UI
 
-Ship a moderate-risk pass across auth, dashboard+scans, tools, and marketing/admin covering three areas in this priority order:
+Two-phase upgrade. Preserve design tokens, RLS, `has_role`/`user_roles`, and auth flows. Compose existing primitives (`SectionLabel`, `StatusDot`, `SeverityPill`, `FindingCard`, `ScanHeader`, `ScanSummary`, `ScanMetrics`). No pricing changes.
 
-1. **Error handling** (correctness first — cheap, high impact)
-2. **Performance** (measurable wins on the two hot routes)
-3. **UI/UX + a11y polish** (visible improvements without a redesign)
+---
 
-Auth is already well-hardened from recent turns, so it's mostly left alone.
+## Phase 1 — Deeper, structured scanning
 
-## Priority 1 — Error handling
+### 1.1 Engine contract (`src/lib/engines/types.ts`)
 
-- Add a shared `AsyncBoundary` (error + suspense) plus a root-level `ErrorBoundary` and a friendly `errorComponent` on every route with a loader (dashboard, scans.$id, admin.*, trust.$id, notifications, settings). Each shows a titled message, cause when safe, and a Retry that calls `router.invalidate()`.
-- Wrap every `createServerFn` handler in the codebase with try/catch that maps known failures (Zod, PostgREST 401/403/404, network) to typed `{ code, message }` responses; unknown errors return a generic message and are logged server-side.
-- Add Zod `inputValidator` to any server fn that's currently untyped.
-- Tools pages (`tools.*`): standardize on a `useAsync` hook that surfaces `{ data, error, loading }` with friendly copy — replace ad-hoc `try/catch → toast` patterns. Add input Zod schemas per tool (URL, domain, email, hash input, JWT, etc.) with inline field errors.
-- Public API routes (`api/public/*`): validate params with Zod, return JSON `{ error }` with correct status, never leak stack traces.
-- Global `toast` helper `notifyError(err, fallback)` that recognizes `PostgrestError`, `Error`, and unknowns.
+- `Engine = { name; version; run(target, ctx): Promise<EngineResult> }`
+- `EngineResult = { engine; version; findings: Finding[]; duration_ms; error?: { reason; stack? } }`
+- `Finding` required fields: `finding_key`, `title`, `severity`, `confidence`, `evidence: Evidence[]` (≥1), `engine`, `engine_version`, `first_seen_at`, `last_seen_at`. Optional: `cwe`, `cvss_vector`, `cvss_score`, `remediation`, `references[]`, `cluster_hint`.
+- `Evidence` discriminated union: `http_response | header | bundle_match | dns | tls | baas_probe | reproduce_curl`.
+- Validator `assertFinding()` in the runner drops malformed findings and pushes an `engine_failed`-style warning to logs — never surfaces bad data.
 
-## Priority 2 — Performance
+### 1.2 Engine modules (`src/lib/engines/*.server.ts`)
 
-- **`_authenticated/scans.$id.tsx` (668 lines)**: split into subcomponents (already have ScanSummary/Metrics/Diagnostics), memoize derived data with `useMemo`, wrap heavy children in `React.memo`, move the loader to `ensureQueryData` + `useSuspenseQuery` so re-navigation is instant.
-- **`dashboard.tsx`**: convert list rendering to virtualized list only if >100 rows (check first); at minimum add `useMemo` for filters/sorts and stable `key`s.
-- **`index.tsx` (569 lines)** landing: lazy-load below-the-fold sections with `React.lazy` + `Suspense`; preload the LCP hero image via route `head().links`.
-- **DB indexes**: check `scans` table for indexes on `(user_id, created_at desc)` and `(status)`; add via migration if missing. Run supabase--slow_queries first to confirm.
-- **Query cache**: set `staleTime: 30_000` on scan detail and dashboard queries so tab-switching doesn't refetch.
-- **Bundle**: verify no `export function Component` in route files (defeats code splitting) — fix any offenders.
+New files, each pure `(target, ctx) => Promise<EngineResult>`:
 
-## Priority 3 — UI/UX + accessibility
+- `recon.server.ts` — DNS, cert chain, tech fingerprint.
+- `transport.server.ts` — TLS version+cipher grade, HSTS parse (max-age ≥ 15768000, includeSubDomains, preload), OCSP stapling, cert expiry days, mixed content scan, HTTP→HTTPS redirect chain.
+- `headers.server.ts` — Full CSP parser (source-lists, `unsafe-inline`/`unsafe-eval`, `strict-dynamic`, nonces, `frame-ancestors` vs `X-Frame-Options`), Permissions-Policy, Referrer-Policy, COOP/COEP/CORP, per-cookie flag audit, CORS wildcard + credentialed.
+- `surface-crawl.server.ts` — Sitemap + depth-2 crawl (100 URL cap, robots-aware); feeds bundles to later engines via `ctx.artifacts`.
+- `secrets.server.ts` — Probe `/.env`, `/.git/config`, `/.git/HEAD`, `/.DS_Store`, `/backup.zip`; sourcemap detection; regex sweep JS bundles for Stripe live, AWS AKIA, GCP SA JSON, Supabase service-role, OpenAI, Anthropic, Twilio, SendGrid, GitHub PAT. Evidence records file path + truncated match.
+- `baas.server.ts` — Detect Supabase from bundle; behind opt-in flag probe `select *` on discovered `public.*` tables; enumerate public storage buckets.
+- `auth-surface.server.ts` — Sign-in route detection, OAuth `redirect_uri` open-redirect probe, `Set-Cookie` audit on auth endpoints, JWT `alg=none` acceptance test.
+- `client-hygiene.server.ts` — SRI, sourcemap exposure, debug flags. (existing content moved here)
+- `ai-reviewer.server.ts` — Optional; only runs on assembled evidence, produces `remediation` + fix prompts.
 
-- **Responsive**: audit `Navbar` and every route header for the two-column grid pattern (`grid-cols-[minmax(0,1fr)_auto]` + `min-w-0` + `shrink-0` + `truncate`). Fix any that break under 375px.
-- **A11y quick wins**:
-  - `aria-label` on all icon-only buttons across tools + admin
-  - Ensure single `<main>` per route
-  - `h-dvh` in place of any `h-screen`
-  - `role="status"` / `aria-live="polite"` on tool result panels
-  - Focus-visible rings on custom interactive elements
-  - Skip-to-content link in `__root`
-- **Modernization (light, no redesign)**:
-  - Consistent card elevation + spacing tokens across tools pages (they currently vary)
-  - Empty states with an icon + one-line copy + primary action on dashboard, notifications, admin lists
-  - Loading skeletons (not spinners) for dashboard rows and scan detail
-- **SEO / head metadata**: verify every top-level route has a unique `title` + `description` in `head()`; add og tags where missing.
+### 1.3 Runner (`src/lib/scan-runner.server.ts` rewrite)
 
-## Technical notes
+- Parallel `Promise.allSettled` over enabled engines with per-engine budget (Starter 3s, Deep 12s) + 1 retry on `TimeoutError`/network.
+- On engine failure: record `{ engine, reason, ms }` in `engines_failed[]`, continue.
+- Structured logs `{ level, scan_id, engine, ms }` via a thin `log()` helper.
+- Correlator step (`src/lib/scan/correlator.ts`): clusters findings by `cluster_hint` and by fixed rules (e.g. "no HSTS" + "insecure cookie" → `transport-policy` cluster).
+- Scorer (`src/lib/scan/scorer.ts`): 0–100 posture score = weighted `severity × exploitability × exposure × confidence`; grade `A–F` from bands.
+- Persists `scans.results = { summary: ScanSummary, findings: Finding[], clusters: Cluster[] }` and top-level `scans.grade`, `scans.score`, `scans.engine_versions`, `scans.engines_failed`, `scans.correlated_findings`.
 
-- New files: `src/lib/errors.ts` (mapping + `notifyError`), `src/lib/useAsync.ts`, `src/components/AsyncBoundary.tsx`, `src/components/EmptyState.tsx`, `src/components/Skeletons.tsx`.
-- Migrations only if `slow_queries` shows an index-missable pattern; otherwise skip to stay moderate.
-- No visual redesign — same tokens, same fonts, same layout language.
-- No behavior changes to auth (recent focus/retry work stays intact).
+### 1.4 Schema changes (single migration)
 
-## Verification
+```text
+ALTER TABLE public.scans
+  ADD COLUMN grade text,
+  ADD COLUMN score int,
+  ADD COLUMN engine_versions jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN engines_failed jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN correlated_findings jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN progress jsonb NOT NULL DEFAULT '{}'::jsonb;
+```
 
-- `bun run build` + typecheck must pass.
-- Playwright: run the existing auth-focus specs to confirm no regression.
-- Manually sanity-check dashboard, one scan detail, one tool page, and admin.users at 375px and 1280px viewports via Playwright screenshots.
+- `progress`: `{ engines: [{ name, status: queued|running|done|failed, started_at, ended_at, findings_count }], updated_at }`. Runner updates this row as engines transition — enables live UI without extra tables.
+- No new tables in Phase 1. Existing RLS + GRANTs cover new columns.
 
-## What I'm NOT doing
+### 1.5 Server-fn deltas
 
-- No new features, no schema changes beyond optional perf indexes, no auth flow changes, no font/palette changes, no rewrite of `index.tsx` content.
+- `getScan` unchanged shape but now returns typed `ScanSummary`.
+- New `getScanProgress({ id })` — thin read of `progress` for polling.
+- Backward-compat: old scans (no `progress`) render as "legacy" and skip live view.
+
+**STOP after 1.5 and summarize schema for the user before Phase 2.**
+
+---
+
+## Phase 2 — Live staged scan UI
+
+### 2.1 Live pipeline view (`src/components/scans/LivePipeline.tsx`)
+
+- Replaces current `LiveProgress` on `/scans/$id`.
+- One row per engine: `StatusDot` (queued/running/done/failed), name via `SectionLabel`, live elapsed `mm:ss`, streaming findings count, failure reason on hover.
+- Polls `getScanProgress` at 1s cadence while `status = running`; stops on terminal.
+- `role="status"` + `aria-live="polite"` on the container.
+
+### 2.2 Result header (`src/components/scans/GradeHeader.tsx`)
+
+- Grade badge (A–F) reusing `ScanHeader` typography.
+- Posture score dial (SVG, semantic tokens only).
+- Severity count chips using `SeverityPill` (critical/high/medium/low).
+- "N engines failed — partial results" banner when `engines_failed.length > 0`.
+
+### 2.3 Findings layout (`src/components/scans/ClusteredFindings.tsx`)
+
+- Group by cluster, sort clusters by max severity, then findings by severity then confidence.
+- Each `FindingCard` extended (composition, not rewrite):
+  - Confidence tag next to `SeverityPill`.
+  - Tabbed evidence: Response / Headers / Bundle / Reproduce (curl) / References.
+  - Fix-prompt tabs: Lovable / Cursor / Bolt / plain — one-click copy, guessed file path.
+  - Override actions: ignore / false-positive / resolved (writes to existing `finding_overrides`).
+
+### 2.4 States & polish
+
+- Empty (no findings → "clean" state), error (scan failed), partial (some engines failed).
+- Keyboard: focus-visible rings from existing tokens, ESC closes any panel.
+- Every icon-only button gets `aria-label`.
+- Route loader uses `ensureQueryData` for TTI; polling starts after mount.
+
+### 2.5 Tests
+
+- Vitest: correlator clusters, scorer bands, `assertFinding` rejects malformed.
+- Playwright smoke: run a Deep scan against a local fixture URL, assert ≥3 engine rows transition queued→running→done, grade renders, one clustered finding shows evidence tabs and copyable Lovable prompt.
+
+---
+
+## Files touched
+
+**New:** `src/lib/engines/{types,recon,transport,headers,surface-crawl,secrets,baas,auth-surface,client-hygiene,ai-reviewer}.server.ts`, `src/lib/scan/{correlator,scorer,logger}.ts`, `src/components/scans/{LivePipeline,GradeHeader,ClusteredFindings,EvidenceTabs,FixPromptTabs,ScoreDial}.tsx`, migration file, Playwright spec.
+
+**Edited:** `src/lib/scan-runner.server.ts` (rewrite), `src/lib/scans.functions.ts` (add `getScanProgress`), `src/components/scans/FindingCard.tsx` (compose new tabs), `src/routes/_authenticated/scans.$id.tsx` (mount new components).
+
+**Untouched:** design tokens, `styles.css`, auth flow, pricing, `user_roles`, RLS policies, integration-managed files.
+
+---
+
+## Non-goals for this iteration
+
+- No GitHub App, no `/api/v1/*` public API, no monitors/alerts UI, no trust badge builder — those stay in the PRD backlog.
+- No new fonts, no color literals, no react-router-dom.
