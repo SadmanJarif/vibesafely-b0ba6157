@@ -4,7 +4,7 @@ import { ChevronDown, Layers } from "lucide-react";
 import { SeverityPill } from "@/components/SeverityPill";
 import { FindingCard } from "./FindingCard";
 import type { Finding as LegacyFinding, OverrideRow } from "./types";
-import type { Cluster, Severity } from "@/lib/engines/types";
+import type { Cluster, Evidence, Severity } from "@/lib/engines/types";
 
 const SEV_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
 const CONF_ORDER = ["confirmed", "likely", "heuristic"] as const;
@@ -34,6 +34,8 @@ function ClusterSection({
   host,
   scanId,
   overrideMap,
+  evidenceById,
+  confidenceById,
   prevIds,
   hasPrev,
   defaultOpen,
@@ -45,6 +47,8 @@ function ClusterSection({
   host: string;
   scanId: string;
   overrideMap: Map<string, OverrideRow>;
+  evidenceById: Map<string, Evidence[]>;
+  confidenceById: Map<string, "confirmed" | "likely" | "heuristic">;
   prevIds: Set<string>;
   hasPrev: boolean;
   defaultOpen: boolean;
@@ -104,6 +108,8 @@ function ClusterSection({
                   scanId={scanId}
                   isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
                   override={f.id ? overrideMap.get(f.id) : undefined}
+                  evidenceV2={f.id ? evidenceById.get(f.id) : undefined}
+                  confidence={f.id ? confidenceById.get(f.id) : undefined}
                 />
               </motion.div>
             ))}
@@ -125,7 +131,12 @@ export const ClusteredFindings = memo(function ClusteredFindings({
   hasPrev,
 }: {
   clusters: Cluster[];
-  findingsV2: Array<{ finding_key: string; confidence?: string; severity?: Severity }>;
+  findingsV2: Array<{
+    finding_key: string;
+    confidence?: "confirmed" | "likely" | "heuristic";
+    severity?: Severity;
+    evidence?: Evidence[];
+  }>;
   legacyFindings: LegacyFinding[];
   host: string;
   scanId: string;
@@ -145,9 +156,26 @@ export const ClusteredFindings = memo(function ClusteredFindings({
     return m;
   }, [legacyFindings]);
 
-  const v2ByKey = useMemo(() => {
-    const m = new Map<string, { confidence?: string; severity?: Severity }>();
-    for (const f of findingsV2) m.set(f.finding_key, f);
+  // finding_key is `${host}:${engine}:${legacyId}`. Index v2 findings by
+  // legacy id so cards get typed evidence + confidence without a new
+  // server-side lookup.
+  const evidenceById = useMemo(() => {
+    const m = new Map<string, Evidence[]>();
+    for (const f of findingsV2) {
+      const parts = f.finding_key.split(":");
+      const id = parts[parts.length - 1];
+      if (id && f.evidence && f.evidence.length > 0) m.set(id, f.evidence);
+    }
+    return m;
+  }, [findingsV2]);
+
+  const confidenceById = useMemo(() => {
+    const m = new Map<string, "confirmed" | "likely" | "heuristic">();
+    for (const f of findingsV2) {
+      const parts = f.finding_key.split(":");
+      const id = parts[parts.length - 1];
+      if (id && f.confidence) m.set(id, f.confidence);
+    }
     return m;
   }, [findingsV2]);
 
@@ -176,10 +204,12 @@ export const ClusteredFindings = memo(function ClusteredFindings({
         const sa = SEV_ORDER.indexOf((a.severity ?? "info") as Severity);
         const sb = SEV_ORDER.indexOf((b.severity ?? "info") as Severity);
         if (sa !== sb) return sa - sb;
-        const va = v2ByKey.get(`${host}:*:${a.id}`); // best-effort — see below
-        const vb = v2ByKey.get(`${host}:*:${b.id}`);
-        const ca = CONF_ORDER.indexOf((va?.confidence as (typeof CONF_ORDER)[number]) ?? "heuristic");
-        const cb = CONF_ORDER.indexOf((vb?.confidence as (typeof CONF_ORDER)[number]) ?? "heuristic");
+        const ca = CONF_ORDER.indexOf(
+          (a.id ? confidenceById.get(a.id) : undefined) ?? "heuristic",
+        );
+        const cb = CONF_ORDER.indexOf(
+          (b.id ? confidenceById.get(b.id) : undefined) ?? "heuristic",
+        );
         return ca - cb;
       });
       out.push({
@@ -217,7 +247,7 @@ export const ClusteredFindings = memo(function ClusteredFindings({
       (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity),
     );
     return out;
-  }, [clusters, legacyById, legacyFindings, v2ByKey, host]);
+  }, [clusters, legacyById, legacyFindings, confidenceById]);
 
   if (sections.length === 0) return null;
 
@@ -233,6 +263,8 @@ export const ClusteredFindings = memo(function ClusteredFindings({
           host={host}
           scanId={scanId}
           overrideMap={overrideMap}
+          evidenceById={evidenceById}
+          confidenceById={confidenceById}
           prevIds={prevIds}
           hasPrev={hasPrev}
           defaultOpen={i < 2 || SEV_ORDER.indexOf(s.severity) <= SEV_ORDER.indexOf("high")}
