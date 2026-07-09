@@ -157,10 +157,11 @@ export const LivePipeline = memo(function LivePipeline({
     return () => clearInterval(t);
   }, []);
 
-  const progress = (data as { progress?: ProgressState | null } | undefined)
-    ?.progress ?? initialProgress;
+  const progress =
+    ((data as unknown as { progress?: ProgressState | null } | undefined)
+      ?.progress ?? initialProgress) as ProgressState | null;
   const failures =
-    ((data as { engines_failed?: EngineFailure[] } | undefined)
+    ((data as unknown as { engines_failed?: EngineFailure[] } | undefined)
       ?.engines_failed as EngineFailure[] | undefined) ?? initialFailures;
   const engines = progress?.engines ?? [];
   const failureByName = new Map(failures.map((f) => [f.engine, f]));
