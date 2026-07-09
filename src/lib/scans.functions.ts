@@ -137,12 +137,23 @@ export const listMyScans = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("scans")
-      .select("id, url, type, status, created_at, finished_at")
+      .select("id, url, type, status, created_at, finished_at, grade, score, results")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
-    return data;
+    // Trim the fat: only ship a severity summary rather than every finding.
+    return (data ?? []).map((row) => {
+      const findings =
+        (row.results as { findings?: Array<{ severity?: string }> } | null)?.findings ?? [];
+      const sev = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+      for (const f of findings) {
+        const k = (f.severity ?? "info").toLowerCase() as keyof typeof sev;
+        if (k in sev) sev[k] += 1;
+      }
+      const { results: _r, ...rest } = row;
+      return { ...rest, severity_counts: sev, findings_count: findings.length };
+    });
   });
 
 export const getScan = createServerFn({ method: "GET" })
