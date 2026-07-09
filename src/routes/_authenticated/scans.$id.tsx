@@ -13,6 +13,7 @@ import { RouteError } from "@/components/RouteError";
 import { ScanHeader } from "@/components/scans/ScanHeader";
 import { FindingList } from "@/components/scans/FindingList";
 import { LiveProgress } from "@/components/scans/LiveProgress";
+import { LivePipeline } from "@/components/scans/LivePipeline";
 import { hostFromUrl } from "@/components/scans/utils";
 import type { OverrideRow } from "@/components/scans/types";
 
@@ -146,6 +147,16 @@ function ScanDetail() {
                 />
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
+              (scan as any).progress?.engines?.length ? (
+                <LivePipeline
+                  scanId={scan.id}
+                  status={scan.status as "pending" | "running"}
+                  initialProgress={(scan as any).progress ?? null}
+                  initialFailures={((scan as any).engines_failed ?? []) as any}
+                  startedAt={(scan as any).started_at ?? scan.created_at}
+                  tier={scan.type as "starter" | "deep" | "continuous"}
+                />
+              ) : (
               <LiveProgress
                 label={(scan.results as any)?.summary?.progress}
                 probeCount={(scan.results as any)?.summary?.probe_count ?? 0}
@@ -158,6 +169,7 @@ function ScanDetail() {
                 tier={scan.type}
                 status={scan.status}
               />
+              )
             ) : null}
           </>
         )}
