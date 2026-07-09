@@ -4,6 +4,7 @@ import { X, FileText } from "lucide-react";
 import { GradeHeader } from "./GradeHeader";
 import { ClusteredFindings } from "./ClusteredFindings";
 import { FindingList } from "./FindingList";
+import { EngineScoreBreakdown } from "./EngineScoreBreakdown";
 import type { OverrideRow } from "./types";
 
 type Props = {
@@ -106,6 +107,12 @@ export const ReportDrawer = memo(function ReportDrawer({
                     totalEngines={totalEngines}
                   />
                 )}
+
+                <EngineScoreBreakdown
+                  engines={(scan?.progress?.engines ?? []) as any}
+                  failures={enginesFailed as any}
+                  findingsV2={findingsV2 as any}
+                />
 
                 {clusters.length > 0 ? (
                   <ClusteredFindings
