@@ -321,3 +321,24 @@ export const getPreviousScanFindings = createServerFn({ method: "GET" })
       prevAt: prev?.finished_at ?? null,
     };
   });
+
+/**
+ * Permanently deletes a scan owned by the calling user. RLS enforces
+ * ownership (`scans_delete_own`), and existing FK cascades wipe related
+ * `scan_shares` and `notifications` rows automatically. Returns `{ ok }` so
+ * the client can invalidate its list cache and navigate away.
+ */
+export const deleteScan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { error, count } = await supabase
+      .from("scans")
+      .delete({ count: "exact" })
+      .eq("id", data.id)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    if (!count) throw new Error("Scan not found or already deleted.");
+    return { ok: true as const };
+  });
