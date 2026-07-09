@@ -68,7 +68,7 @@ function runRollbackScript(sql: string): string {
 describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions", () => {
   it("has RLS enabled on both tables", () => {
     const out = psql(
-      "SELECT relname || ':' || relrowsecurity::text FROM pg_class " +
+      "SELECT relname || ':' || relrowsecurity FROM pg_class " +
         "WHERE relnamespace = 'public'::regnamespace " +
         "AND relname IN ('trust_slugs','scan_shares') ORDER BY relname;",
     )
@@ -79,7 +79,8 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
 
   it("trust_slugs: public SELECT, INSERT gated by owner + pro role, UPDATE/DELETE owner-only", () => {
     const rows = psql(
-      "SELECT cmd || '|' || array_to_string(roles, ',') || '|' || coalesce(qual,'') || '|' || coalesce(with_check,'') " +
+      "SELECT cmd || '|' || array_to_string(roles, ',') || '|' || " +
+        "regexp_replace(coalesce(qual,'') || ' ~ ' || coalesce(with_check,''), E'\\\\s+', ' ', 'g') " +
         "FROM pg_policies WHERE schemaname='public' AND tablename='trust_slugs' ORDER BY cmd;",
     )
       .trim()
@@ -87,7 +88,7 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
 
     // SELECT — public read for anon + authenticated, qual = true
     expect(rows.find((r) => r.startsWith("SELECT|"))).toMatch(
-      /^SELECT\|anon,authenticated\|true\|$/,
+      /^SELECT\|anon,authenticated\|true ~ $/,
     );
     // INSERT — with_check must require owner AND (pro role or admin)
     const insert = rows.find((r) => r.startsWith("INSERT|"));
@@ -102,7 +103,8 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
 
   it("scan_shares: no public SELECT, INSERT restricted to creator of the owning scan", () => {
     const rows = psql(
-      "SELECT cmd || '|' || array_to_string(roles, ',') || '|' || coalesce(qual,'') || '|' || coalesce(with_check,'') " +
+      "SELECT cmd || '|' || array_to_string(roles, ',') || '|' || " +
+        "regexp_replace(coalesce(qual,'') || ' ~ ' || coalesce(with_check,''), E'\\\\s+', ' ', 'g') " +
         "FROM pg_policies WHERE schemaname='public' AND tablename='scan_shares' ORDER BY cmd;",
     )
       .trim()
@@ -125,21 +127,22 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
   });
 
   it("required GRANTs are in place for both tables", () => {
-    const out = psql(
-      "SELECT table_name || '|' || grantee || '|' || privilege_type " +
-        "FROM information_schema.role_table_grants " +
-        "WHERE table_schema='public' AND table_name IN ('trust_slugs','scan_shares') " +
-        "AND grantee IN ('anon','authenticated','service_role') ORDER BY 1;",
-    );
+    // has_table_privilege is authoritative and role-agnostic; it doesn't
+    // require the querying user to be a member of the tested role.
+    const check = (role: string, table: string, priv: string) =>
+      psql(
+        `SELECT has_table_privilege('${role}', 'public.${table}', '${priv}');`,
+      ).trim();
+
     // trust_slugs is publicly readable → anon SELECT is required.
-    expect(out).toContain("trust_slugs|anon|SELECT");
+    expect(check("anon", "trust_slugs", "SELECT")).toBe("t");
     // scan_shares is NOT publicly readable → anon must NOT have SELECT.
-    expect(out).not.toContain("scan_shares|anon|SELECT");
+    expect(check("anon", "scan_shares", "SELECT")).toBe("f");
     // Both tables must be reachable by authenticated + service_role.
     for (const t of ["trust_slugs", "scan_shares"]) {
       for (const priv of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
-        expect(out).toContain(`${t}|authenticated|${priv}`);
-        expect(out).toContain(`${t}|service_role|${priv}`);
+        expect(check("authenticated", t, priv)).toBe("t");
+        expect(check("service_role", t, priv)).toBe("t");
       }
     }
   });
