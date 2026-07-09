@@ -20,7 +20,7 @@ export type PublicScanSummary = {
   slug: string | null;
 };
 
-function sanitize(row: {
+export function sanitizePublicScan(row: {
   id: string;
   url: string;
   type: string;
@@ -97,7 +97,7 @@ export const getPublicScanSummary = createServerFn({ method: "GET" })
       .eq("host", host)
       .maybeSingle();
 
-    return sanitize(row, slugRow?.slug ?? null);
+    return sanitizePublicScan(row, slugRow?.slug ?? null);
   });
 
 /** Sanitized read by public slug — resolves to owner's latest successful
@@ -133,5 +133,5 @@ export const getPublicScanBySlug = createServerFn({ method: "GET" })
       try { return new URL(r.url).host === slugRow.host; } catch { return false; }
     });
     if (!match) return null;
-    return sanitize(match, data.slug);
+    return sanitizePublicScan(match, data.slug);
   });
