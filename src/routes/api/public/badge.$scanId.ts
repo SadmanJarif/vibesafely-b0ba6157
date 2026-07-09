@@ -23,48 +23,66 @@ export const Route = createFileRoute("/api/public/badge/$scanId")({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
-        const ifNoneMatch = request.headers.get("if-none-match");
-        const raw = params.scanId.replace(/\.svg$/i, "");
-        const id = raw.slice(0, 36);
-        if (!/^[0-9a-f-]{36}$/i.test(id)) {
-          return renderBadge({ kind: "error", grade: "?", date: "invalid id", stale: false, ifNoneMatch });
-        }
-
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin
-          .from("scans")
-          .select("status, finished_at, grade")
-          .eq("id", id)
-          .maybeSingle();
-        if (error || !data) {
-          return renderBadge({ kind: "error", grade: "?", date: "not found", stale: false, ifNoneMatch });
-        }
-
-        if (data.status !== "complete") {
-          return renderBadge({ kind: "pending", grade: "…", date: data.status, stale: false, ifNoneMatch });
-        }
-
-        const grade = String(data.grade ?? "?").toUpperCase();
-        const finishedAt = data.finished_at ? new Date(data.finished_at) : null;
-        const staleMs = STALE_HOURS * 60 * 60 * 1000;
-        const ageMs = finishedAt ? Date.now() - finishedAt.getTime() : Infinity;
-        const stale = ageMs > staleMs;
-        // Seconds until this badge would flip to STALE. Used to cap s-maxage
-        // so CDNs re-fetch right around the 48h boundary rather than serving
-        // a fresh-looking badge that should have greyed out.
-        const secondsToStale = stale
-          ? 0
-          : Math.max(0, Math.floor((staleMs - ageMs) / 1000));
-        const date = finishedAt ? finishedAt.toISOString().slice(0, 10) : "unknown";
-        const kind = stale ? "stale" : gradeKind(grade);
-
-        return renderBadge({ kind, grade, date, stale, ifNoneMatch, secondsToStale });
+        return handleBadgeRequest(params.scanId, request, async (id) => {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data, error } = await supabaseAdmin
+            .from("scans")
+            .select("status, finished_at, grade")
+            .eq("id", id)
+            .maybeSingle();
+          if (error) return null;
+          return data;
+        });
       },
     },
   },
 });
 
-const STALE_HOURS = 48;
+export const STALE_HOURS = 48;
+
+export type BadgeScanRow = {
+  status: string | null;
+  finished_at: string | null;
+  grade: string | null;
+};
+
+/**
+ * Pure, testable badge request handler. Extracted from the route so unit
+ * tests can drive it with an in-memory `fetchScan` (no Supabase mock needed)
+ * and assert the badge visibly degrades once a scan crosses STALE_HOURS.
+ */
+export async function handleBadgeRequest(
+  scanId: string,
+  request: Request,
+  fetchScan: (id: string) => Promise<BadgeScanRow | null>,
+): Promise<Response> {
+  const ifNoneMatch = request.headers.get("if-none-match");
+  const raw = scanId.replace(/\.svg$/i, "");
+  const id = raw.slice(0, 36);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    return renderBadge({ kind: "error", grade: "?", date: "invalid id", stale: false, ifNoneMatch });
+  }
+
+  const data = await fetchScan(id);
+  if (!data) {
+    return renderBadge({ kind: "error", grade: "?", date: "not found", stale: false, ifNoneMatch });
+  }
+
+  if (data.status !== "complete") {
+    return renderBadge({ kind: "pending", grade: "…", date: String(data.status ?? "pending"), stale: false, ifNoneMatch });
+  }
+
+  const grade = String(data.grade ?? "?").toUpperCase();
+  const finishedAt = data.finished_at ? new Date(data.finished_at) : null;
+  const staleMs = STALE_HOURS * 60 * 60 * 1000;
+  const ageMs = finishedAt ? Date.now() - finishedAt.getTime() : Infinity;
+  const stale = ageMs > staleMs;
+  const secondsToStale = stale ? 0 : Math.max(0, Math.floor((staleMs - ageMs) / 1000));
+  const date = finishedAt ? finishedAt.toISOString().slice(0, 10) : "unknown";
+  const kind = stale ? "stale" : gradeKind(grade);
+
+  return renderBadge({ kind, grade, date, stale, ifNoneMatch, secondsToStale });
+}
 
 type BadgeKind = "pass" | "warn" | "fail" | "stale" | "pending" | "error";
 
