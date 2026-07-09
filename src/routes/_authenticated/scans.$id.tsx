@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, FileText, Download } from "lucide-react";
+import { ArrowLeft, FileText, Download, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
@@ -15,6 +15,7 @@ import { LivePipeline } from "@/components/scans/LivePipeline";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
 import { exportScanSummaryPdf } from "@/lib/export-scan-pdf";
+import { notifyError } from "@/lib/errors";
 import type { OverrideRow } from "@/components/scans/types";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
@@ -91,6 +92,7 @@ function ScanDetail() {
 
   // Slide-up report drawer: auto-open once when the scan transitions to complete.
   const [reportOpen, setReportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const autoOpenedRef = useRef(false);
   useEffect(() => {
     if (scan?.status === "complete" && !autoOpenedRef.current) {
@@ -162,8 +164,17 @@ function ScanDetail() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          exportScanSummaryPdf({
+                        disabled={exporting}
+                        onClick={async () => {
+                          if (exporting) return;
+                          setExporting(true);
+                          const t = toast.loading("Generating PDF…", {
+                            description: "Rendering your live score summary.",
+                          });
+                          try {
+                            // Yield so the spinner paints before jsPDF's sync work.
+                            await new Promise((r) => setTimeout(r, 30));
+                            exportScanSummaryPdf({
                             id: scan.id,
                             url: scan.url,
                             tier: ((scan.results as any)?.summary?.tier ?? scan.type) ?? null,
@@ -178,11 +189,29 @@ function ScanDetail() {
                               : 0,
                             engines: (((scan as any).progress?.engines) ?? []) as any,
                             enginesFailed: (((scan as any).engines_failed) ?? []) as any,
-                          });
+                            });
+                            toast.success("PDF ready", {
+                              id: t,
+                              description: "Your download should begin shortly.",
+                            });
+                          } catch (err) {
+                            toast.dismiss(t);
+                            notifyError(err, "Couldn't generate the PDF. Please try again.");
+                          } finally {
+                            setExporting(false);
+                          }
                         }}
-                        className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <Download className="h-3.5 w-3.5" /> export summary
+                        {exporting ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> generating…
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-3.5 w-3.5" /> export summary
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
