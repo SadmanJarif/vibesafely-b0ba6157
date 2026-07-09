@@ -300,6 +300,15 @@ export const LivePipeline = memo(function LivePipeline({
       liveStatus={liveStatus}
       liveGrade={liveGrade}
       liveScore={liveScore}
+      connection={
+        liveStatus === "complete" || liveStatus === "error" || liveStatus === "cancelled"
+          ? "closed"
+          : streaming
+          ? "connected"
+          : streamFallback
+          ? "fallback"
+          : "reconnecting"
+      }
     />
     <EngineScoreBreakdown
       engines={engines}
