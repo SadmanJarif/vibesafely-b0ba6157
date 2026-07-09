@@ -8,6 +8,7 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { GradeHeader } from "./GradeHeader";
 import { LiveScoreSummary } from "./LiveScoreSummary";
 import { EngineScoreBreakdown } from "./EngineScoreBreakdown";
+import { ScoreHistoryChart } from "./ScoreHistoryChart";
 import { getScanProgress } from "@/lib/scans.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type {
@@ -304,6 +305,13 @@ export const LivePipeline = memo(function LivePipeline({
       engines={engines}
       failures={failures}
       findingsV2={[] as Finding[]}
+    />
+    <ScoreHistoryChart
+      engines={engines}
+      failures={failures}
+      startedAt={startedAt}
+      liveStatus={liveStatus}
+      liveScore={liveScore}
     />
     <section
       aria-label="Live scan pipeline"
