@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, Check } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { SeverityPill } from "@/components/SeverityPill";
 import { listNotifications, markAllRead, markOneRead } from "@/lib/notifications.functions";
@@ -43,7 +42,6 @@ function NotificationsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <div className="flex items-center justify-between">
           <div>

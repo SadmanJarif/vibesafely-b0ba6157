@@ -1,184 +1,207 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { toast } from "sonner";
-import { notifyError } from "@/lib/errors";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatusDot } from "@/components/StatusDot";
-import { SectionLabel } from "@/components/SectionLabel";
-import { listMyScans, createScan } from "@/lib/scans.functions";
+import { ArrowRight, Globe, Lock, Plus, ShieldCheck } from "lucide-react";
+import { listMyScans } from "@/lib/scans.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — VibeSafely" }] }),
   component: Dashboard,
-  errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} title="We couldn't load your workspace" />,
+  errorComponent: ({ error, reset }) => (
+    <RouteError error={error} reset={reset} title="We couldn't load your workspace" />
+  ),
   notFoundComponent: () => <div className="p-10 text-center">Not found</div>,
 });
 
+type SeverityCounts = { critical: number; high: number; medium: number; low: number; info: number };
+
+const SEV_ORDER: Array<keyof SeverityCounts> = ["critical", "high", "medium", "low", "info"];
+const SEV_STYLE: Record<keyof SeverityCounts, string> = {
+  critical: "text-[var(--sev-critical)]",
+  high: "text-[var(--sev-high)]",
+  medium: "text-[var(--sev-medium)]",
+  low: "text-muted-foreground",
+  info: "text-[var(--sev-info)]",
+};
+
+function StatusChip({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    complete: "border-primary/50 bg-primary/10 text-primary",
+    running: "border-primary/50 bg-primary/10 text-primary animate-pulse",
+    pending: "border-border bg-muted/40 text-muted-foreground",
+    error: "border-destructive/50 bg-destructive/10 text-destructive",
+    cancelled: "border-border bg-muted/40 text-muted-foreground",
+  };
+  const label = status === "complete"
+    ? "Completed"
+    : status.charAt(0).toUpperCase() + status.slice(1);
+  return (
+    <span className={`rounded-full border px-3 py-0.5 font-mono text-[11px] ${map[status] ?? map.pending}`}>
+      {label}
+    </span>
+  );
+}
+
+function SeverityChips({ counts, status }: { counts?: SeverityCounts; status: string }) {
+  if (status === "running" || status === "pending") {
+    return <span className="font-mono text-[11px] text-primary">Scanning…</span>;
+  }
+  if (status === "error") {
+    return <span className="font-mono text-[11px] text-destructive">• Scan failed</span>;
+  }
+  if (!counts) return <span className="font-mono text-[11px] text-primary">• No open issues</span>;
+  const shown = SEV_ORDER.filter((k) => counts[k] > 0);
+  if (shown.length === 0) {
+    return <span className="font-mono text-[11px] text-primary">• No open issues</span>;
+  }
+  const [first, ...rest] = shown;
+  const restTotal = rest.reduce((n, k) => n + counts[k], 0);
+  return (
+    <span className="flex items-center gap-3 font-mono text-[11px]">
+      <span className={`inline-flex items-center gap-1.5 ${SEV_STYLE[first]}`}>
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+        {counts[first]} {first[0].toUpperCase() + first.slice(1)}
+      </span>
+      {restTotal > 0 && (
+        <span className="text-muted-foreground">
+          +{restTotal} {rest.length === 1 ? rest[0] : "more"}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function fmtDate(iso: string | null | undefined) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString();
+}
+
+function hostOf(url: string) {
+  try { return new URL(url).host; } catch { return url; }
+}
+
 function Dashboard() {
-  const qc = useQueryClient();
   const listFn = useServerFn(listMyScans);
-  const createFn = useServerFn(createScan);
-  const [url, setUrl] = useState("");
-  const [type, setType] = useState<"starter" | "deep" | "continuous">("starter");
 
   const { data: scans = [], isLoading } = useQuery({
     queryKey: ["my-scans"],
     queryFn: () => listFn(),
-  });
-
-  const create = useMutation({
-    mutationFn: (input: { url: string; type: "starter" | "deep" | "continuous" }) =>
-      createFn({ data: input }),
-    onSuccess: () => {
-      toast.success("Scan started");
-      setUrl("");
-      qc.invalidateQueries({ queryKey: ["my-scans"] });
+    refetchInterval: (q) => {
+      const s = q.state.data ?? [];
+      const alive = s.some((r) => r.status === "pending" || r.status === "running");
+      return alive ? 3000 : false;
     },
-    onError: (err) => notifyError(err, "Couldn't start scan."),
   });
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <SectionLabel n="//">workspace</SectionLabel>
-            <h1 className="mt-4 font-display text-5xl tracking-tight">Your scans.</h1>
-          </div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-            {scans.length} total · max 5 concurrent
-          </div>
-        </div>
+    <main id="main-content" className="mx-auto max-w-6xl px-8 py-12">
+      <header>
+        <h1 className="font-display text-4xl tracking-tight">Dashboard</h1>
+        <p className="mt-2 font-mono text-sm text-muted-foreground">
+          View and manage your security scans
+        </p>
+      </header>
 
-        {/* Launcher */}
-        <div className="mt-10 border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              new scan
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground">$ scan --url</span>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!url.match(/^https?:\/\//i)) {
-                toast.error("URL must start with http:// or https://");
-                return;
-              }
-              create.mutate({ url, type });
-            }}
-            className="grid gap-3 p-5 sm:grid-cols-[1fr_180px_auto]"
-          >
-            <div>
-              <Label htmlFor="url" className="sr-only">URL</Label>
-              <Input id="url" placeholder="https://your-app.lovable.app" value={url} onChange={(e) => setUrl(e.target.value)} required maxLength={2048} className="font-mono" />
-            </div>
-            <Select value={type} onValueChange={(v) => setType(v as "starter" | "deep" | "continuous")}>
-              <SelectTrigger className="font-mono"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="starter">starter · free</SelectItem>
-                <SelectItem value="deep">deep · $15</SelectItem>
-                <SelectItem value="continuous">continuous · $50/mo</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button type="submit" disabled={create.isPending} className="font-mono">
-              run scan <ArrowRight className="h-4 w-4" />
-            </Button>
-          </form>
-        </div>
-
-        {/* Table */}
-        <div className="mt-10">
-          <SectionLabel>history</SectionLabel>
-          {isLoading ? (
-            <div className="mt-6 space-y-2">
-              {[0, 1, 2].map((i) => (
-                <Skeleton
-                  key={i}
-                  className="h-14 w-full animate-pulse rounded-none border border-border"
-                  style={{ animationDelay: `${i * 120}ms` }}
-                />
-              ))}
-            </div>
-          ) : scans.length === 0 ? (
-            <EmptyState onPick={(u) => setUrl(u)} />
-          ) : (
-            <motion.ul
-              initial="hidden"
-              animate="show"
-              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
-              className="mt-6 divide-y divide-border border border-border bg-card"
+      <section className="mt-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/protect"
+              className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2 font-mono text-[13px] transition-colors hover:border-primary hover:text-primary"
             >
-              <li className="grid grid-cols-[1fr_120px_180px_140px_24px] gap-4 px-5 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                <span>target</span>
-                <span>type</span>
-                <span>started</span>
-                <span>status</span>
-                <span />
-              </li>
-              {scans.map((s) => (
-                <motion.li
-                  key={s.id}
-                  variants={{ hidden: { opacity: 0, y: 4 }, show: { opacity: 1, y: 0 } }}
-                >
-                  <Link
-                    to="/scans/$id"
-                    params={{ id: s.id }}
-                    className="grid grid-cols-[1fr_120px_180px_140px_24px] items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/40"
-                  >
-                    <span className="truncate font-mono text-sm">{s.url}</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{s.type}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
-                    <StatusDot status={s.status} />
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </Link>
-                </motion.li>
-              ))}
-            </motion.ul>
-          )}
+              <Lock className="h-4 w-4" />
+              Continuous Protection
+            </Link>
+            <Link
+              to="/scans/new"
+              className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
+            >
+              <Plus className="h-4 w-4" />
+              New Scan
+            </Link>
+          </div>
         </div>
-      </main>
-    </div>
+
+        {isLoading ? (
+          <div className="mt-6 space-y-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton
+                key={i}
+                className="h-32 w-full animate-pulse rounded-none border border-border"
+                style={{ animationDelay: `${i * 120}ms` }}
+              />
+            ))}
+          </div>
+        ) : scans.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <motion.ul
+            initial="hidden"
+            animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
+            className="mt-6 space-y-4"
+          >
+            {scans.map((s) => (
+              <motion.li
+                key={s.id}
+                variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
+              >
+                <Link
+                  to="/scans/$id"
+                  params={{ id: s.id }}
+                  className="group block border border-border bg-card/60 p-6 transition-colors hover:border-primary/60 hover:bg-card"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-2 font-mono text-base">
+                      <Globe className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      <span>{hostOf(s.url)}</span>
+                      <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                        {s.type}
+                      </span>
+                    </div>
+                    <StatusChip status={s.status} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[12px] text-muted-foreground">
+                    <span>Created: <span className="text-foreground/80">{fmtDate(s.created_at)}</span></span>
+                    <span>Completed: <span className="text-foreground/80">{fmtDate(s.finished_at)}</span></span>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <SeverityChips counts={s.severity_counts} status={s.status} />
+                    <span className="inline-flex items-center gap-1 font-mono text-[12px] text-primary opacity-80 transition-opacity group-hover:opacity-100">
+                      View details <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </section>
+    </main>
   );
 }
 
-function EmptyState({ onPick }: { onPick: (url: string) => void }) {
-  const samples = [
-    "https://your-app.lovable.app",
-    "https://example.com",
-  ];
+function EmptyState() {
   return (
-    <div className="mt-6 border border-dashed border-border bg-card/30 p-14 text-center">
+    <div className="mt-8 border border-dashed border-border bg-card/30 p-14 text-center">
       <span className="inline-grid h-10 w-10 place-items-center border border-primary/40 bg-primary/10 text-primary">
         <ShieldCheck className="h-5 w-5" />
       </span>
-      <h2 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h2>
+      <h3 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h3>
       <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-        Paste a live URL above. The Starter Scan runs 10 checks for exposed
-        secrets, missing headers, and open databases — usually under 2 minutes.
+        Launch a Starter Scan in under two minutes, or a Deep Scan for full coverage
+        before you ship.
       </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
-        {samples.map((s) => (
-          <button
-            key={s}
-            onClick={() => onPick(s)}
-            className="border border-border bg-background px-3 py-1.5 font-mono text-[11px] text-muted-foreground hover:border-primary hover:text-primary"
-          >
-            try → {s}
-          </button>
-        ))}
-      </div>
+      <Link
+        to="/scans/new"
+        className="mt-6 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
+      >
+        <Plus className="h-4 w-4" /> New Scan
+      </Link>
     </div>
   );
 }

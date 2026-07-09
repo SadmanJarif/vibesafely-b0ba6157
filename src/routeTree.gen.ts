@@ -29,10 +29,14 @@ import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
+import { Route as AuthenticatedProtectRouteImport } from './routes/_authenticated/protect'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedScansNewRouteImport } from './routes/_authenticated/scans.new'
 import { Route as AuthenticatedScansIdRouteImport } from './routes/_authenticated/scans.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
@@ -142,6 +146,16 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReferRoute = AuthenticatedReferRouteImport.update({
+  id: '/refer',
+  path: '/refer',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProtectRoute = AuthenticatedProtectRouteImport.update({
+  id: '/protect',
+  path: '/protect',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
@@ -153,6 +167,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBillingRoute = AuthenticatedBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -162,6 +181,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedScansNewRoute = AuthenticatedScansNewRouteImport.update({
+  id: '/scans/new',
+  path: '/scans/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedScansIdRoute = AuthenticatedScansIdRouteImport.update({
   id: '/scans/$id',
@@ -216,8 +240,11 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/protect': typeof AuthenticatedProtectRoute
+  '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -239,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
+  '/scans/new': typeof AuthenticatedScansNewRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
@@ -249,8 +277,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/protect': typeof AuthenticatedProtectRoute
+  '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -272,6 +303,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
+  '/scans/new': typeof AuthenticatedScansNewRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
@@ -285,8 +317,11 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/protect': typeof AuthenticatedProtectRoute
+  '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -308,6 +343,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
+  '/_authenticated/scans/new': typeof AuthenticatedScansNewRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/badge/$scanId': typeof ApiPublicBadgeScanIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
@@ -321,8 +357,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/admin'
+    | '/billing'
     | '/dashboard'
     | '/notifications'
+    | '/protect'
+    | '/refer'
     | '/settings'
     | '/tools/base64'
     | '/tools/breach'
@@ -344,6 +383,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
+    | '/scans/new'
     | '/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
@@ -354,8 +394,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/pricing'
+    | '/billing'
     | '/dashboard'
     | '/notifications'
+    | '/protect'
+    | '/refer'
     | '/settings'
     | '/tools/base64'
     | '/tools/breach'
@@ -377,6 +420,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
+    | '/scans/new'
     | '/admin'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
@@ -389,8 +433,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/_authenticated/admin'
+    | '/_authenticated/billing'
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
+    | '/_authenticated/protect'
+    | '/_authenticated/refer'
     | '/_authenticated/settings'
     | '/tools/base64'
     | '/tools/breach'
@@ -412,6 +459,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
+    | '/_authenticated/scans/new'
     | '/_authenticated/admin/'
     | '/api/public/badge/$scanId'
     | '/api/public/cron/run-due-scans'
@@ -587,6 +635,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/refer': {
+      id: '/_authenticated/refer'
+      path: '/refer'
+      fullPath: '/refer'
+      preLoaderRoute: typeof AuthenticatedReferRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/protect': {
+      id: '/_authenticated/protect'
+      path: '/protect'
+      fullPath: '/protect'
+      preLoaderRoute: typeof AuthenticatedProtectRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/notifications': {
       id: '/_authenticated/notifications'
       path: '/notifications'
@@ -599,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/billing': {
+      id: '/_authenticated/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedBillingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin': {
@@ -614,6 +683,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/scans/new': {
+      id: '/_authenticated/scans/new'
+      path: '/scans/new'
+      fullPath: '/scans/new'
+      preLoaderRoute: typeof AuthenticatedScansNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/scans/$id': {
       id: '/_authenticated/scans/$id'
@@ -702,18 +778,26 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedProtectRoute: typeof AuthenticatedProtectRoute
+  AuthenticatedReferRoute: typeof AuthenticatedReferRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedScansIdRoute: typeof AuthenticatedScansIdRoute
+  AuthenticatedScansNewRoute: typeof AuthenticatedScansNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedProtectRoute: AuthenticatedProtectRoute,
+  AuthenticatedReferRoute: AuthenticatedReferRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedScansIdRoute: AuthenticatedScansIdRoute,
+  AuthenticatedScansNewRoute: AuthenticatedScansNewRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

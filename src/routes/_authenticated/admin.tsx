@@ -1,6 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Navbar } from "@/components/Navbar";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async () => {
@@ -28,7 +27,6 @@ function AdminLayout() {
   const loc = useLocation();
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       <div className="mx-auto max-w-6xl px-6 py-10">
         <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">// root access</div>
         <h1 className="mt-3 font-display text-5xl tracking-tight">Admin console.</h1>

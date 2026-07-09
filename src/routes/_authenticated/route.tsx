@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { AuthShell } from "@/components/AuthShell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -13,5 +14,9 @@ export const Route = createFileRoute("/_authenticated")({
     }
     return { user: data.user };
   },
-  component: () => <Outlet />,
+  component: () => (
+    <AuthShell>
+      <Outlet />
+    </AuthShell>
+  ),
 });

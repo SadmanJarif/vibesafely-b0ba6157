@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { Navbar } from "@/components/Navbar";
 import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
@@ -99,7 +98,7 @@ function ScanDetail() {
         body { background: white !important; color: black !important; }
         .print-page-break { page-break-after: always; }
       }`}</style>
-      <div className="no-print"><Navbar /></div>
+      
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" /> back to workspace
