@@ -468,7 +468,7 @@ function ScanDetail() {
                             <button
                               type="button"
                               onClick={() =>
-                                pdfError.kind === "preview" ? void runPreview() : void runExport()
+                                pdfError.kind === "preview" ? void runPreview(true) : void runExport(true)
                               }
                               disabled={previewing || exporting}
                               className="inline-flex items-center gap-1.5 border border-destructive/60 bg-destructive/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-destructive hover:bg-destructive/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
