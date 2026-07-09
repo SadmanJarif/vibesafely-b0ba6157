@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +22,6 @@ function SettingsPage() {
   const { user, roles } = useAuth();
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">// settings</div>
         <h1 className="mt-3 font-display text-5xl tracking-tight">Account.</h1>
