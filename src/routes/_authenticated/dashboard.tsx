@@ -1,11 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, Globe, Lock, Plus, ShieldCheck } from "lucide-react";
-import { listMyScans } from "@/lib/scans.functions";
+import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { deleteScan, listMyScans } from "@/lib/scans.functions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — VibeSafely" }] }),
@@ -85,6 +98,8 @@ function hostOf(url: string) {
 
 function Dashboard() {
   const listFn = useServerFn(listMyScans);
+  const deleteFn = useServerFn(deleteScan);
+  const queryClient = useQueryClient();
 
   const { data: scans = [], isLoading } = useQuery({
     queryKey: ["my-scans"],
@@ -94,6 +109,26 @@ function Dashboard() {
       const alive = s.some((r) => r.status === "pending" || r.status === "running");
       return alive ? 3000 : false;
     },
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    // Optimistic — the row disappears immediately so a slow network never
+    // makes the button feel dead. On error we roll back and surface it.
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["my-scans"] });
+      const previous = queryClient.getQueryData<typeof scans>(["my-scans"]);
+      queryClient.setQueryData<typeof scans>(["my-scans"], (curr) =>
+        (curr ?? []).filter((s) => s.id !== id),
+      );
+      return { previous };
+    },
+    onError: (err, _id, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(["my-scans"], ctx.previous);
+      toast.error((err as Error).message || "Couldn't delete that scan.");
+    },
+    onSuccess: () => toast.success("Scan deleted."),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["my-scans"] }),
   });
 
   return (
@@ -149,11 +184,12 @@ function Dashboard() {
               <motion.li
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
+                className="group/row relative"
               >
                 <Link
                   to="/scans/$id"
                   params={{ id: s.id }}
-                  className="group block border border-border bg-card/60 p-6 transition-colors hover:border-primary/60 hover:bg-card"
+                  className="group block border border-border bg-card/60 p-6 pr-14 transition-colors hover:border-primary/60 hover:bg-card"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-2 font-mono text-base">
@@ -176,12 +212,61 @@ function Dashboard() {
                     </span>
                   </div>
                 </Link>
+                <DeleteScanButton
+                  host={hostOf(s.url)}
+                  disabled={s.status === "running" || s.status === "pending" || remove.isPending}
+                  onConfirm={() => remove.mutate(s.id)}
+                />
               </motion.li>
             ))}
           </motion.ul>
         )}
       </section>
     </main>
+  );
+}
+
+function DeleteScanButton({
+  host,
+  disabled,
+  onConfirm,
+}: {
+  host: string;
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Delete scan of ${host}`}
+          disabled={disabled}
+          className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center border border-border bg-background/70 text-muted-foreground opacity-0 transition-opacity hover:border-destructive/60 hover:text-destructive focus-visible:opacity-100 group-hover/row:opacity-100 disabled:pointer-events-none disabled:opacity-30"
+        >
+          {disabled ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this scan?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This permanently removes the scan of <span className="font-mono">{host}</span>,
+            its findings, share links, and any notifications tied to it. This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            Delete scan
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
