@@ -5,6 +5,13 @@ export type Finding = {
   description?: string;
   evidence?: string;
   fix_prompt?: string;
+  fix_prompts?: {
+    lovable?: string;
+    cursor?: string;
+    bolt?: string;
+    plain?: string;
+    guessed_path?: string;
+  };
 };
 
 export type OverrideRow = {
