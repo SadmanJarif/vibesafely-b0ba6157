@@ -95,6 +95,9 @@ function ScanDetail() {
   const [exporting, setExporting] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<{ url: string; filename: string; revoke: () => void } | null>(null);
+  const [pdfProgress, setPdfProgress] = useState<
+    { phase: string; percent: number; kind: "preview" | "export" } | null
+  >(null);
 
   // Memoized PDF cache — preview and download reuse the same rendered blob
   // as long as the underlying export input hasn't changed.
@@ -144,6 +147,32 @@ function ScanDetail() {
     const built = buildScanSummaryPdfBlobUrl(input);
     pdfCacheRef.current = { key, ...built };
     return { url: built.url, filename: built.filename };
+  };
+
+  // jsPDF renders synchronously, so we can't observe real progress. Instead
+  // we split the work into coarse phases and yield between them so the UI
+  // paints an updating status/bar the user can see.
+  const runPdfWithProgress = async (
+    kind: "preview" | "export",
+    toastId: string | number,
+    toastTitle: string,
+  ): Promise<{ url: string; filename: string }> => {
+    const yieldPaint = () => new Promise((r) => setTimeout(r, 30));
+    const step = async (phase: string, percent: number) => {
+      setPdfProgress({ phase, percent, kind });
+      toast.loading(toastTitle, { id: toastId, description: `${phase} · ${percent}%` });
+      await yieldPaint();
+    };
+
+    await step("Preparing scan data", 15);
+    const cachedHit =
+      !!pdfCacheRef.current &&
+      pdfCacheRef.current.key === JSON.stringify(buildExportInput());
+    await step(cachedHit ? "Reusing cached PDF" : "Rendering PDF pages", 55);
+    const built = ensurePdf();
+    await step("Finalizing document", 90);
+    await step("Done", 100);
+    return built;
   };
 
   const closePreview = () => {
@@ -226,10 +255,11 @@ function ScanDetail() {
                         onClick={async () => {
                           if (previewing) return;
                           setPreviewing(true);
-                          const t = toast.loading("Rendering preview…");
+                          const t = toast.loading("Rendering preview…", {
+                            description: "Starting…",
+                          });
                           try {
-                            await new Promise((r) => setTimeout(r, 30));
-                            const built = ensurePdf();
+                            const built = await runPdfWithProgress("preview", t, "Rendering preview…");
                             setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
                             toast.dismiss(t);
                           } catch (err) {
@@ -237,6 +267,7 @@ function ScanDetail() {
                             notifyError(err, "Couldn't render the preview. Please try again.");
                           } finally {
                             setPreviewing(false);
+                            setPdfProgress(null);
                           }
                         }}
                         className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
@@ -258,12 +289,10 @@ function ScanDetail() {
                           if (exporting) return;
                           setExporting(true);
                           const t = toast.loading("Generating PDF…", {
-                            description: "Rendering your live score summary.",
+                            description: "Starting…",
                           });
                           try {
-                            // Yield so the spinner paints before jsPDF's sync work (if we need to build).
-                            await new Promise((r) => setTimeout(r, 30));
-                            const { url, filename } = ensurePdf();
+                            const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
                             const a = document.createElement("a");
                             a.href = url;
                             a.download = filename;
@@ -279,6 +308,7 @@ function ScanDetail() {
                             notifyError(err, "Couldn't generate the PDF. Please try again.");
                           } finally {
                             setExporting(false);
+                            setPdfProgress(null);
                           }
                         }}
                         className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
