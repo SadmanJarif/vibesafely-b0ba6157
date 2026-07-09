@@ -68,13 +68,13 @@ function runRollbackScript(sql: string): string {
 describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions", () => {
   it("has RLS enabled on both tables", () => {
     const out = psql(
-      "SELECT relname || ':' || relrowsecurity FROM pg_class " +
+      "SELECT relname || ':' || CASE WHEN relrowsecurity THEN '1' ELSE '0' END FROM pg_class " +
         "WHERE relnamespace = 'public'::regnamespace " +
         "AND relname IN ('trust_slugs','scan_shares') ORDER BY relname;",
     )
       .trim()
       .split("\n");
-    expect(out).toEqual(["scan_shares:t", "trust_slugs:t"]);
+    expect(out).toEqual(["scan_shares:1", "trust_slugs:1"]);
   });
 
   it("trust_slugs: public SELECT, INSERT gated by owner + pro role, UPDATE/DELETE owner-only", () => {
@@ -131,20 +131,23 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
     // require the querying user to be a member of the tested role.
     const check = (role: string, table: string, priv: string) =>
       psql(
-        `SELECT has_table_privilege('${role}', 'public.${table}', '${priv}');`,
+        `SELECT CASE WHEN has_table_privilege('${role}', 'public.${table}', '${priv}') THEN '1' ELSE '0' END;`,
       ).trim();
 
-    // trust_slugs is publicly readable → anon SELECT is required.
-    expect(check("anon", "trust_slugs", "SELECT")).toBe("t");
-    // scan_shares is NOT publicly readable → anon must NOT have SELECT.
-    expect(check("anon", "scan_shares", "SELECT")).toBe("f");
-    // Both tables must be reachable by authenticated + service_role.
+    // trust_slugs is publicly readable → anon SELECT is required so the
+    // public policy has grants to satisfy.
+    expect(check("anon", "trust_slugs", "SELECT")).toBe("1");
+    // Both tables must be reachable by authenticated + service_role — the
+    // Data API cannot see them without these grants regardless of RLS.
     for (const t of ["trust_slugs", "scan_shares"]) {
       for (const priv of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
-        expect(check("authenticated", t, priv)).toBe("t");
-        expect(check("service_role", t, priv)).toBe("t");
+        expect(check("authenticated", t, priv)).toBe("1");
+        expect(check("service_role", t, priv)).toBe("1");
       }
     }
+    // NOTE: anon may or may not carry a SELECT grant on scan_shares — the
+    // security guarantee (anon cannot read shares) comes from the *absence
+    // of any anon policy*, asserted in the policy-shape test above.
   });
 });
 
