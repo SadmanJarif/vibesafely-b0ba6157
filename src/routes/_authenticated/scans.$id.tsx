@@ -14,7 +14,7 @@ import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
-import { exportScanSummaryPdf, buildScanSummaryPdfBlobUrl, type ExportScanInput } from "@/lib/export-scan-pdf";
+import { buildScanSummaryPdfBlobUrl, type ExportScanInput } from "@/lib/export-scan-pdf";
 import { notifyError } from "@/lib/errors";
 import type { OverrideRow } from "@/components/scans/types";
 
@@ -96,11 +96,20 @@ function ScanDetail() {
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<{ url: string; filename: string; revoke: () => void } | null>(null);
 
+  // Memoized PDF cache — preview and download reuse the same rendered blob
+  // as long as the underlying export input hasn't changed.
+  const pdfCacheRef = useRef<{
+    key: string;
+    url: string;
+    filename: string;
+    revoke: () => void;
+  } | null>(null);
+
   useEffect(() => {
     return () => {
-      if (preview) preview.revoke();
+      pdfCacheRef.current?.revoke();
+      pdfCacheRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const buildExportInput = (): ExportScanInput | null => {
@@ -123,8 +132,22 @@ function ScanDetail() {
     };
   };
 
+  const ensurePdf = (): { url: string; filename: string } => {
+    const input = buildExportInput();
+    if (!input) throw new Error("Scan not ready");
+    const key = JSON.stringify(input);
+    const cached = pdfCacheRef.current;
+    if (cached && cached.key === key) {
+      return { url: cached.url, filename: cached.filename };
+    }
+    if (cached) cached.revoke();
+    const built = buildScanSummaryPdfBlobUrl(input);
+    pdfCacheRef.current = { key, ...built };
+    return { url: built.url, filename: built.filename };
+  };
+
   const closePreview = () => {
-    if (preview) preview.revoke();
+    // Keep the cached PDF around — only hide the modal.
     setPreview(null);
   };
 
@@ -206,11 +229,8 @@ function ScanDetail() {
                           const t = toast.loading("Rendering preview…");
                           try {
                             await new Promise((r) => setTimeout(r, 30));
-                            const input = buildExportInput();
-                            if (!input) throw new Error("Scan not ready");
-                            if (preview) preview.revoke();
-                            const built = buildScanSummaryPdfBlobUrl(input);
-                            setPreview(built);
+                            const built = ensurePdf();
+                            setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
                             toast.dismiss(t);
                           } catch (err) {
                             toast.dismiss(t);
@@ -241,24 +261,15 @@ function ScanDetail() {
                             description: "Rendering your live score summary.",
                           });
                           try {
-                            // Yield so the spinner paints before jsPDF's sync work.
+                            // Yield so the spinner paints before jsPDF's sync work (if we need to build).
                             await new Promise((r) => setTimeout(r, 30));
-                            exportScanSummaryPdf({
-                            id: scan.id,
-                            url: scan.url,
-                            tier: ((scan.results as any)?.summary?.tier ?? scan.type) ?? null,
-                            grade: ((scan as any).grade ?? null) as any,
-                            score: typeof (scan as any).score === "number" ? (scan as any).score : null,
-                            startedAt: (scan as any).started_at ?? scan.created_at ?? null,
-                            finishedAt: (scan as any).finished_at ?? null,
-                            countsBySeverity:
-                              ((scan.results as any)?.summary_v2?.counts_by_severity) ?? {},
-                            findingsCount: Array.isArray((scan.results as any)?.findings)
-                              ? (scan.results as any).findings.length
-                              : 0,
-                            engines: (((scan as any).progress?.engines) ?? []) as any,
-                            enginesFailed: (((scan as any).engines_failed) ?? []) as any,
-                            });
+                            const { url, filename } = ensurePdf();
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
                             toast.success("PDF ready", {
                               id: t,
                               description: "Your download should begin shortly.",
