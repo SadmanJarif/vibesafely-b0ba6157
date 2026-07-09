@@ -327,6 +327,52 @@ function ScanDetail() {
           resolvedSincePrev={resolvedSincePrev}
         />
       )}
+
+      {preview && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="PDF preview"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePreview();
+          }}
+        >
+          <div className="flex h-full max-h-[90vh] w-full max-w-4xl flex-col border border-border bg-card shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                  pdf preview
+                </div>
+                <div className="truncate font-mono text-xs text-foreground">{preview.filename}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={preview.url}
+                  download={preview.filename}
+                  onClick={() => toast.success("PDF ready", { description: "Your download should begin shortly." })}
+                  className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20"
+                >
+                  <Download className="h-3.5 w-3.5" /> download
+                </a>
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  aria-label="Close preview"
+                  className="inline-flex items-center gap-2 border border-border bg-card px-3 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent"
+                >
+                  <X className="h-3.5 w-3.5" /> close
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={preview.url}
+              title="PDF preview"
+              className="h-full w-full flex-1 bg-muted"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
