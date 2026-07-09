@@ -306,8 +306,22 @@ export const LivePipeline = memo(function LivePipeline({
           <span aria-hidden>·</span>
           <span className="tabular-nums text-foreground">{fmtDuration(elapsed)}</span>
           <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1">
-            <Activity className="h-3 w-3" aria-hidden /> live
+          <span
+            className="inline-flex items-center gap-1"
+            title={
+              streaming
+                ? "Streaming updates via realtime"
+                : streamFallback
+                ? "Realtime unavailable — falling back to slow poll"
+                : "Connecting to live stream"
+            }
+          >
+            {streaming ? (
+              <Radio className="h-3 w-3 text-primary" aria-hidden />
+            ) : (
+              <Activity className="h-3 w-3" aria-hidden />
+            )}
+            {streaming ? "streaming" : streamFallback ? "fallback" : "live"}
           </span>
         </span>
       </header>
