@@ -7,6 +7,7 @@ import { StatusDot } from "@/components/StatusDot";
 import { SectionLabel } from "@/components/SectionLabel";
 import { GradeHeader } from "./GradeHeader";
 import { LiveScoreSummary } from "./LiveScoreSummary";
+import { EngineScoreBreakdown } from "./EngineScoreBreakdown";
 import { getScanProgress } from "@/lib/scans.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type {
@@ -14,6 +15,7 @@ import type {
   EngineFailure,
   ProgressState,
   Severity,
+  Finding,
 } from "@/lib/engines/types";
 
 const ENGINE_LABEL: Record<string, string> = {
