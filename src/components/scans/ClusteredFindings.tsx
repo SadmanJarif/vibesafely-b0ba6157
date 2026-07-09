@@ -205,10 +205,10 @@ export const ClusteredFindings = memo(function ClusteredFindings({
         const sb = SEV_ORDER.indexOf((b.severity ?? "info") as Severity);
         if (sa !== sb) return sa - sb;
         const ca = CONF_ORDER.indexOf(
-          (a.id && confidenceById.get(a.id)) ?? "heuristic",
+          (a.id ? confidenceById.get(a.id) : undefined) ?? "heuristic",
         );
         const cb = CONF_ORDER.indexOf(
-          (b.id && confidenceById.get(b.id)) ?? "heuristic",
+          (b.id ? confidenceById.get(b.id) : undefined) ?? "heuristic",
         );
         return ca - cb;
       });
