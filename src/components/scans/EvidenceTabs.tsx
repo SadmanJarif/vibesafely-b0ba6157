@@ -13,6 +13,26 @@ const KIND_LABEL: Record<Evidence["kind"], string> = {
   reproduce_curl: "reproduce",
 };
 
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="flex items-center justify-center border border-dashed border-border/60 bg-background/40 px-4 py-6 text-center">
+      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+        {message}
+      </p>
+    </div>
+  );
+}
+
+function hasAnyValue(e: Evidence | undefined | null): boolean {
+  if (!e || typeof e !== "object") return false;
+  return Object.entries(e).some(([k, v]) => {
+    if (k === "kind") return false;
+    if (v == null) return false;
+    if (typeof v === "string") return v.trim().length > 0;
+    return true;
+  });
+}
+
 function EvidenceBody({ e }: { e: Evidence }) {
   const [copied, setCopied] = useState(false);
   async function copy(text: string) {
@@ -24,12 +44,24 @@ function EvidenceBody({ e }: { e: Evidence }) {
     } catch { /* clipboard unavailable */ }
   }
 
-  const Row = ({ k, v }: { k: string; v: string | number | boolean | null | undefined }) => (
-    <div className="grid grid-cols-[7rem_1fr] gap-3 border-b border-border/50 py-1.5 last:border-b-0">
-      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{k}</span>
-      <span className="min-w-0 break-all font-mono text-[11px] text-foreground">{String(v ?? "—")}</span>
-    </div>
-  );
+  const Row = ({ k, v }: { k: string; v: string | number | boolean | null | undefined }) => {
+    const empty = v == null || (typeof v === "string" && v.trim().length === 0);
+    return (
+      <div className="grid grid-cols-[7rem_1fr] gap-3 border-b border-border/50 py-1.5 last:border-b-0">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{k}</span>
+        <span className={"min-w-0 break-all font-mono text-[11px] " + (empty ? "text-muted-foreground/70 italic" : "text-foreground")}>
+          {empty ? "—" : String(v)}
+        </span>
+      </div>
+    );
+  };
+
+  if (!e || typeof (e as Evidence).kind !== "string") {
+    return <EmptyState message="No evidence data" />;
+  }
+  if (!hasAnyValue(e)) {
+    return <EmptyState message={`No ${KIND_LABEL[e.kind] ?? "evidence"} details captured`} />;
+  }
 
   switch (e.kind) {
     case "http_response":
@@ -93,6 +125,8 @@ function EvidenceBody({ e }: { e: Evidence }) {
     case "reproduce_curl":
       return (
         <div>
+          {e.command ? (
+            <>
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">command</span>
             <button
@@ -107,12 +141,20 @@ function EvidenceBody({ e }: { e: Evidence }) {
           <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap border border-border bg-background p-3 font-mono text-[11px] leading-relaxed">
             {e.command}
           </pre>
+            </>
+          ) : (
+            <EmptyState message="No command captured" />
+          )}
           <div className="mt-3">
             <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">expected</span>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-foreground">{e.expected}</p>
+            <p className={"mt-1 font-mono text-[11px] leading-relaxed " + (e.expected ? "text-foreground" : "italic text-muted-foreground/70")}>
+              {e.expected || "—"}
+            </p>
           </div>
         </div>
       );
+    default:
+      return <EmptyState message="Unsupported evidence type" />;
   }
 }
 
@@ -122,8 +164,15 @@ export const EvidenceTabs = memo(function EvidenceTabs({
   evidence: Evidence[];
 }) {
   const [idx, setIdx] = useState(0);
-  if (!evidence || evidence.length === 0) return null;
-  const current = evidence[Math.min(idx, evidence.length - 1)];
+  const list = Array.isArray(evidence) ? evidence.filter((e) => e && typeof (e as Evidence).kind === "string") : [];
+  if (list.length === 0) {
+    return (
+      <div className="border border-border bg-background/60 p-4">
+        <EmptyState message="No evidence captured for this finding" />
+      </div>
+    );
+  }
+  const current = list[Math.min(idx, list.length - 1)];
 
   return (
     <div className="border border-border bg-background/60">
@@ -132,7 +181,7 @@ export const EvidenceTabs = memo(function EvidenceTabs({
         aria-label="Evidence"
         className="flex flex-wrap gap-px overflow-hidden border-b border-border bg-border"
       >
-        {evidence.map((e, i) => {
+        {list.map((e, i) => {
           const active = i === idx;
           return (
             <button
@@ -149,8 +198,8 @@ export const EvidenceTabs = memo(function EvidenceTabs({
                   : "bg-card/60 text-muted-foreground hover:text-foreground")
               }
             >
-              <span>{KIND_LABEL[e.kind]}</span>
-              {evidence.length > 1 && (
+              <span>{KIND_LABEL[e.kind] ?? e.kind}</span>
+              {list.length > 1 && (
                 <span className="tabular-nums text-muted-foreground">{i + 1}</span>
               )}
             </button>
