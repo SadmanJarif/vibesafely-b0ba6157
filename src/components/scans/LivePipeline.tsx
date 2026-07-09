@@ -1,15 +1,17 @@
 import { memo, useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion, AnimatePresence } from "framer-motion";
 import { Activity, AlertTriangle, Check, Loader2 } from "lucide-react";
 import { StatusDot } from "@/components/StatusDot";
 import { SectionLabel } from "@/components/SectionLabel";
+import { GradeHeader } from "./GradeHeader";
 import { getScanProgress } from "@/lib/scans.functions";
 import type {
   EngineProgressEntry,
   EngineFailure,
   ProgressState,
+  Severity,
 } from "@/lib/engines/types";
 
 const ENGINE_LABEL: Record<string, string> = {
@@ -133,6 +135,7 @@ export const LivePipeline = memo(function LivePipeline({
   tier: "starter" | "deep" | "continuous";
 }) {
   const getProgress = useServerFn(getScanProgress);
+  const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["scan-progress", scanId],
     queryFn: () => getProgress({ data: { id: scanId } }),
@@ -150,6 +153,28 @@ export const LivePipeline = memo(function LivePipeline({
       return s === "pending" || s === "running" ? 1000 : false;
     },
   });
+
+  const liveStatus =
+    ((data as unknown as { status?: string } | undefined)?.status ?? status) as
+      | "pending"
+      | "running"
+      | "complete"
+      | "error"
+      | "cancelled";
+  const liveGrade =
+    (data as unknown as { grade?: "A" | "B" | "C" | "D" | "F" | null } | undefined)
+      ?.grade ?? null;
+  const liveScore =
+    (data as unknown as { score?: number | null } | undefined)?.score ?? null;
+
+  // When the live poll reports the scan finished, invalidate the parent
+  // scan query so the full result payload (findings, clusters) reloads
+  // and swaps in GradeHeader + ClusteredFindings on the route.
+  useEffect(() => {
+    if (liveStatus === "complete" || liveStatus === "error" || liveStatus === "cancelled") {
+      qc.invalidateQueries({ queryKey: ["scan", scanId] });
+    }
+  }, [liveStatus, qc, scanId]);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -175,7 +200,27 @@ export const LivePipeline = memo(function LivePipeline({
   const startedMs = new Date(startedAt).getTime();
   const elapsed = Math.max(0, now - startedMs);
 
+  // Derive per-severity counts straight from engine findings_count so the
+  // grade header can render immediately on completion, before the full
+  // scan payload reloads. Only severity totals aren't tracked in progress,
+  // so pass an empty counts map; GradeHeader falls back to "no findings"
+  // and the reloaded scan swaps in the accurate breakdown a moment later.
+  const showGrade =
+    (liveStatus === "complete" || liveStatus === "error") &&
+    liveGrade != null &&
+    typeof liveScore === "number";
+
   return (
+    <>
+    {showGrade && (
+      <GradeHeader
+        grade={liveGrade as "A" | "B" | "C" | "D" | "F"}
+        score={liveScore as number}
+        counts={{} as Partial<Record<Severity, number>>}
+        enginesFailed={failures}
+        totalEngines={total}
+      />
+    )}
     <section
       aria-label="Live scan pipeline"
       className="mt-8 border border-border/70 bg-card/40"
@@ -243,5 +288,6 @@ export const LivePipeline = memo(function LivePipeline({
         </div>
       </div>
     </section>
+    </>
   );
 });
