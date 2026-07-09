@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, FileText, Download, Loader2, Eye, X } from "lucide-react";
+import { ArrowLeft, FileText, Download, Loader2, Eye, X, RefreshCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
@@ -98,6 +98,10 @@ function ScanDetail() {
   const [pdfProgress, setPdfProgress] = useState<
     { phase: string; percent: number; kind: "preview" | "export" } | null
   >(null);
+  const [pdfError, setPdfError] = useState<
+    { kind: "preview" | "export"; phase: string; message: string } | null
+  >(null);
+  const currentPhaseRef = useRef<string>("Preparing scan data");
   // Persistent screen-reader announcements. Kept mounted across the whole
   // route so state transitions (ready / downloading / error) are announced
   // even after `pdfProgress` clears and the inline live region unmounts.
@@ -176,6 +180,7 @@ function ScanDetail() {
   ): Promise<{ url: string; filename: string }> => {
     const yieldPaint = () => new Promise((r) => setTimeout(r, 30));
     const step = async (phase: string, percent: number) => {
+      currentPhaseRef.current = phase;
       setPdfProgress({ phase, percent, kind });
       toast.loading(toastTitle, { id: toastId, description: `${phase} · ${percent}%` });
       await yieldPaint();
@@ -190,6 +195,86 @@ function ScanDetail() {
     await step("Finalizing document", 90);
     await step("Done", 100);
     return built;
+  };
+
+  const errorMessage = (err: unknown) => {
+    if (err instanceof Error && err.message) return err.message;
+    if (typeof err === "string") return err;
+    return "Unknown error";
+  };
+
+  const runPreview = async () => {
+    if (previewing) return;
+    setPreviewing(true);
+    setPdfError(null);
+    const t = toast.loading("Rendering preview…", { description: "Starting…" });
+    try {
+      const built = await runPdfWithProgress("preview", t, "Rendering preview…");
+      setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
+      toast.success("PDF preview ready", {
+        id: t,
+        description: "Opening the preview viewer.",
+      });
+      announceStatus("PDF preview ready. Opening the preview viewer.");
+    } catch (err) {
+      const phase = currentPhaseRef.current;
+      const message = errorMessage(err);
+      setPdfError({ kind: "preview", phase, message });
+      toast.error("PDF preview failed", {
+        id: t,
+        description: `${phase}: ${message}`,
+        duration: 10000,
+        action: { label: "Retry", onClick: () => void runPreview() },
+      });
+      announceAlert(
+        `PDF preview failed while ${phase.toLowerCase()}. ${message}. A retry action is available.`,
+      );
+    } finally {
+      setPreviewing(false);
+      setPdfProgress(null);
+    }
+  };
+
+  const runExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setPdfError(null);
+    const t = toast.loading("Generating PDF…", { description: "Starting…" });
+    let downloadStarted = false;
+    let filenameForAnnounce = "";
+    try {
+      const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
+      filenameForAnnounce = filename;
+      currentPhaseRef.current = "Starting download";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      downloadStarted = true;
+      toast.success("PDF ready", {
+        id: t,
+        description: `Downloading ${filename}.`,
+      });
+      announceStatus(`PDF ready. Downloading ${filename}.`);
+    } catch (err) {
+      const phase = downloadStarted ? "Starting download" : currentPhaseRef.current;
+      const message = errorMessage(err);
+      setPdfError({ kind: "export", phase, message });
+      toast.error(downloadStarted ? "Download failed" : "PDF export failed", {
+        id: t,
+        description: `${phase}: ${message}`,
+        duration: 10000,
+        action: { label: "Retry", onClick: () => void runExport() },
+      });
+      announceAlert(
+        `PDF export failed while ${phase.toLowerCase()}${filenameForAnnounce ? ` for ${filenameForAnnounce}` : ""}. ${message}. A retry action is available.`,
+      );
+    } finally {
+      setExporting(false);
+      setPdfProgress(null);
+    }
   };
 
   const closePreview = () => {
@@ -269,29 +354,7 @@ function ScanDetail() {
                       <button
                         type="button"
                         disabled={previewing}
-                        onClick={async () => {
-                          if (previewing) return;
-                          setPreviewing(true);
-                          const t = toast.loading("Rendering preview…", {
-                            description: "Starting…",
-                          });
-                          try {
-                            const built = await runPdfWithProgress("preview", t, "Rendering preview…");
-                            setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
-                            toast.success("PDF preview ready", {
-                              id: t,
-                              description: "Opening the preview viewer.",
-                            });
-                            announceStatus("PDF preview ready. Opening the preview viewer.");
-                          } catch (err) {
-                            toast.dismiss(t);
-                            notifyError(err, "Couldn't render the preview. Please try again.");
-                            announceAlert("PDF preview failed. Please try again.");
-                          } finally {
-                            setPreviewing(false);
-                            setPdfProgress(null);
-                          }
-                        }}
+                        onClick={() => void runPreview()}
                         className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {previewing ? (
@@ -307,34 +370,7 @@ function ScanDetail() {
                       <button
                         type="button"
                         disabled={exporting}
-                        onClick={async () => {
-                          if (exporting) return;
-                          setExporting(true);
-                          const t = toast.loading("Generating PDF…", {
-                            description: "Starting…",
-                          });
-                          try {
-                            const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = filename;
-                            document.body.appendChild(a);
-                            a.click();
-                            a.remove();
-                            toast.success("PDF ready", {
-                              id: t,
-                              description: `Downloading ${filename}.`,
-                            });
-                            announceStatus(`PDF ready. Downloading ${filename}.`);
-                          } catch (err) {
-                            toast.dismiss(t);
-                            notifyError(err, "Couldn't generate the PDF. Please try again.");
-                            announceAlert("PDF export failed. Please try again.");
-                          } finally {
-                            setExporting(false);
-                            setPdfProgress(null);
-                          }
-                        }}
+                        onClick={() => void runExport()}
                         className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {exporting ? (
@@ -380,6 +416,43 @@ function ScanDetail() {
                         {/* Screen-reader-only live region: announces each phase change without duplicating the visual text for sighted users. */}
                         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
                           {pdfProgress.kind === "preview" ? "Preview" : "Export"}: {pdfProgress.phase} — {pdfProgress.percent}% complete
+                        </div>
+                      </div>
+                    )}
+                    {pdfError && !pdfProgress && (
+                      <div
+                        role="alert"
+                        className="mt-3 w-full max-w-xl border border-destructive/50 bg-destructive/10 p-3 font-mono text-[12px] text-destructive"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-display text-sm">
+                              {pdfError.kind === "preview" ? "PDF preview failed" : "PDF export failed"}
+                            </div>
+                            <div className="mt-1 text-muted-foreground">
+                              Failed while <span className="text-foreground">{pdfError.phase.toLowerCase()}</span>: {pdfError.message}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                pdfError.kind === "preview" ? void runPreview() : void runExport()
+                              }
+                              disabled={previewing || exporting}
+                              className="inline-flex items-center gap-1.5 border border-destructive/60 bg-destructive/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-destructive hover:bg-destructive/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <RefreshCcw className="h-3.5 w-3.5" /> retry
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPdfError(null)}
+                              aria-label="Dismiss error"
+                              className="inline-flex items-center border border-border bg-background px-2 py-1.5 text-muted-foreground hover:text-foreground"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
