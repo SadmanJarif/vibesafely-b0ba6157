@@ -229,11 +229,8 @@ function ScanDetail() {
                           const t = toast.loading("Rendering preview…");
                           try {
                             await new Promise((r) => setTimeout(r, 30));
-                            const input = buildExportInput();
-                            if (!input) throw new Error("Scan not ready");
-                            if (preview) preview.revoke();
-                            const built = buildScanSummaryPdfBlobUrl(input);
-                            setPreview(built);
+                            const built = ensurePdf();
+                            setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
                             toast.dismiss(t);
                           } catch (err) {
                             toast.dismiss(t);
@@ -264,24 +261,15 @@ function ScanDetail() {
                             description: "Rendering your live score summary.",
                           });
                           try {
-                            // Yield so the spinner paints before jsPDF's sync work.
+                            // Yield so the spinner paints before jsPDF's sync work (if we need to build).
                             await new Promise((r) => setTimeout(r, 30));
-                            exportScanSummaryPdf({
-                            id: scan.id,
-                            url: scan.url,
-                            tier: ((scan.results as any)?.summary?.tier ?? scan.type) ?? null,
-                            grade: ((scan as any).grade ?? null) as any,
-                            score: typeof (scan as any).score === "number" ? (scan as any).score : null,
-                            startedAt: (scan as any).started_at ?? scan.created_at ?? null,
-                            finishedAt: (scan as any).finished_at ?? null,
-                            countsBySeverity:
-                              ((scan.results as any)?.summary_v2?.counts_by_severity) ?? {},
-                            findingsCount: Array.isArray((scan.results as any)?.findings)
-                              ? (scan.results as any).findings.length
-                              : 0,
-                            engines: (((scan as any).progress?.engines) ?? []) as any,
-                            enginesFailed: (((scan as any).engines_failed) ?? []) as any,
-                            });
+                            const { url, filename } = ensurePdf();
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
                             toast.success("PDF ready", {
                               id: t,
                               description: "Your download should begin shortly.",
