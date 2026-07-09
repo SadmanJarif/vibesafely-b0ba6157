@@ -6,6 +6,7 @@ import { ClusteredFindings } from "./ClusteredFindings";
 import { FindingList } from "./FindingList";
 import { EngineScoreBreakdown } from "./EngineScoreBreakdown";
 import type { OverrideRow } from "./types";
+import type { PreferredIde } from "@/lib/ide-detect.functions";
 
 type Props = {
   open: boolean;
@@ -16,6 +17,7 @@ type Props = {
   prevIds: Set<string>;
   hasPrev: boolean;
   resolvedSincePrev: any[];
+  preferredIde?: PreferredIde;
 };
 
 export const ReportDrawer = memo(function ReportDrawer({
@@ -27,6 +29,7 @@ export const ReportDrawer = memo(function ReportDrawer({
   prevIds,
   hasPrev,
   resolvedSincePrev,
+  preferredIde,
 }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -124,6 +127,7 @@ export const ReportDrawer = memo(function ReportDrawer({
                     overrides={overrides}
                     prevIds={prevIds}
                     hasPrev={hasPrev}
+                    preferredIde={preferredIde}
                   />
                 ) : (
                   <FindingList
@@ -134,6 +138,7 @@ export const ReportDrawer = memo(function ReportDrawer({
                     prevIds={prevIds}
                     hasPrev={hasPrev}
                     resolvedSincePrev={resolvedSincePrev}
+                    preferredIde={preferredIde}
                   />
                 )}
               </div>
