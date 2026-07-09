@@ -158,8 +158,23 @@ describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — RLS policy definitions",
  * auth.users (permission-denied on the pooler role). All writes rollback.
  */
 describe.skipIf(!HAS_PG)("trust_slugs & scan_shares — live RLS enforcement", () => {
+  // Live RLS enforcement requires the connection role to be a member of
+  // `anon` and `authenticated` (so `SET LOCAL ROLE ...` succeeds). On the
+  // Supabase pooler this is true for the `postgres` role; the isolated
+  // sandbox `sandbox_exec` role is not a member, so we skip cleanly there.
+  const canSwitchRoles = (() => {
+    try {
+      const out = psql(
+        "SELECT pg_has_role('anon','MEMBER') AND pg_has_role('authenticated','MEMBER');",
+      ).trim();
+      return out === "t";
+    } catch {
+      return false;
+    }
+  })();
+
   // Pick two real users; owner A must own at least one complete scan.
-  const bootstrap = (() => {
+  const bootstrap = !canSwitchRoles ? null : (() => {
     try {
       const out = psql(
         "WITH a AS (SELECT user_id, id AS scan_id FROM public.scans WHERE status='complete' ORDER BY finished_at DESC NULLS LAST LIMIT 1) " +
