@@ -15,6 +15,8 @@ import { SeverityPill } from "@/components/SeverityPill";
 import { setOverride, clearOverride } from "@/lib/triage.functions";
 import { notifyError } from "@/lib/errors";
 import type { Finding, OverrideRow } from "./types";
+import type { Evidence } from "@/lib/engines/types";
+import { EvidenceTabs } from "./EvidenceTabs";
 
 const SEV_ACCENT: Record<string, string> = {
   critical: "before:bg-destructive",
@@ -25,13 +27,15 @@ const SEV_ACCENT: Record<string, string> = {
 };
 
 export const FindingCard = memo(function FindingCard({
-  f, host, isNew, override,
+  f, host, isNew, override, evidenceV2, confidence,
 }: {
   f: Finding;
   host: string;
   scanId: string;
   isNew: boolean;
   override?: OverrideRow;
+  evidenceV2?: Evidence[];
+  confidence?: "confirmed" | "likely" | "heuristic";
 }) {
   const [copied, setCopied] = useState(false);
   const qc = useQueryClient();
@@ -73,6 +77,14 @@ export const FindingCard = memo(function FindingCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityPill severity={f.severity} />
+            {confidence && (
+              <span
+                className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground"
+                title="Scanner confidence in this finding"
+              >
+                {confidence}
+              </span>
+            )}
             {isNew && (
               <span className="border border-primary/60 bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-primary">
                 new
@@ -86,9 +98,16 @@ export const FindingCard = memo(function FindingCard({
           </div>
           <h3 className="mt-3 font-display text-xl tracking-tight">{f.title}</h3>
           {f.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.description}</p>}
-          {f.evidence && (
+          {evidenceV2 && evidenceV2.length > 0 ? (
+            <div className="mt-4">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                evidence
+              </p>
+              <EvidenceTabs evidence={evidenceV2} />
+            </div>
+          ) : f.evidence ? (
             <pre className="mt-3 overflow-x-auto border border-border bg-background p-2 font-mono text-[11px] text-muted-foreground">{f.evidence}</pre>
-          )}
+          ) : null}
         </div>
         <div className="no-print">
           <DropdownMenu>
