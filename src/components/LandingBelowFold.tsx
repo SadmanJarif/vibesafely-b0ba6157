@@ -251,48 +251,10 @@ export default function LandingBelowFold() {
         </div>
       </section>
 
-      {/* TRUST BADGE */}
-      <section className="border-b border-border">
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 md:grid-cols-[1fr_1fr] md:items-center">
-          <div>
-            <SectionLabel n="06">prove it publicly</SectionLabel>
-            <h2 className="mt-6 font-display text-4xl tracking-tight md:text-5xl">
-              A trust badge<br /><em className="text-primary">your users can verify.</em>
-            </h2>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Every completed scan gets a public report page and an embeddable SVG badge. Drop it in your footer, README, or status page — it links straight to the report so visitors can confirm what passed and when.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild variant="outline" className="font-mono">
-                <Link to="/auth" search={{ mode: "signup" }}>get your badge →</Link>
-              </Button>
-            </div>
-          </div>
-          <div className="border border-border bg-card p-8">
-            <div className="flex items-center gap-3 border-b border-border pb-4">
-              <span className="grid h-9 w-9 place-items-center border border-primary/40 bg-primary/10 text-primary">
-                <ShieldCheck className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">live preview</div>
-                <div className="font-display text-lg">my-app.lovable.app</div>
-              </div>
-            </div>
-            <div className="mt-5 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              scanned by vibesafely · 0 critical
-            </div>
-            <pre className="mt-5 overflow-x-auto border border-border bg-background p-4 font-mono text-[11px] leading-relaxed text-muted-foreground">{`<a href="https://vibesafely.app/trust/…">
-  <img src="https://vibesafely.app/api/public/badge/….svg" />
-</a>`}</pre>
-          </div>
-        </div>
-      </section>
-
       {/* CONTINUOUS / WORKFLOW */}
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-24">
-          <SectionLabel n="07">always on</SectionLabel>
+          <SectionLabel n="06">always on</SectionLabel>
           <h2 className="mt-6 max-w-3xl font-display text-4xl tracking-tight md:text-5xl">
             Re-scans the moment you redeploy.
           </h2>
@@ -331,7 +293,7 @@ export default function LandingBelowFold() {
       {/* PRICING TEASER */}
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-24">
-          <SectionLabel n="08">pricing</SectionLabel>
+          <SectionLabel n="07">pricing</SectionLabel>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
             <h2 className="max-w-2xl font-display text-4xl tracking-tight md:text-5xl">
               Free to start. Cheaper than one breach.
@@ -344,7 +306,7 @@ export default function LandingBelowFold() {
             {[
               { tier: "starter", price: "free", note: "10 checks, one URL, one scan." },
               { tier: "deep", price: "$15", note: "70+ checks, crawl, RLS probe, CSRF heuristics.", hot: true },
-              { tier: "continuous", price: "$50/mo", note: "Daily re-scans, alerts, diffs, trust badge." },
+              { tier: "continuous", price: "$50/mo", note: "Daily re-scans, alerts, diffs." },
             ].map((p) => (
               <div key={p.tier} className={`relative bg-background p-8 ${p.hot ? "bg-card" : ""}`}>
                 {p.hot && (
@@ -365,7 +327,7 @@ export default function LandingBelowFold() {
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 md:grid-cols-[1fr_2fr]">
           <div>
-            <SectionLabel n="09">faq</SectionLabel>
+            <SectionLabel n="08">faq</SectionLabel>
             <h2 className="mt-6 font-display text-4xl tracking-tight">
               Asked & answered.
             </h2>
@@ -375,7 +337,7 @@ export default function LandingBelowFold() {
               { q: "Do I need to install anything?", a: "No. Paste a public URL — we scan from the outside, the way an attacker would." },
               { q: "Will scanning break my app?", a: "Starter and Deep scans only send safe, read-only requests at low rate. We never write data or attempt destructive payloads." },
               { q: "What's in the free Starter Scan?", a: "10 core checks: exposed keys, missing security headers, open CORS, public /.env or /.git, mixed content, and an RLS hint when we detect Supabase." },
-              { q: "Can I share the report?", a: "Yes — every completed scan has a public trust page and an embeddable badge for your footer or README." },
+              { q: "Can I share the report?", a: "Yes — every completed scan has a public trust page you can link from your footer or README." },
               { q: "How does Continuous Protection differ?", a: "We re-scan the URL daily, diff against the prior run, and only notify you when something NEW lands. Dismiss findings once and they stay dismissed across scans." },
               { q: "Do you support webhooks?", a: "Yes — point us at any Slack-compatible incoming-webhook URL and we'll POST a JSON {text} payload when new critical findings appear." },
               { q: "What happens to scan data?", a: "Findings live in your account. Anything attacker-sensitive (full secrets, raw evidence) is truncated. You can delete a scan at any time." },
