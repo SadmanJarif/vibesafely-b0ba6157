@@ -6,14 +6,28 @@ import { createFileRoute } from "@tanstack/react-router";
 // If the scan's finished_at is older than STALE_HOURS, the grade greys out
 // and a "STALE" pill is appended so the badge visibly degrades to encourage
 // continuous monitoring. Errors and in-progress scans render neutral states.
+//
+// Caching strategy:
+//   - Every response carries a strong ETag derived from the visible state
+//     (kind + grade + date + stale). Browsers and CDNs revalidate cheaply
+//     with If-None-Match; when nothing visible changed we return 304.
+//   - Cache-Control is tuned per state so a badge refreshes automatically
+//     right after a scan completes and again the moment it crosses the
+//     48h stale threshold:
+//       complete + fresh   → public, max-age=60, s-maxage=<time-to-stale
+//                            capped at 3600>, stale-while-revalidate=300
+//       complete + stale   → public, max-age=300, s-maxage=300, swr=3600
+//       pending / in-flight → public, max-age=15, must-revalidate
+//       error / not-found  → public, max-age=30, must-revalidate
 export const Route = createFileRoute("/api/public/badge/$scanId")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
+        const ifNoneMatch = request.headers.get("if-none-match");
         const raw = params.scanId.replace(/\.svg$/i, "");
         const id = raw.slice(0, 36);
         if (!/^[0-9a-f-]{36}$/i.test(id)) {
-          return renderBadge({ kind: "error", grade: "?", date: "invalid id", stale: false });
+          return renderBadge({ kind: "error", grade: "?", date: "invalid id", stale: false, ifNoneMatch });
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -23,21 +37,28 @@ export const Route = createFileRoute("/api/public/badge/$scanId")({
           .eq("id", id)
           .maybeSingle();
         if (error || !data) {
-          return renderBadge({ kind: "error", grade: "?", date: "not found", stale: false });
+          return renderBadge({ kind: "error", grade: "?", date: "not found", stale: false, ifNoneMatch });
         }
 
         if (data.status !== "complete") {
-          return renderBadge({ kind: "pending", grade: "…", date: data.status, stale: false });
+          return renderBadge({ kind: "pending", grade: "…", date: data.status, stale: false, ifNoneMatch });
         }
 
         const grade = String(data.grade ?? "?").toUpperCase();
         const finishedAt = data.finished_at ? new Date(data.finished_at) : null;
+        const staleMs = STALE_HOURS * 60 * 60 * 1000;
         const ageMs = finishedAt ? Date.now() - finishedAt.getTime() : Infinity;
-        const stale = ageMs > STALE_HOURS * 60 * 60 * 1000;
+        const stale = ageMs > staleMs;
+        // Seconds until this badge would flip to STALE. Used to cap s-maxage
+        // so CDNs re-fetch right around the 48h boundary rather than serving
+        // a fresh-looking badge that should have greyed out.
+        const secondsToStale = stale
+          ? 0
+          : Math.max(0, Math.floor((staleMs - ageMs) / 1000));
         const date = finishedAt ? finishedAt.toISOString().slice(0, 10) : "unknown";
         const kind = stale ? "stale" : gradeKind(grade);
 
-        return renderBadge({ kind, grade, date, stale });
+        return renderBadge({ kind, grade, date, stale, ifNoneMatch, secondsToStale });
       },
     },
   },
@@ -54,7 +75,15 @@ function gradeKind(grade: string): BadgeKind {
   return "pending";
 }
 
-function renderBadge(o: { kind: BadgeKind; grade: string; date: string; stale: boolean }) {
+function renderBadge(o: {
+  kind: BadgeKind;
+  grade: string;
+  date: string;
+  stale: boolean;
+  ifNoneMatch?: string | null;
+  /** Seconds remaining before a fresh, complete scan crosses the STALE threshold. */
+  secondsToStale?: number;
+}) {
   const palette: Record<BadgeKind, string> = {
     pass: "#16a34a",
     warn: "#d97706",
@@ -102,14 +131,66 @@ function renderBadge(o: { kind: BadgeKind; grade: string; date: string; stale: b
   // Suppress the "left" var lint by using it in the title comment above.
   void left;
 
-  return new Response(body, {
-    headers: {
-      "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": "public, max-age=60",
-    },
-  });
+  const etag = `"${fnv1a(`${o.kind}|${o.grade}|${o.date}|${o.stale ? 1 : 0}`)}"`;
+  const cacheControl = cacheControlFor(o.kind, o.secondsToStale);
+
+  const headers: Record<string, string> = {
+    "content-type": "image/svg+xml; charset=utf-8",
+    "cache-control": cacheControl,
+    etag,
+    vary: "Accept-Encoding",
+  };
+
+  if (o.ifNoneMatch && etagMatches(o.ifNoneMatch, etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(body, { headers });
 }
 
 function escape(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Cache-Control tuned to the badge's semantic state. Fresh complete badges
+ *  cap their shared cache lifetime at the time-to-stale so CDNs re-fetch
+ *  right when the badge would flip to STALE. */
+function cacheControlFor(kind: BadgeKind, secondsToStale?: number): string {
+  switch (kind) {
+    case "pass":
+    case "warn":
+    case "fail": {
+      // Fresh, complete scan. Browser cache 60s; shared cache capped at
+      // remaining time-to-stale (max 1h) so revalidation happens near the
+      // 48h boundary. `stale-while-revalidate` avoids blocking on refresh.
+      const sMax = Math.min(3600, Math.max(60, secondsToStale ?? 60));
+      return `public, max-age=60, s-maxage=${sMax}, stale-while-revalidate=300`;
+    }
+    case "stale":
+      return "public, max-age=300, s-maxage=300, stale-while-revalidate=3600";
+    case "pending":
+      return "public, max-age=15, must-revalidate";
+    case "error":
+    default:
+      return "public, max-age=30, must-revalidate";
+  }
+}
+
+/** RFC 7232 If-None-Match match: supports comma-separated list and `*`. */
+function etagMatches(ifNoneMatch: string, etag: string): boolean {
+  const header = ifNoneMatch.trim();
+  if (header === "*") return true;
+  return header
+    .split(",")
+    .map((s) => s.trim().replace(/^W\//, ""))
+    .includes(etag);
+}
+
+/** Tiny 32-bit FNV-1a — deterministic, no crypto dependency, plenty for an ETag. */
+function fnv1a(input: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
 }
