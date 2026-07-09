@@ -241,6 +241,44 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_shares: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          scan_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          scan_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          scan_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scan_shares_scan_id_fkey"
+            columns: ["scan_id"]
+            isOneToOne: false
+            referencedRelation: "scans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scans: {
         Row: {
           correlated_findings: Json
@@ -300,6 +338,33 @@ export type Database = {
           type?: Database["public"]["Enums"]["scan_type"]
           updated_at?: string
           url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trust_slugs: {
+        Row: {
+          created_at: string
+          host: string
+          id: string
+          slug: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          host: string
+          id?: string
+          slug: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          host?: string
+          id?: string
+          slug?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
