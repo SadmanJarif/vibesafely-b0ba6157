@@ -17,6 +17,7 @@ import { notifyError } from "@/lib/errors";
 import type { Finding, OverrideRow } from "./types";
 import type { Evidence } from "@/lib/engines/types";
 import { EvidenceTabs } from "./EvidenceTabs";
+import type { PreferredIde } from "@/lib/ide-detect.functions";
 
 const SEV_ACCENT: Record<string, string> = {
   critical: "before:bg-destructive",
@@ -26,8 +27,25 @@ const SEV_ACCENT: Record<string, string> = {
   info: "before:bg-muted-foreground/40",
 };
 
+const IDE_META: Record<PreferredIde, { label: string; preamble: string }> = {
+  lovable: {
+    label: "Lovable",
+    preamble: "You are editing this project in Lovable. Apply the following fix using Lovable's file editor — keep changes minimal, respect the existing design system tokens, and don't invent new packages.\n\n",
+  },
+  cursor: {
+    label: "Cursor",
+    preamble: "You are Cursor's inline agent. Apply the fix below directly to the open workspace. Prefer targeted diffs over rewrites; run any dependency install commands the fix implies.\n\n",
+  },
+  bolt: {
+    label: "Bolt",
+    preamble: "You are Bolt.new. Apply this fix inside the WebContainer — install any needed packages, keep the dev server running, and update related config files atomically.\n\n",
+  },
+};
+
+const IDE_ORDER: PreferredIde[] = ["lovable", "cursor", "bolt"];
+
 export const FindingCard = memo(function FindingCard({
-  f, host, isNew, override, evidenceV2, confidence,
+  f, host, isNew, override, evidenceV2, confidence, preferredIde,
 }: {
   f: Finding;
   host: string;
@@ -36,8 +54,16 @@ export const FindingCard = memo(function FindingCard({
   override?: OverrideRow;
   evidenceV2?: Evidence[];
   confidence?: "confirmed" | "likely" | "heuristic";
+  preferredIde?: PreferredIde;
 }) {
   const [copied, setCopied] = useState(false);
+  const [activeIde, setActiveIde] = useState<PreferredIde>(() => {
+    if (typeof window !== "undefined") {
+      const stored = window.localStorage.getItem("vibesafely.ide");
+      if (stored === "lovable" || stored === "cursor" || stored === "bolt") return stored;
+    }
+    return preferredIde ?? "lovable";
+  });
   const qc = useQueryClient();
   const setOv = useServerFn(setOverride);
   const clearOv = useServerFn(clearOverride);
@@ -58,13 +84,34 @@ export const FindingCard = memo(function FindingCard({
     onError: (e) => notifyError(e),
   });
 
+  // The fix prompt shown for the currently selected IDE. If ai-reviewer
+  // starts emitting per-IDE variants they'll take precedence; otherwise
+  // we prepend a short IDE-specific preamble to the generic prompt so
+  // the user can paste it straight into their editor.
+  const promptForIde = (ide: PreferredIde): string | undefined => {
+    const perIde = f.fix_prompts?.[ide];
+    if (typeof perIde === "string" && perIde.length > 0) return perIde;
+    if (typeof f.fix_prompt === "string" && f.fix_prompt.length > 0) {
+      return `${IDE_META[ide].preamble}${f.fix_prompt}`;
+    }
+    return undefined;
+  };
+  const activePrompt = promptForIde(activeIde);
+
   async function copy() {
-    if (!f.fix_prompt) return;
-    await navigator.clipboard.writeText(f.fix_prompt);
+    if (!activePrompt) return;
+    await navigator.clipboard.writeText(activePrompt);
     setCopied(true);
-    toast.success("Fix prompt copied");
+    toast.success(`Fix prompt copied for ${IDE_META[activeIde].label}`);
     setTimeout(() => setCopied(false), 1500);
   }
+
+  const selectIde = (ide: PreferredIde) => {
+    setActiveIde(ide);
+    if (typeof window !== "undefined") {
+      try { window.localStorage.setItem("vibesafely.ide", ide); } catch { /* ignore */ }
+    }
+  };
 
   const dimmed = !!override;
   const accent = SEV_ACCENT[String(f.severity ?? "info")] ?? SEV_ACCENT.info;
@@ -139,10 +186,38 @@ export const FindingCard = memo(function FindingCard({
           </DropdownMenu>
         </div>
       </div>
-      {f.fix_prompt && (
+      {activePrompt && (
         <div className="p-5">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">fix prompt</span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">fix prompt</span>
+              <div
+                role="tablist"
+                aria-label="Target IDE"
+                className="no-print inline-flex overflow-hidden border border-border"
+              >
+                {IDE_ORDER.map((ide) => {
+                  const isActive = ide === activeIde;
+                  return (
+                    <button
+                      key={ide}
+                      role="tab"
+                      aria-selected={isActive}
+                      type="button"
+                      onClick={() => selectIde(ide)}
+                      className={
+                        "px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                        (isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-background text-muted-foreground hover:text-foreground")
+                      }
+                    >
+                      {IDE_META[ide].label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <button
               onClick={copy}
               className="no-print inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
@@ -174,7 +249,7 @@ export const FindingCard = memo(function FindingCard({
               </AnimatePresence>
             </button>
           </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{f.fix_prompt}</pre>
+          <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{activePrompt}</pre>
         </div>
       )}
     </div>

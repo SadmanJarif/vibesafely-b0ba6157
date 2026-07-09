@@ -5,6 +5,7 @@ import { SeverityPill } from "@/components/SeverityPill";
 import { FindingCard } from "./FindingCard";
 import type { Finding as LegacyFinding, OverrideRow } from "./types";
 import type { Cluster, Evidence, Severity } from "@/lib/engines/types";
+import type { PreferredIde } from "@/lib/ide-detect.functions";
 
 const SEV_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
 const CONF_ORDER = ["confirmed", "likely", "heuristic"] as const;
@@ -39,6 +40,7 @@ function ClusterSection({
   prevIds,
   hasPrev,
   defaultOpen,
+  preferredIde,
 }: {
   title: string;
   rationale?: string;
@@ -52,6 +54,7 @@ function ClusterSection({
   prevIds: Set<string>;
   hasPrev: boolean;
   defaultOpen: boolean;
+  preferredIde?: PreferredIde;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const headingId = useMemo(
@@ -110,6 +113,7 @@ function ClusterSection({
                   override={f.id ? overrideMap.get(f.id) : undefined}
                   evidenceV2={f.id ? evidenceById.get(f.id) : undefined}
                   confidence={f.id ? confidenceById.get(f.id) : undefined}
+                  preferredIde={preferredIde}
                 />
               </motion.div>
             ))}
@@ -129,6 +133,7 @@ export const ClusteredFindings = memo(function ClusteredFindings({
   overrides,
   prevIds,
   hasPrev,
+  preferredIde,
 }: {
   clusters: Cluster[];
   findingsV2: Array<{
@@ -143,6 +148,7 @@ export const ClusteredFindings = memo(function ClusteredFindings({
   overrides: OverrideRow[];
   prevIds: Set<string>;
   hasPrev: boolean;
+  preferredIde?: PreferredIde;
 }) {
   const overrideMap = useMemo(() => {
     const m = new Map<string, OverrideRow>();
@@ -268,6 +274,7 @@ export const ClusteredFindings = memo(function ClusteredFindings({
           prevIds={prevIds}
           hasPrev={hasPrev}
           defaultOpen={i < 2 || SEV_ORDER.indexOf(s.severity) <= SEV_ORDER.indexOf("high")}
+          preferredIde={preferredIde}
         />
       ))}
     </div>

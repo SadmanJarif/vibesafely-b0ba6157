@@ -40,6 +40,10 @@ export interface ScanContext {
   diag: DiagEntry[];
   progress?: (label: string) => void | Promise<void>;
   deadlineAt?: number;
+  // Emitted after every unique finding is added. Runner uses this to
+  // stream results to the DB incrementally so the live UI can pop
+  // findings in as engines discover them.
+  onFinding?: (f: Finding) => void;
 }
 
 export interface ScanResult {
@@ -99,7 +103,9 @@ function add(ctx: ScanContext, partial: Omit<Finding, "id" | "fix_prompt">): voi
   const id = findingKey(partial.title, partial.evidence);
   if (ctx.seen.has(id)) return;
   ctx.seen.add(id);
-  ctx.findings.push({ id, fix_prompt: undefined, ...partial });
+  const finding: Finding = { id, fix_prompt: undefined, ...partial };
+  ctx.findings.push(finding);
+  try { ctx.onFinding?.(finding); } catch { /* streaming hook must never break a probe */ }
 }
 
 function isBudgetExpired(c: ScanContext): boolean {
@@ -207,8 +213,12 @@ function shannonEntropy(s: string): number {
   return h;
 }
 
-function ctx(progress?: ScanContext["progress"], deadlineAt?: number): ScanContext {
-  return { findings: [], seen: new Set(), diag: [], progress, deadlineAt };
+function ctx(
+  progress?: ScanContext["progress"],
+  deadlineAt?: number,
+  onFinding?: ScanContext["onFinding"],
+): ScanContext {
+  return { findings: [], seen: new Set(), diag: [], progress, deadlineAt, onFinding };
 }
 
 // ─── Secret scan ────────────────────────────────────────────────────────────
@@ -379,9 +389,14 @@ function scanStackTraces(html: string, c: ScanContext) {
 
 // ─── Starter scan ───────────────────────────────────────────────────────────
 
-export async function runStarterScan(targetUrl: string, progress?: ScanContext["progress"], deadlineAt?: number): Promise<ScanResult> {
+export async function runStarterScan(
+  targetUrl: string,
+  progress?: ScanContext["progress"],
+  deadlineAt?: number,
+  onFinding?: ScanContext["onFinding"],
+): Promise<ScanResult> {
   const url = new URL(targetUrl);
-  const c = ctx(progress, deadlineAt);
+  const c = ctx(progress, deadlineAt, onFinding);
 
   // Root fetch
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
@@ -579,17 +594,23 @@ export async function runStarterScan(targetUrl: string, progress?: ScanContext["
 
 const DEEP_MAX_PAGES = 8;
 
-export async function runDeepScan(targetUrl: string, progress?: ScanContext["progress"], deadlineAt?: number): Promise<ScanResult> {
+export async function runDeepScan(
+  targetUrl: string,
+  progress?: ScanContext["progress"],
+  deadlineAt?: number,
+  onFinding?: ScanContext["onFinding"],
+): Promise<ScanResult> {
   const url = new URL(targetUrl);
 
   // Start from starter — share its context so dedupe carries across.
-  const starter = await runStarterScan(targetUrl, progress, deadlineAt);
+  const starter = await runStarterScan(targetUrl, progress, deadlineAt, onFinding);
   const c: ScanContext = {
     findings: [...starter.findings],
     seen: new Set(starter.findings.map((f) => f.id)),
     diag: [...starter.diag],
     progress,
     deadlineAt,
+    onFinding,
   };
   if (isBudgetExpired(c)) return { findings: c.findings, diag: c.diag };
 

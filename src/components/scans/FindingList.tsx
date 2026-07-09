@@ -4,11 +4,12 @@ import { CheckCircle2, Check, Sparkles } from "lucide-react";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { FindingCard } from "./FindingCard";
 import type { Finding, OverrideRow } from "./types";
+import type { PreferredIde } from "@/lib/ide-detect.functions";
 
 const SEV_ORDER = ["critical", "high", "medium", "low", "info"] as const;
 
 export const FindingList = memo(function FindingList({
-  results, scanId, host, overrides, prevIds, hasPrev, resolvedSincePrev,
+  results, scanId, host, overrides, prevIds, hasPrev, resolvedSincePrev, preferredIde,
 }: {
   results: any;
   scanId: string;
@@ -17,6 +18,7 @@ export const FindingList = memo(function FindingList({
   prevIds: Set<string>;
   hasPrev: boolean;
   resolvedSincePrev: Array<{ id: string; title: string; severity: string }>;
+  preferredIde?: PreferredIde;
 }) {
   const allFindings: Finding[] = useMemo(
     () => (Array.isArray(results?.findings) ? results.findings : []),
@@ -140,6 +142,7 @@ export const FindingList = memo(function FindingList({
               scanId={scanId}
               isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
               override={f.id ? overrideMap.get(f.id) : undefined}
+              preferredIde={preferredIde}
             />
           </motion.div>
         ))}

@@ -8,10 +8,12 @@ import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost } from "@/lib/triage.functions";
+import { detectPreferredIde } from "@/lib/ide-detect.functions";
 import { RouteError } from "@/components/RouteError";
 import { ScanHeader } from "@/components/scans/ScanHeader";
 import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
+import { LiveFindingsFeed } from "@/components/scans/LiveFindingsFeed";
 import { ReportDrawer } from "@/components/scans/ReportDrawer";
 import { hostFromUrl } from "@/components/scans/utils";
 import { TrustSharePanel } from "@/components/scans/TrustSharePanel";
@@ -31,6 +33,7 @@ function ScanDetail() {
   const getFn = useServerFn(getScan);
   const getPrev = useServerFn(getPreviousScanFindings);
   const listOv = useServerFn(listOverridesForHost);
+  const detectIde = useServerFn(detectPreferredIde);
 
   const { data: scan, isLoading } = useQuery({
     queryKey: ["scan", id],
@@ -39,6 +42,14 @@ function ScanDetail() {
       const s = q.state.data?.status;
       return s === "pending" || s === "running" ? 1500 : false;
     },
+  });
+
+  // One-shot IDE detection so the FindingCard can pre-select the right
+  // "fix prompt" tab. Cheap and cached for the lifetime of this route.
+  const { data: preferredIde } = useQuery({
+    queryKey: ["preferred-ide"],
+    queryFn: () => detectIde(),
+    staleTime: 60 * 60 * 1000,
   });
 
   const host = scan ? hostFromUrl(scan.url) : "";
@@ -496,14 +507,22 @@ function ScanDetail() {
               </>
             ) : scan.status === "pending" || scan.status === "running" ? (
               (scan as any).progress?.engines?.length ? (
-                <LivePipeline
-                  scanId={scan.id}
-                  status={scan.status as "pending" | "running"}
-                  initialProgress={(scan as any).progress ?? null}
-                  initialFailures={((scan as any).engines_failed ?? []) as any}
-                  startedAt={(scan as any).started_at ?? scan.created_at}
-                  tier={scan.type as "starter" | "deep" | "continuous"}
-                />
+                <>
+                  <LivePipeline
+                    scanId={scan.id}
+                    status={scan.status as "pending" | "running"}
+                    initialProgress={(scan as any).progress ?? null}
+                    initialFailures={((scan as any).engines_failed ?? []) as any}
+                    startedAt={(scan as any).started_at ?? scan.created_at}
+                    tier={scan.type as "starter" | "deep" | "continuous"}
+                  />
+                  <LiveFindingsFeed
+                    findings={Array.isArray((scan.results as any)?.findings)
+                      ? (scan.results as any).findings
+                      : []}
+                    isRunning={scan.status === "running" || scan.status === "pending"}
+                  />
+                </>
               ) : (
               <LiveProgress
                 label={(scan.results as any)?.summary?.progress}
@@ -533,6 +552,7 @@ function ScanDetail() {
           prevIds={prevIds}
           hasPrev={!!prev?.prevScanId}
           resolvedSincePrev={resolvedSincePrev}
+          preferredIde={preferredIde}
         />
       )}
 

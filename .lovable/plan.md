@@ -1,117 +1,196 @@
-# VibeSafely v2 — Scanner depth + live scan UI
+## Milestone 4 — Live Multi-Engine Scan Pipeline
 
-Two-phase upgrade. Preserve design tokens, RLS, `has_role`/`user_roles`, and auth flows. Compose existing primitives (`SectionLabel`, `StatusDot`, `SeverityPill`, `FindingCard`, `ScanHeader`, `ScanSummary`, `ScanMetrics`). No pricing changes.
+Delivered in three stages that match the brief. Choices already made:
+polling (keep current 1.5s cache invalidation, no SSE), full parallel
+orchestrator, refactor existing components, auto-detect IDE from UA/referer.
 
 ---
 
-## Phase 1 — Deeper, structured scanning
+### Stage 1 — Parallel Orchestrator
 
-### 1.1 Engine contract (`src/lib/engines/types.ts`)
+**Extract 11 engine functions.** `src/lib/scanner.server.ts` is one big
+sequential file. We split it into `src/lib/engines/*.server.ts`, one per
+engine id (`recon`, `transport`, `headers`, `secrets`, `client-hygiene`,
+`surface-crawl`, `baas`, `auth-surface`, `api`, `ai-ide`, `ai-reviewer`).
+Each exports:
 
-- `Engine = { name; version; run(target, ctx): Promise<EngineResult> }`
-- `EngineResult = { engine; version; findings: Finding[]; duration_ms; error?: { reason; stack? } }`
-- `Finding` required fields: `finding_key`, `title`, `severity`, `confidence`, `evidence: Evidence[]` (≥1), `engine`, `engine_version`, `first_seen_at`, `last_seen_at`. Optional: `cwe`, `cvss_vector`, `cvss_score`, `remediation`, `references[]`, `cluster_hint`.
-- `Evidence` discriminated union: `http_response | header | bundle_match | dns | tls | baas_probe | reproduce_curl`.
-- Validator `assertFinding()` in the runner drops malformed findings and pushes an `engine_failed`-style warning to logs — never surfaces bad data.
-
-### 1.2 Engine modules (`src/lib/engines/*.server.ts`)
-
-New files, each pure `(target, ctx) => Promise<EngineResult>`:
-
-- `recon.server.ts` — DNS, cert chain, tech fingerprint.
-- `transport.server.ts` — TLS version+cipher grade, HSTS parse (max-age ≥ 15768000, includeSubDomains, preload), OCSP stapling, cert expiry days, mixed content scan, HTTP→HTTPS redirect chain.
-- `headers.server.ts` — Full CSP parser (source-lists, `unsafe-inline`/`unsafe-eval`, `strict-dynamic`, nonces, `frame-ancestors` vs `X-Frame-Options`), Permissions-Policy, Referrer-Policy, COOP/COEP/CORP, per-cookie flag audit, CORS wildcard + credentialed.
-- `surface-crawl.server.ts` — Sitemap + depth-2 crawl (100 URL cap, robots-aware); feeds bundles to later engines via `ctx.artifacts`.
-- `secrets.server.ts` — Probe `/.env`, `/.git/config`, `/.git/HEAD`, `/.DS_Store`, `/backup.zip`; sourcemap detection; regex sweep JS bundles for Stripe live, AWS AKIA, GCP SA JSON, Supabase service-role, OpenAI, Anthropic, Twilio, SendGrid, GitHub PAT. Evidence records file path + truncated match.
-- `baas.server.ts` — Detect Supabase from bundle; behind opt-in flag probe `select *` on discovered `public.*` tables; enumerate public storage buckets.
-- `auth-surface.server.ts` — Sign-in route detection, OAuth `redirect_uri` open-redirect probe, `Set-Cookie` audit on auth endpoints, JWT `alg=none` acceptance test.
-- `client-hygiene.server.ts` — SRI, sourcemap exposure, debug flags. (existing content moved here)
-- `ai-reviewer.server.ts` — Optional; only runs on assembled evidence, produces `remediation` + fix prompts.
-
-### 1.3 Runner (`src/lib/scan-runner.server.ts` rewrite)
-
-- Parallel `Promise.allSettled` over enabled engines with per-engine budget (Starter 3s, Deep 12s) + 1 retry on `TimeoutError`/network.
-- On engine failure: record `{ engine, reason, ms }` in `engines_failed[]`, continue.
-- Structured logs `{ level, scan_id, engine, ms }` via a thin `log()` helper.
-- Correlator step (`src/lib/scan/correlator.ts`): clusters findings by `cluster_hint` and by fixed rules (e.g. "no HSTS" + "insecure cookie" → `transport-policy` cluster).
-- Scorer (`src/lib/scan/scorer.ts`): 0–100 posture score = weighted `severity × exploitability × exposure × confidence`; grade `A–F` from bands.
-- Persists `scans.results = { summary: ScanSummary, findings: Finding[], clusters: Cluster[] }` and top-level `scans.grade`, `scans.score`, `scans.engine_versions`, `scans.engines_failed`, `scans.correlated_findings`.
-
-### 1.4 Schema changes (single migration)
-
-```text
-ALTER TABLE public.scans
-  ADD COLUMN grade text,
-  ADD COLUMN score int,
-  ADD COLUMN engine_versions jsonb NOT NULL DEFAULT '{}'::jsonb,
-  ADD COLUMN engines_failed jsonb NOT NULL DEFAULT '[]'::jsonb,
-  ADD COLUMN correlated_findings jsonb NOT NULL DEFAULT '[]'::jsonb,
-  ADD COLUMN progress jsonb NOT NULL DEFAULT '{}'::jsonb;
+```ts
+export const engine = {
+  id: "transport" as const,
+  version: "2.1.0",
+  timeoutMs: 20_000,          // ai-reviewer: 15_000, secrets: 20_000
+  dependsOn: ["recon"] as const,
+  run: async (ctx: EngineCtx): Promise<Finding[]> => { ... },
+};
 ```
 
-- `progress`: `{ engines: [{ name, status: queued|running|done|failed, started_at, ended_at, findings_count }], updated_at }`. Runner updates this row as engines transition — enables live UI without extra tables.
-- No new tables in Phase 1. Existing RLS + GRANTs cover new columns.
+Shared setup that all engines need (fetched host record, robots/security.txt,
+initial homepage bytes) lives on `EngineCtx` and is produced by the `recon`
+engine — every other engine depends on `recon`.
 
-### 1.5 Server-fn deltas
+**New orchestrator** in `src/lib/scan-runner.server.ts`:
 
-- `getScan` unchanged shape but now returns typed `ScanSummary`.
-- New `getScanProgress({ id })` — thin read of `progress` for polling.
-- Backward-compat: old scans (no `progress`) render as "legacy" and skip live view.
+```text
+1. Insert scans row (status=running), seed progress.engines[] = queued.
+2. Run recon (blocking). Persist recon result into ctx.
+3. Promise.allSettled(otherEngines.map(e =>
+     withTimeout(e.run(ctx), e.timeoutMs)
+       .then(findings => onEngineDone(e, findings))
+       .catch(err  => onEngineFail(e, err))))
+4. When each engine settles, atomically:
+     - update progress.engines[i].{status,started_at,ended_at,findings_count,error}
+     - merge its findings into results.findings_v2
+     - recompute counts + provisional score
+     - UPDATE scans SET progress=..., results=..., score=..., grade=...
+5. After allSettled: finalise status=complete, run ai-reviewer over top-N
+   findings, write final results, correlated_findings, engine_versions.
+```
 
-**STOP after 1.5 and summarize schema for the user before Phase 2.**
+Failure classification: `withTimeout` rejection → `error: "Timeout"`; fetch
+403/406 with WAF signature → `"WAF Blocked"`; DNS/socket error → `"Network"`;
+otherwise `err.message` truncated to 200 chars. Never throws upward — one
+engine's failure never aborts the scan.
 
----
-
-## Phase 2 — Live staged scan UI
-
-### 2.1 Live pipeline view (`src/components/scans/LivePipeline.tsx`)
-
-- Replaces current `LiveProgress` on `/scans/$id`.
-- One row per engine: `StatusDot` (queued/running/done/failed), name via `SectionLabel`, live elapsed `mm:ss`, streaming findings count, failure reason on hover.
-- Polls `getScanProgress` at 1s cadence while `status = running`; stops on terminal.
-- `role="status"` + `aria-live="polite"` on the container.
-
-### 2.2 Result header (`src/components/scans/GradeHeader.tsx`)
-
-- Grade badge (A–F) reusing `ScanHeader` typography.
-- Posture score dial (SVG, semantic tokens only).
-- Severity count chips using `SeverityPill` (critical/high/medium/low).
-- "N engines failed — partial results" banner when `engines_failed.length > 0`.
-
-### 2.3 Findings layout (`src/components/scans/ClusteredFindings.tsx`)
-
-- Group by cluster, sort clusters by max severity, then findings by severity then confidence.
-- Each `FindingCard` extended (composition, not rewrite):
-  - Confidence tag next to `SeverityPill`.
-  - Tabbed evidence: Response / Headers / Bundle / Reproduce (curl) / References.
-  - Fix-prompt tabs: Lovable / Cursor / Bolt / plain — one-click copy, guessed file path.
-  - Override actions: ignore / false-positive / resolved (writes to existing `finding_overrides`).
-
-### 2.4 States & polish
-
-- Empty (no findings → "clean" state), error (scan failed), partial (some engines failed).
-- Keyboard: focus-visible rings from existing tokens, ESC closes any panel.
-- Every icon-only button gets `aria-label`.
-- Route loader uses `ensureQueryData` for TTI; polling starts after mount.
-
-### 2.5 Tests
-
-- Vitest: correlator clusters, scorer bands, `assertFinding` rejects malformed.
-- Playwright smoke: run a Deep scan against a local fixture URL, assert ≥3 engine rows transition queued→running→done, grade renders, one clustered finding shows evidence tabs and copyable Lovable prompt.
+**Streaming to the browser.** Kept as polling: `useQuery(getScan)` at 1.5s
+plus the existing Supabase Realtime subscription in `LivePipeline`. Because
+each engine writes its own findings into `results.findings_v2` as it
+settles, the frontend sees findings appear engine-by-engine (~every 2–8s
+during a scan) — enough granularity for the "pop-in" feed. No new
+transport, no new endpoints.
 
 ---
 
-## Files touched
+### Stage 2 — Live Two-Column Scan UI
 
-**New:** `src/lib/engines/{types,recon,transport,headers,surface-crawl,secrets,baas,auth-surface,client-hygiene,ai-reviewer}.server.ts`, `src/lib/scan/{correlator,scorer,logger}.ts`, `src/components/scans/{LivePipeline,GradeHeader,ClusteredFindings,EvidenceTabs,FixPromptTabs,ScoreDial}.tsx`, migration file, Playwright spec.
+Rebuild `src/routes/_authenticated/scans.$id.tsx` layout only; keep
+existing sub-components and refit them.
 
-**Edited:** `src/lib/scan-runner.server.ts` (rewrite), `src/lib/scans.functions.ts` (add `getScanProgress`), `src/components/scans/FindingCard.tsx` (compose new tabs), `src/routes/_authenticated/scans.$id.tsx` (mount new components).
+```text
+┌────────────────────────────────────────────────────────────────┐
+│  ScanHeader (host, status, actions, partial-results banner)    │
+├──────────────────────────┬─────────────────────────────────────┤
+│ LEFT RAIL (360px)        │ RIGHT FEED (1fr)                    │
+│                          │                                     │
+│  LiveScoreSummary        │  ┌ counters ─────────────────────┐ │
+│  (Score/Grade/Findings/  │  │ CRIT 3   HIGH 7   MED 12       │ │
+│   Elapsed)               │  └───────────────────────────────┘ │
+│                          │                                     │
+│  LivePipeline            │  LiveFindingsFeed (new)             │
+│  ─ recon      ✓ 0.4s  2  │  ┌───────────────────────────────┐ │
+│  ─ transport  ● 1.2s  0  │  │ [critical] Exposed .env       │ │
+│  ─ headers    ● 0.8s  3  │  │ HTTP · 200 · vuln.test/.env   │ │
+│  ─ secrets    ⚠ WAF   1  │  └───────────────────────────────┘ │
+│  ─ …                     │  (framer-motion AnimatePresence,   │
+│                          │   layout+opacity+y transitions,    │
+│                          │   role=status aria-live=polite)    │
+│                          │                                     │
+│                          │  When complete → ReportDrawer opens │
+└──────────────────────────┴─────────────────────────────────────┘
+```
 
-**Untouched:** design tokens, `styles.css`, auth flow, pricing, `user_roles`, RLS policies, integration-managed files.
+Changes:
+
+1. `LivePipeline` — already renders per-engine rows. Add: pulsing ring on
+   `running` (Tailwind `animate-pulse` + `ring-2 ring-primary/40`), keep
+   per-engine `mm:ss` timer, tick the shared `now` ref only while any row
+   is `running` (avoid re-render storms when idle).
+2. `LiveFindingsFeed` — **new** component `src/components/scans/LiveFindingsFeed.tsx`.
+   - Input: `Finding[]` from the current scan row.
+   - Sorts by `severity` desc then `first_seen_at` desc.
+   - Renders `motion.li` inside `AnimatePresence`, `initial={{opacity:0,y:8}}`
+     `animate={{opacity:1,y:0}}`, keyed by `finding_key`.
+   - Top `role="status" aria-live="polite"` region with the three counters
+     using `useDeferredValue` to keep the pop-in smooth at 100+ findings.
+   - Virtualises with `@tanstack/react-virtual` (already a dep) once the
+     list crosses 60 items so the DOM stays cheap.
+   - Clicking a card selects it → opens `ReportDrawer` scrolled to that
+     finding, so the evidence viewer is one component.
+3. `ScanHeader` — inline partial-results banner when
+   `engines_failed.length > 0`: "Partial results — N engines failed
+   (Timeout · WAF Blocked). Grade shown for completed engines." No layout
+   shift, uses `bg-destructive/10 text-destructive` tokens.
+
+All colors go through `bg-primary`, `bg-success`, `bg-destructive`,
+`text-muted-foreground`, `border-border`. No hex, no `text-white`.
 
 ---
 
-## Non-goals for this iteration
+### Stage 3 — Evidence-Rich Finding Card
 
-- No GitHub App, no `/api/v1/*` public API, no monitors/alerts UI, no trust badge builder — those stay in the PRD backlog.
-- No new fonts, no color literals, no react-router-dom.
+`FindingCard` already renders `EvidenceTabs` and reads `fix_prompt`. Two
+gaps to close.
+
+**Real evidence capture.** Per-engine `run()` returns findings with
+populated `evidence: Evidence[]`. Each engine captures what it already
+fetches:
+
+| Engine | New evidence kind(s) it produces |
+|---|---|
+| `headers` | `header` (missing flag + full response headers snapshot), `reproduce_curl` |
+| `transport` | `tls`, `reproduce_curl` |
+| `secrets` | `http_response` with 200-char excerpt around match + `mask` offsets, `bundle_match`, `reproduce_curl` |
+| `surface-crawl` | `http_response` (status + trimmed body) |
+| `baas` | `baas_probe` (probe URL, status, JSON excerpt) |
+| `api`, `auth-surface` | `http_response`, `reproduce_curl` |
+| `client-hygiene` | `bundle_match`, `header` |
+| `recon`, `ai-ide` | `dns`, `header` fingerprints |
+
+`EvidenceTabs` already handles all seven kinds — the change is filling the
+data, not the renderer. Response-body evidence adds a `highlight: {start,end}`
+range so the tab can wrap the secret in `<mark class="bg-destructive/20">`.
+
+**IDE-aware fix prompt.** Two-step:
+
+1. `ai-reviewer` engine changes its Lovable AI call to request structured
+   JSON output `{lovable, cursor, bolt}` (three short prompts, same
+   underlying advice, tailored preamble per IDE). Falls back to the same
+   string in all three slots when parsing fails.
+2. New server fn `detectPreferredIde` reads `getRequestHeader("user-agent")`
+   + `getRequestHeader("referer")`:
+   - referer contains `lovable.dev|lovable.app` → `lovable`
+   - UA contains `Cursor/` → `cursor`
+   - UA/referer contains `stackblitz|bolt.new` → `bolt`
+   - default: `lovable`
+   Called once from the scan detail loader; result flows into `FindingCard`
+   props. Card renders three tabs but pre-selects the detected one; also
+   remembers the user's manual switch via `localStorage`.
+
+Copy buttons use the existing `Copy` icon pattern from `BadgeBuilder`
+(clipboard + "copied" state + toast).
+
+---
+
+### Definition of Done checklist
+
+- Engines run in parallel post-recon; opening a fresh scan shows 10 rows
+  transition to `running` within one poll.
+- Findings appear engine-by-engine, animated in, with live counters. Feed
+  handles 100+ items via `@tanstack/react-virtual`.
+- Any engine timeout / WAF / network error leaves that row `failed` with
+  a reason; scan continues; ScanHeader shows the partial-results banner;
+  grade + other findings remain interactive.
+- Every color is a semantic token. Grep guard: `rg "text-white|bg-\[#" src`
+  returns nothing in touched files.
+
+---
+
+### Technical notes
+
+- The `runEngine` helper is a small file `src/lib/engines/dispatch.server.ts`
+  — timeout wrapper + failure classification + progress writer. No shared
+  helpers live inside `.functions.ts` (would break TSS server-fn splitting).
+- Migration required for one new column: `scans.captured_evidence jsonb`
+  (nullable) to hold engine-captured raw bytes without bloating `results`.
+  Table stays under 1 MB per row in practice — snippets are capped at
+  512 bytes per finding.
+- Backwards compatibility: existing scans keep working. Old
+  `results.findings` array is still written; the UI reads
+  `findings_v2` first and falls back.
+- No new secrets, no new deps (framer-motion + react-virtual + lucide
+  already in the tree).
+- Tests: extend `tests/scanner.test.ts` fixtures to assert (a) engines run
+  concurrently (three engines return within a tighter total wall clock
+  than their sum), (b) a forced-timeout engine yields
+  `progress.engines[x].status === "failed"` with `error: "Timeout"` while
+  other engines still complete, (c) `findings_v2` is written incrementally
+  (row seen with 1 finding, then N findings within the same test run).

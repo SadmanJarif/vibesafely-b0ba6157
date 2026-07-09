@@ -213,6 +213,58 @@ export async function runScanJob(
   // Track which engine is "current" based on the last progress label.
   let currentEngine: EngineName | null = null;
 
+  // Streaming findings buffer. Every unique finding the scanner emits
+  // flows through here; on a short debounce we normalize into v2 shape
+  // and write it into `results.findings_v2` so the live UI can pop
+  // findings in engine-by-engine while the scan is still running.
+  const streamedFindings: LegacyFinding[] = [];
+  let lastFindingsWrite = 0;
+  let findingsDirty = false;
+  let host = "";
+  try { host = new URL(url).host; } catch { /* ignore */ }
+
+  const flushFindings = async (force = false) => {
+    if (!findingsDirty && !force) return;
+    const now = Date.now();
+    if (!force && now - lastFindingsWrite < 900) return;
+    lastFindingsWrite = now;
+    findingsDirty = false;
+    // Snapshot the current buffer so a concurrent onFinding push doesn't
+    // race the normalize pass.
+    const snapshot = streamedFindings.slice();
+    let v2: ReturnType<typeof normalizeLegacyFindings>;
+    try {
+      v2 = normalizeLegacyFindings(snapshot, {
+        host,
+        nowIso: new Date().toISOString(),
+      });
+    } catch { return; /* best-effort */ }
+    try {
+      await updateIfCurrent({
+        results: {
+          findings: snapshot,
+          findings_v2: v2,
+          summary: {
+            progress: `${snapshot.length} finding${snapshot.length === 1 ? "" : "s"} so far`,
+            probe_count: probeCount,
+            attempts: currentAttempt,
+            max_attempts: maxAttempts,
+            worker_restarts: workerRestarts,
+            max_worker_restarts: maxWorkerRestarts,
+            ran_at: new Date().toISOString(),
+          },
+        },
+      });
+    } catch { /* live streaming must never fail the scan */ }
+  };
+
+  const onFinding = (_f: LegacyFinding) => {
+    streamedFindings.push(_f);
+    findingsDirty = true;
+    // Fire-and-forget: the debounce inside flushFindings keeps this cheap.
+    void flushFindings();
+  };
+
   // Progress writer — patches results.summary so the dashboard's poll
   // surfaces what the scanner is currently doing. Best-effort.
   let lastProgressAt = 0;
@@ -265,8 +317,8 @@ export async function runScanJob(
         const deadlineAt = Date.now() + attemptBudgetMs;
         result = await withTimeout(
           type === "starter"
-            ? runStarterScan(url, writeProgress, deadlineAt)
-            : runDeepScan(url, writeProgress, deadlineAt),
+            ? runStarterScan(url, writeProgress, deadlineAt, onFinding)
+            : runDeepScan(url, writeProgress, deadlineAt, onFinding),
           timeoutMs,
           `${type} scan exceeded its ${(timeoutMs / 1000) | 0}s execution budget`,
         );
@@ -320,6 +372,9 @@ export async function runScanJob(
     }
     transitionEngine("ai-reviewer", "running");
     await persistProgress(true);
+    // Final flush of the raw findings buffer before the AI stage runs, so
+    // the UI has the complete list to render even if AI is slow.
+    await flushFindings(true);
 
     await writeProgress("generating fix guidance");
     const withPrompts = await addFixPrompts(result.findings);
@@ -335,8 +390,6 @@ export async function runScanJob(
     }
 
     // Normalize into the v2 Finding contract, then correlate + score.
-    let host = "";
-    try { host = new URL(url).host; } catch { /* ignore */ }
     const nowIso = new Date().toISOString();
     const v2Findings = normalizeLegacyFindings(
       withPrompts as LegacyFinding[],
