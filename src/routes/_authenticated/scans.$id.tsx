@@ -98,6 +98,23 @@ function ScanDetail() {
   const [pdfProgress, setPdfProgress] = useState<
     { phase: string; percent: number; kind: "preview" | "export" } | null
   >(null);
+  // Persistent screen-reader announcements. Kept mounted across the whole
+  // route so state transitions (ready / downloading / error) are announced
+  // even after `pdfProgress` clears and the inline live region unmounts.
+  const [srStatus, setSrStatus] = useState("");
+  const [srAlert, setSrAlert] = useState("");
+
+  // Announce via the polite region. Re-emits the same text by briefly
+  // clearing first so screen readers pick it up even when it hasn't changed.
+  const announceStatus = (msg: string) => {
+    setSrStatus("");
+    // Two frames is enough for AT to notice the change.
+    requestAnimationFrame(() => requestAnimationFrame(() => setSrStatus(msg)));
+  };
+  const announceAlert = (msg: string) => {
+    setSrAlert("");
+    requestAnimationFrame(() => requestAnimationFrame(() => setSrAlert(msg)));
+  };
 
   // Memoized PDF cache — preview and download reuse the same rendered blob
   // as long as the underlying export input hasn't changed.
@@ -261,10 +278,15 @@ function ScanDetail() {
                           try {
                             const built = await runPdfWithProgress("preview", t, "Rendering preview…");
                             setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
-                            toast.dismiss(t);
+                            toast.success("PDF preview ready", {
+                              id: t,
+                              description: "Opening the preview viewer.",
+                            });
+                            announceStatus("PDF preview ready. Opening the preview viewer.");
                           } catch (err) {
                             toast.dismiss(t);
                             notifyError(err, "Couldn't render the preview. Please try again.");
+                            announceAlert("PDF preview failed. Please try again.");
                           } finally {
                             setPreviewing(false);
                             setPdfProgress(null);
@@ -301,11 +323,13 @@ function ScanDetail() {
                             a.remove();
                             toast.success("PDF ready", {
                               id: t,
-                              description: "Your download should begin shortly.",
+                              description: `Downloading ${filename}.`,
                             });
+                            announceStatus(`PDF ready. Downloading ${filename}.`);
                           } catch (err) {
                             toast.dismiss(t);
                             notifyError(err, "Couldn't generate the PDF. Please try again.");
+                            announceAlert("PDF export failed. Please try again.");
                           } finally {
                             setExporting(false);
                             setPdfProgress(null);
@@ -426,7 +450,12 @@ function ScanDetail() {
                 <a
                   href={preview.url}
                   download={preview.filename}
-                  onClick={() => toast.success("PDF ready", { description: "Your download should begin shortly." })}
+                  onClick={() => {
+                    toast.success("PDF ready", {
+                      description: `Downloading ${preview.filename}.`,
+                    });
+                    announceStatus(`PDF ready. Downloading ${preview.filename}.`);
+                  }}
                   className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20"
                 >
                   <Download className="h-3.5 w-3.5" /> download
@@ -449,6 +478,16 @@ function ScanDetail() {
           </div>
         </div>
       )}
+
+      {/* Persistent screen-reader live regions. Mounted for the full route so
+          "PDF ready / downloading" and error announcements land reliably,
+          independent of the transient inline progress region. */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {srStatus}
+      </div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" className="sr-only">
+        {srAlert}
+      </div>
     </div>
   );
 }
