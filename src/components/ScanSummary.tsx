@@ -74,12 +74,16 @@ export function ScanSummary({
   startedAt,
   finishedAt,
   tier,
+  grade,
+  score,
 }: {
   findings: Finding[];
   url: string;
   startedAt?: string | null;
   finishedAt?: string | null;
   tier?: string;
+  grade?: "A" | "B" | "C" | "D" | "F" | null;
+  score?: number | null;
 }) {
   const [open, setOpen] = useState(true);
   const strengths = deriveStrengths(findings, url);
@@ -127,11 +131,30 @@ export function ScanSummary({
             {durationMs ? ` · ${formatDuration(durationMs)}` : ""}
           </p>
         </div>
-        {tier && (
-          <span className="rounded-full border border-border bg-background px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {tier}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {grade && typeof score === "number" && (
+            <span
+              title="Final score and grade — matches the live scoreboard"
+              className={
+                "inline-flex items-baseline gap-1.5 border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.18em] " +
+                (grade === "A" || grade === "B"
+                  ? "border-[var(--sev-info)]/50 bg-[var(--sev-info)]/10 text-[var(--sev-info)]"
+                  : grade === "C"
+                    ? "border-[var(--sev-medium)]/50 bg-[var(--sev-medium)]/10 text-[var(--sev-medium)]"
+                    : "border-[var(--sev-critical)]/50 bg-[var(--sev-critical)]/10 text-[var(--sev-critical)]")
+              }
+            >
+              <span className="font-display text-sm not-italic">{grade}</span>
+              <span className="tabular-nums text-foreground">{score}</span>
+              <span className="text-muted-foreground">/100</span>
+            </span>
+          )}
+          {tier && (
+            <span className="rounded-full border border-border bg-background px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              {tier}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="p-6">
