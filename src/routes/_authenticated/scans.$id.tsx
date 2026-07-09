@@ -419,6 +419,43 @@ function ScanDetail() {
                         </div>
                       </div>
                     )}
+                    {pdfError && !pdfProgress && (
+                      <div
+                        role="alert"
+                        className="mt-3 w-full max-w-xl border border-destructive/50 bg-destructive/10 p-3 font-mono text-[12px] text-destructive"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-display text-sm">
+                              {pdfError.kind === "preview" ? "PDF preview failed" : "PDF export failed"}
+                            </div>
+                            <div className="mt-1 text-muted-foreground">
+                              Failed while <span className="text-foreground">{pdfError.phase.toLowerCase()}</span>: {pdfError.message}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                pdfError.kind === "preview" ? void runPreview() : void runExport()
+                              }
+                              disabled={previewing || exporting}
+                              className="inline-flex items-center gap-1.5 border border-destructive/60 bg-destructive/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-destructive hover:bg-destructive/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <RefreshCcw className="h-3.5 w-3.5" /> retry
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPdfError(null)}
+                              aria-label="Dismiss error"
+                              className="inline-flex items-center border border-border bg-background px-2 py-1.5 text-muted-foreground hover:text-foreground"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
