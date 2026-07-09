@@ -5,7 +5,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Copy, Link2, Lock, Trash2, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BadgeBuilder } from "@/components/scans/BadgeBuilder";
 import { listMySlugs, upsertSlug } from "@/lib/trust-slugs.functions";
 import {
   listMyShares,
@@ -21,7 +20,6 @@ function slugValid(s: string): boolean {
  * Owner-only Trust & Sharing panel for a scan detail page.
  * - Public trust page link (always)
  * - Vanity slug (Pro+ enforced by RLS)
- * - Badge builder
  * - Signed 7-day full-report share links
  */
 export function TrustSharePanel({
@@ -245,7 +243,6 @@ export function TrustSharePanel({
         </div>
       </div>
 
-      <BadgeBuilder scanId={scanId} host={host} />
     </section>
   );
 }

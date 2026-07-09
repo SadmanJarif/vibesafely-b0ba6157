@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ShieldCheck, ShieldAlert, ExternalLink, Copy, Download, Radar } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Copy, Download, Radar } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/trust/$id")({
 function TrustPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(summaryQuery(id));
-  const [copied, setCopied] = useState<"badge" | "link" | null>(null);
+  const [copied, setCopied] = useState<"link" | null>(null);
 
   if (!data) {
     return (
@@ -69,13 +69,9 @@ function TrustPage() {
     );
   }
 
-  const badgeUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/api/public/badge/${data.id}.svg`
-    : `/api/public/badge/${data.id}.svg`;
   const pageUrl = typeof window !== "undefined" ? window.location.href : "";
-  const embed = `<a href="${pageUrl}"><img src="${badgeUrl}" alt="VibeSafely scan ${data.passed ? "passed" : "report"}" height="28" /></a>`;
 
-  async function copy(text: string, kind: "badge" | "link") {
+  async function copy(text: string, kind: "link") {
     await navigator.clipboard.writeText(text);
     setCopied(kind);
     toast.success("Copied");
