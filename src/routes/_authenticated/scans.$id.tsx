@@ -354,29 +354,7 @@ function ScanDetail() {
                       <button
                         type="button"
                         disabled={previewing}
-                        onClick={async () => {
-                          if (previewing) return;
-                          setPreviewing(true);
-                          const t = toast.loading("Rendering preview…", {
-                            description: "Starting…",
-                          });
-                          try {
-                            const built = await runPdfWithProgress("preview", t, "Rendering preview…");
-                            setPreview({ url: built.url, filename: built.filename, revoke: () => {} });
-                            toast.success("PDF preview ready", {
-                              id: t,
-                              description: "Opening the preview viewer.",
-                            });
-                            announceStatus("PDF preview ready. Opening the preview viewer.");
-                          } catch (err) {
-                            toast.dismiss(t);
-                            notifyError(err, "Couldn't render the preview. Please try again.");
-                            announceAlert("PDF preview failed. Please try again.");
-                          } finally {
-                            setPreviewing(false);
-                            setPdfProgress(null);
-                          }
-                        }}
+                        onClick={() => void runPreview()}
                         className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {previewing ? (
@@ -392,34 +370,7 @@ function ScanDetail() {
                       <button
                         type="button"
                         disabled={exporting}
-                        onClick={async () => {
-                          if (exporting) return;
-                          setExporting(true);
-                          const t = toast.loading("Generating PDF…", {
-                            description: "Starting…",
-                          });
-                          try {
-                            const { url, filename } = await runPdfWithProgress("export", t, "Generating PDF…");
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = filename;
-                            document.body.appendChild(a);
-                            a.click();
-                            a.remove();
-                            toast.success("PDF ready", {
-                              id: t,
-                              description: `Downloading ${filename}.`,
-                            });
-                            announceStatus(`PDF ready. Downloading ${filename}.`);
-                          } catch (err) {
-                            toast.dismiss(t);
-                            notifyError(err, "Couldn't generate the PDF. Please try again.");
-                            announceAlert("PDF export failed. Please try again.");
-                          } finally {
-                            setExporting(false);
-                            setPdfProgress(null);
-                          }
-                        }}
+                        onClick={() => void runExport()}
                         className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {exporting ? (
