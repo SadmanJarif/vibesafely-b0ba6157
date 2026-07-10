@@ -116,7 +116,7 @@ function Landing() {
         </LazyOnVisible>
       </main>
       <footer className="border-t border-border">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-5">
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center gap-2.5">
               <span className="grid h-7 w-7 place-items-center border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">//</span>
@@ -140,6 +140,14 @@ function Landing() {
               <li>built for solo founders</li>
               <li>not a pentest replacement</li>
               <li>© {new Date().getFullYear()} vibesafely</li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">legal</div>
+            <ul className="mt-4 space-y-2 font-mono text-[12px]">
+              <li><Link to="/privacy" className="hover:text-foreground">privacy</Link></li>
+              <li><Link to="/terms" className="hover:text-foreground">terms</Link></li>
+              <li><Link to="/cookies" className="hover:text-foreground">cookies</Link></li>
             </ul>
           </div>
         </div>
