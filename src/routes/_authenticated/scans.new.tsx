@@ -34,7 +34,7 @@ const TIERS: Array<{
   {
     id: "starter",
     title: "Starter Scan",
-    price: "$5",
+    price: "Free",
     icon: Zap,
     tagline: "10 checks in 2–3 minutes. Full report with copy-paste fixes.",
     bullets: [
@@ -46,7 +46,7 @@ const TIERS: Array<{
   {
     id: "deep",
     title: "Deep Scan",
-    price: "$19",
+    price: "$15",
     icon: Sparkles,
     tagline: "20+ checks over 20–30 minutes. Full coverage before you launch.",
     bullets: [
@@ -59,7 +59,7 @@ const TIERS: Array<{
   {
     id: "continuous",
     title: "Continuous Protection",
-    price: "$29",
+    price: "$50",
     priceSuffix: "/mo",
     icon: Lock,
     tagline: "Weekly monitoring, plus 2 Deep Scan credits a month.",
