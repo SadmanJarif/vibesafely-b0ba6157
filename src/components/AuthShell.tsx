@@ -10,7 +10,6 @@ import {
   LogOut,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { LogoMark } from "@/components/Logo";
 
 type NavItem = { to: string; label: string; icon: typeof ScanSearch };
 
@@ -39,10 +38,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
             aria-label="VibeSafely home"
             className="group flex flex-col items-center gap-1"
           >
-            <LogoMark size={36} className="transition-transform group-hover:scale-105" />
+            <span
+              aria-hidden
+              className="grid h-10 w-10 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary transition-colors group-hover:bg-primary/20"
+            >
+              //
+            </span>
             <span aria-hidden className="font-mono text-[9px] tracking-tight text-foreground/80">
-              vibesafely
-              <span className="bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">.</span>
+              vibesafely<span className="text-primary">.</span>
             </span>
           </Link>
           <nav className="flex flex-col items-center gap-2" aria-label="Primary">
