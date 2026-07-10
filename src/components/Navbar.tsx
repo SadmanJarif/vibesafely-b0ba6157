@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/Logo";
 import {
   Sheet,
   SheetContent,
@@ -42,14 +43,7 @@ export function Navbar() {
   return (
     <header className="sticky top-4 z-40 px-4">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 rounded-2xl border border-border/70 bg-card/70 px-5 py-3 shadow-2xl shadow-black/40 ring-1 ring-white/5 backdrop-blur-xl">
-        <Link to="/" className="group flex items-center gap-2">
-          <span className="grid h-6 w-6 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">
-            //
-          </span>
-          <span className="font-mono text-sm font-semibold tracking-tight">
-            vibesafely<span className="text-primary">.</span>
-          </span>
-        </Link>
+        <Logo to="/" size={24} />
         <nav className="hidden items-center gap-10 font-mono text-[13px] md:flex">
           {navLinks.map((l) => (
             <Link
