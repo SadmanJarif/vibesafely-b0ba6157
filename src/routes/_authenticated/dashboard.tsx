@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Terminal, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -197,6 +197,8 @@ function Dashboard() {
           View and manage your security scans
         </p>
       </header>
+
+      <DashboardHero scans={scans} loading={isLoading} />
 
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
