@@ -32,6 +32,7 @@ import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
 import { Route as AuthenticatedProtectRouteImport } from './routes/_authenticated/protect'
@@ -164,6 +165,11 @@ const ReportTokenRoute = ReportTokenRouteImport.update({
   path: '/report/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedStatusRoute = AuthenticatedStatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/status': typeof AuthenticatedStatusRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/status': typeof AuthenticatedStatusRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/_authenticated/protect': typeof AuthenticatedProtectRoute
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/status': typeof AuthenticatedStatusRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/protect'
     | '/refer'
     | '/settings'
+    | '/status'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/protect'
     | '/refer'
     | '/settings'
+    | '/status'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -475,6 +486,7 @@ export interface FileRouteTypes {
     | '/_authenticated/protect'
     | '/_authenticated/refer'
     | '/_authenticated/settings'
+    | '/_authenticated/status'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -695,6 +707,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/status': {
+      id: '/_authenticated/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof AuthenticatedStatusRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -844,6 +863,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProtectRoute: typeof AuthenticatedProtectRoute
   AuthenticatedReferRoute: typeof AuthenticatedReferRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStatusRoute: typeof AuthenticatedStatusRoute
   AuthenticatedScansIdRoute: typeof AuthenticatedScansIdRoute
   AuthenticatedScansNewRoute: typeof AuthenticatedScansNewRoute
 }
@@ -856,6 +876,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProtectRoute: AuthenticatedProtectRoute,
   AuthenticatedReferRoute: AuthenticatedReferRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStatusRoute: AuthenticatedStatusRoute,
   AuthenticatedScansIdRoute: AuthenticatedScansIdRoute,
   AuthenticatedScansNewRoute: AuthenticatedScansNewRoute,
 }
