@@ -36,9 +36,17 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <Link
             to="/dashboard"
             aria-label="VibeSafely home"
-            className="grid h-10 w-10 place-items-center border border-primary/60 bg-primary/10 font-mono text-lg font-bold text-primary transition-colors hover:bg-primary/20"
+            className="group flex flex-col items-center gap-1"
           >
-            V
+            <span
+              aria-hidden
+              className="grid h-10 w-10 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary transition-colors group-hover:bg-primary/20"
+            >
+              //
+            </span>
+            <span aria-hidden className="font-mono text-[9px] tracking-tight text-foreground/80">
+              vibesafely<span className="text-primary">.</span>
+            </span>
           </Link>
           <nav className="flex flex-col items-center gap-2" aria-label="Primary">
             {items.map((item) => {
