@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";
 import { SeverityPill } from "@/components/SeverityPill";
+import { NewsletterCTA } from "@/components/NewsletterCTA";
+import { FinalCTAStats } from "@/components/FinalCTAStats";
 
 const TICKER = [
   "stripe live key in /assets/index.js",
@@ -355,26 +357,11 @@ export default function LandingBelowFold() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 grid-bg opacity-30" />
-        <div className="relative mx-auto max-w-4xl px-6 py-28 text-center">
-          <h2 className="font-display text-5xl tracking-tight md:text-6xl">
-            Find the breach<br /><em className="text-primary">before they do.</em>
-          </h2>
-          <p className="mx-auto mt-6 max-w-lg text-muted-foreground">
-            Two minutes. No install. No card. Just paste your URL.
-          </p>
-          <Button asChild size="lg" className="mt-10 font-mono">
-            <Link to="/auth" search={{ mode: "signup" }}>
-              run free scan <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            10 checks · ~2 min · free forever
-          </p>
-        </div>
-      </section>
+      {/* NEWSLETTER */}
+      <NewsletterCTA />
+
+      {/* FINAL CTA + OUTCOME STATS */}
+      <FinalCTAStats />
     </>
   );
 }
