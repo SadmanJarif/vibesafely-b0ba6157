@@ -8,6 +8,7 @@ import {
   Gift,
   User,
   LogOut,
+  Activity,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -17,6 +18,7 @@ const items: NavItem[] = [
   { to: "/dashboard", label: "Scans", icon: ScanSearch },
   { to: "/scans/new", label: "New", icon: Zap },
   { to: "/protect", label: "Protect", icon: Lock },
+  { to: "/status", label: "Status", icon: Activity },
   { to: "/billing", label: "Billing", icon: CreditCard },
   { to: "/refer", label: "Refer", icon: Gift },
   { to: "/settings", label: "Account", icon: User },
