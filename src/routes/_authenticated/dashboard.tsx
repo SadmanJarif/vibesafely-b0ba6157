@@ -191,11 +191,17 @@ function Dashboard() {
 
   return (
     <main id="main-content" className="mx-auto max-w-6xl px-8 py-12">
-      <header>
-        <h1 className="font-display text-4xl tracking-tight">Dashboard</h1>
-        <p className="mt-2 font-mono text-sm text-muted-foreground">
-          View and manage your security scans
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden />
+            workspace · live
+          </div>
+          <h1 className="mt-3 font-display text-4xl tracking-tight">Dashboard</h1>
+          <p className="mt-2 font-mono text-sm text-muted-foreground">
+            View and manage your security scans
+          </p>
+        </div>
       </header>
 
       <DashboardHero scans={scans} loading={isLoading} />
@@ -222,13 +228,15 @@ function Dashboard() {
         </div>
 
         {isLoading ? (
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-4">
             {[0, 1, 2].map((i) => (
-              <Skeleton
-                key={i}
-                className="h-32 w-full animate-pulse rounded-none border border-border"
-                style={{ animationDelay: `${i * 120}ms` }}
-              />
+              <div key={i} className="relative border border-border bg-card/40 p-6">
+                <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-20" />
+                <Skeleton
+                  className="relative h-24 w-full animate-pulse rounded-none border border-transparent"
+                  style={{ animationDelay: `${i * 120}ms` }}
+                />
+              </div>
             ))}
           </div>
         ) : scans.length === 0 ? (
@@ -278,8 +286,28 @@ function Dashboard() {
                 <Link
                   to="/scans/$id"
                   params={{ id: s.id }}
-                  className="group block border border-border bg-card/60 p-6 pr-14 transition-colors hover:border-primary/60 hover:bg-card"
+                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)]"
                 >
+                  {/* corner ticks — panel accent */}
+                  <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-3 w-3 border-l border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  {/* left rail severity accent */}
+                  <span
+                    aria-hidden
+                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] ${
+                      s.status === "running" || s.status === "pending"
+                        ? "bg-primary/60 animate-pulse"
+                        : s.status === "error"
+                        ? "bg-destructive/60"
+                        : (s.severity_counts?.critical ?? 0) > 0
+                        ? "bg-[var(--sev-critical)]/70"
+                        : (s.severity_counts?.high ?? 0) > 0
+                        ? "bg-[var(--sev-high)]/70"
+                        : "bg-primary/40"
+                    }`}
+                  />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-2 font-mono text-base">
                       <Globe className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -468,21 +496,28 @@ function DeleteScanButton({
 
 function EmptyState() {
   return (
-    <div className="mt-8 border border-dashed border-border bg-card/30 p-14 text-center">
-      <span className="inline-grid h-10 w-10 place-items-center border border-primary/40 bg-primary/10 text-primary">
-        <ShieldCheck className="h-5 w-5" />
-      </span>
-      <h3 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h3>
-      <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-        Launch a Starter Scan in under two minutes, or a Deep Scan for full coverage
-        before you ship.
-      </p>
-      <Link
-        to="/scans/new"
-        className="mt-6 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
-      >
-        <Plus className="h-4 w-4" /> New Scan
-      </Link>
+    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
+      <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+      <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-4 w-4 border-l border-b border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r border-b border-primary/50" />
+      <div className="relative">
+        <span className="inline-grid h-12 w-12 place-items-center border border-primary/40 bg-primary/10 text-primary">
+          <ShieldCheck className="h-5 w-5" />
+        </span>
+        <h3 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h3>
+        <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+          Launch a Starter Scan in under two minutes, or a Deep Scan for full coverage
+          before you ship.
+        </p>
+        <Link
+          to="/scans/new"
+          className="mt-6 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
+        >
+          <Plus className="h-4 w-4" /> New Scan
+        </Link>
+      </div>
     </div>
   );
 }
