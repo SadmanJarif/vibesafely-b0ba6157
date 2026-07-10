@@ -116,7 +116,7 @@ function Landing() {
         </LazyOnVisible>
       </main>
       <footer className="border-t border-border">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-5">
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center gap-2.5">
               <span className="grid h-7 w-7 place-items-center border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">//</span>
