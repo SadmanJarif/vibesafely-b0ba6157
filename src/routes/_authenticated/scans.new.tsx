@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Globe, Lock, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Globe, Lock, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,9 +77,6 @@ function NewScanPage() {
   const createFn = useServerFn(createScan);
   const [tier, setTier] = useState<Tier>("deep");
   const [url, setUrl] = useState("");
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
 
   const create = useMutation({
     mutationFn: (input: { url: string; type: Tier }) => createFn({ data: input }),
@@ -194,66 +191,6 @@ function NewScanPage() {
               autoFocus
             />
           </div>
-        </section>
-
-        <section className="border border-border bg-card/50">
-          <button
-            type="button"
-            onClick={() => setAuthOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-6 py-4 text-left"
-            aria-expanded={authOpen}
-          >
-            <span>
-              <span className="block font-display text-lg tracking-tight">
-                Authenticated Testing
-              </span>
-              <span className="mt-0.5 block font-mono text-[12px] text-muted-foreground">
-                Provide login credentials to test as a logged-in user
-              </span>
-            </span>
-            <span className="flex items-center gap-3">
-              <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                Optional
-              </span>
-              <ChevronDown
-                className={"h-4 w-4 text-muted-foreground transition-transform " + (authOpen ? "rotate-180" : "")}
-                aria-hidden
-              />
-            </span>
-          </button>
-          {authOpen && (
-            <div className="grid gap-3 border-t border-border px-6 py-5 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="auth-email" className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  Email
-                </Label>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="off"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="mt-1 font-mono"
-                />
-              </div>
-              <div>
-                <Label htmlFor="auth-password" className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  Password
-                </Label>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  autoComplete="off"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  className="mt-1 font-mono"
-                />
-              </div>
-              <p className="col-span-full font-mono text-[11px] text-muted-foreground">
-                Credentials are used only for this scan run and are never stored.
-              </p>
-            </div>
-          )}
         </section>
 
         <Button
