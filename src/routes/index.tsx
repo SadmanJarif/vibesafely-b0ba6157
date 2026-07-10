@@ -142,6 +142,14 @@ function Landing() {
               <li>© {new Date().getFullYear()} vibesafely</li>
             </ul>
           </div>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">legal</div>
+            <ul className="mt-4 space-y-2 font-mono text-[12px]">
+              <li><Link to="/privacy" className="hover:text-foreground">privacy</Link></li>
+              <li><Link to="/terms" className="hover:text-foreground">terms</Link></li>
+              <li><Link to="/cookies" className="hover:text-foreground">cookies</Link></li>
+            </ul>
+          </div>
         </div>
       </footer>
     </div>
