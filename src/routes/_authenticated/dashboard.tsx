@@ -228,7 +228,13 @@ function Dashboard() {
         </div>
 
         {isLoading ? (
-          <div className="mt-6 space-y-4">
+          <div
+            className="mt-6 space-y-4"
+            role="status"
+            aria-live="polite"
+            aria-label="Loading your scans"
+          >
+            <span className="sr-only">Loading your scans…</span>
             {[0, 1, 2].map((i) => (
               <div key={i} className="relative border border-border bg-card/40 p-6">
                 <div aria-hidden className="pointer-events-none absolute inset-0 grid-bg opacity-20" />
@@ -286,13 +292,14 @@ function Dashboard() {
                 <Link
                   to="/scans/$id"
                   params={{ id: s.id }}
-                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)]"
+                  aria-label={`View scan of ${hostOf(s.url)} — ${s.type}, ${s.status}`}
+                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {/* corner ticks — panel accent */}
-                  <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-3 w-3 border-l border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-3 w-3 border-l border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
                   {/* left rail severity accent */}
                   <span
                     aria-hidden
@@ -324,7 +331,7 @@ function Dashboard() {
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <SeverityChips counts={s.severity_counts} status={s.status} />
-                    <span className="inline-flex items-center gap-1 font-mono text-[12px] text-primary opacity-80 transition-opacity group-hover:opacity-100">
+                    <span className="inline-flex items-center gap-1 font-mono text-[12px] text-primary opacity-80 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                       View details <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
