@@ -36,7 +36,6 @@ export function Navbar() {
     { to: "/", label: "home" },
     { to: "/tools", label: "tools" },
     { to: "/pricing", label: "pricing" },
-    ...(user ? [{ to: "/dashboard", label: "dashboard" }] : []),
     ...(isAdmin ? [{ to: "/admin", label: "admin" }] : []),
   ];
 
@@ -81,6 +80,13 @@ export function Navbar() {
               <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
                 {user.email}
               </span>
+              <Button
+                asChild
+                size="sm"
+                className="rounded-lg font-mono text-[13px] font-semibold shadow-[0_0_20px_color-mix(in_oklch,var(--primary)_25%,transparent)] transition-transform hover:scale-[1.02] active:scale-95"
+              >
+                <Link to="/dashboard">dashboard →</Link>
+              </Button>
               <Button variant="ghost" size="sm" onClick={handleSignOut} className="font-mono text-[12px]">
                 sign out
               </Button>
