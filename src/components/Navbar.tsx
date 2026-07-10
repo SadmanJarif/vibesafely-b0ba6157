@@ -65,21 +65,6 @@ export function Navbar() {
         <div className="hidden items-center gap-4 md:flex">
           {loading ? null : user ? (
             <>
-              <Link
-                to="/notifications"
-                className="relative rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                aria-label="Notifications"
-              >
-                <Bell className="h-4 w-4" />
-                {unread && unread.count > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-primary px-1 font-mono text-[9px] font-bold text-primary-foreground">
-                    {unread.count > 99 ? "99+" : unread.count}
-                  </span>
-                ) : null}
-              </Link>
-              <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
-                {user.email}
-              </span>
               <Button
                 asChild
                 size="sm"
