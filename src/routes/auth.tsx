@@ -240,10 +240,14 @@ function AuthPage() {
     setLastAction("google");
     setLoading("google");
     try {
+      // Flag so we can detect a silent failure if the browser redirects
+      // back to /auth with no session (see effect above).
+      try { sessionStorage.setItem("vs.oauth.inflight", "1"); } catch { /* ignore */ }
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
       });
       if (result.error) {
+        try { sessionStorage.removeItem("vs.oauth.inflight"); } catch { /* ignore */ }
         const msg = "Google sign-in failed. Please try again.";
         setError(msg);
         toast.error(msg);
@@ -252,6 +256,7 @@ function AuthPage() {
       if (result.redirected) return;
       goNext();
     } catch (err) {
+      try { sessionStorage.removeItem("vs.oauth.inflight"); } catch { /* ignore */ }
       const msg = friendlyError(err instanceof Error ? err.message : "Google sign-in failed");
       setError(msg);
       toast.error(msg);
