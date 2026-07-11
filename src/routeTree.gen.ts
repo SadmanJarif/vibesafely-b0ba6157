@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as CookiesRouteImport } from './routes/cookies'
@@ -32,6 +33,7 @@ import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
 import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
@@ -60,6 +62,11 @@ import { Route as ApiPublicV1ScansIdFindingsRouteImport } from './routes/api/pub
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -169,6 +176,11 @@ const ToolsBase64Route = ToolsBase64RouteImport.update({
 const ReportTokenRoute = ReportTokenRouteImport.update({
   id: '/report/$token',
   path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesIsLovableSecureRoute = GuidesIsLovableSecureRouteImport.update({
+  id: '/guides/is-lovable-secure',
+  path: '/guides/is-lovable-secure',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedStatusRoute = AuthenticatedStatusRouteImport.update({
@@ -302,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api-keys': typeof AuthenticatedApiKeysRoute
@@ -312,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -350,6 +364,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/billing': typeof AuthenticatedBillingRoute
@@ -359,6 +374,7 @@ export interface FileRoutesByTo {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -399,6 +415,7 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
@@ -409,6 +426,7 @@ export interface FileRoutesById {
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -449,6 +467,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/admin'
     | '/api-keys'
@@ -459,6 +478,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -497,6 +517,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/api-keys'
     | '/billing'
@@ -506,6 +527,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -545,6 +567,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/api-keys'
@@ -555,6 +578,7 @@ export interface FileRouteTypes {
     | '/_authenticated/refer'
     | '/_authenticated/settings'
     | '/_authenticated/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -595,7 +619,9 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   ReportTokenRoute: typeof ReportTokenRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
@@ -627,6 +653,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -781,6 +814,13 @@ declare module '@tanstack/react-router' {
       path: '/report/$token'
       fullPath: '/report/$token'
       preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/is-lovable-secure': {
+      id: '/guides/is-lovable-secure'
+      path: '/guides/is-lovable-secure'
+      fullPath: '/guides/is-lovable-secure'
+      preLoaderRoute: typeof GuidesIsLovableSecureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/status': {
@@ -1033,7 +1073,9 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   ReportTokenRoute: ReportTokenRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,

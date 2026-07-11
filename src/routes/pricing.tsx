@@ -26,7 +26,10 @@ export const Route = createFileRoute("/pricing")({
       { name: "description", content: "Free Starter Scan, $15 one-time Deep Scan, $50/mo Continuous Protection." },
       { property: "og:title", content: "VibeSafely Pricing" },
       { property: "og:description", content: "Affordable security scans for AI-built apps." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/pricing" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/pricing" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(plansQuery),
   component: PricingPage,
@@ -72,7 +75,7 @@ function PricingPage() {
                 <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                   plan · 0{i + 1}
                 </div>
-                <h3 className="mt-3 font-display text-3xl">{p.name}</h3>
+                <h2 className="mt-3 font-display text-3xl">{p.name}</h2>
                 <div className="mt-6 flex items-baseline gap-2">
                   <span className="font-display text-5xl">
                     {formatPrice(p.price_cents, p.interval)}

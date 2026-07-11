@@ -84,6 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "VibeSafely — Security scans for AI-built apps" },
       { property: "og:description", content: "VibeSafely finds exposed keys, open databases and auth holes in apps built with Lovable, Bolt and Cursor — then hands you copy-paste fixes." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "VibeSafely" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "VibeSafely — Security scans for AI-built apps" },
@@ -102,6 +103,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap",
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": "https://vibesafely.lovable.app/#org",
+              name: "VibeSafely",
+              url: "https://vibesafely.lovable.app",
+              logo: "https://vibesafely.lovable.app/favicon.png",
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://vibesafely.lovable.app/#site",
+              url: "https://vibesafely.lovable.app",
+              name: "VibeSafely",
+              publisher: { "@id": "https://vibesafely.lovable.app/#org" },
+            },
+          ],
+        }),
       },
     ],
   }),

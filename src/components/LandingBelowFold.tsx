@@ -346,7 +346,10 @@ export default function LandingBelowFold() {
               { q: "Is this a replacement for a real pentest?", a: "No. We catch the high-volume, AI-codegen-shaped mistakes that ship daily. For SOC 2 / compliance, pair us with a human pentest once a year." },
             ].map((item) => (
               <details key={item.q} className="group py-5">
-                <summary className="flex cursor-pointer items-center justify-between gap-4 list-none font-mono text-sm">
+                <summary
+                  aria-label={`FAQ: ${item.q}`}
+                  className="flex cursor-pointer items-center justify-between gap-4 list-none font-mono text-sm"
+                >
                   <span>{item.q}</span>
                   <span className="text-primary transition group-open:rotate-45">+</span>
                 </summary>

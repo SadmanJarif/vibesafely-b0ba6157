@@ -27,6 +27,38 @@ export const Route = createFileRoute("/")({
         content: "One-click security scans + AI-generated fix prompts for vibe-coded apps.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/" },
+    ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          name: "VibeSafely",
+          applicationCategory: "SecurityApplication",
+          operatingSystem: "Web",
+          url: "https://vibesafely.lovable.app/",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          description:
+            "Security scans for AI-built apps: finds exposed keys, open databases and auth holes, with copy-paste fixes.",
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            { "@type": "Question", name: "Do I need to install anything?", acceptedAnswer: { "@type": "Answer", text: "No. Paste a public URL — we scan from the outside, the way an attacker would." } },
+            { "@type": "Question", name: "Will scanning break my app?", acceptedAnswer: { "@type": "Answer", text: "Starter and Deep scans only send safe, read-only requests at low rate. We never write data or attempt destructive payloads." } },
+            { "@type": "Question", name: "What's in the free Starter Scan?", acceptedAnswer: { "@type": "Answer", text: "10 core checks: exposed keys, missing security headers, open CORS, public /.env or /.git, mixed content, and an RLS hint when we detect Supabase." } },
+            { "@type": "Question", name: "Can I share the report?", acceptedAnswer: { "@type": "Answer", text: "Yes — every completed scan has a public trust page you can link from your footer or README." } },
+            { "@type": "Question", name: "Is this a replacement for a real pentest?", acceptedAnswer: { "@type": "Answer", text: "No. We catch the high-volume, AI-codegen-shaped mistakes that ship daily. For SOC 2 / compliance, pair us with a human pentest once a year." } },
+          ],
+        }),
+      },
     ],
   }),
   component: Landing,
