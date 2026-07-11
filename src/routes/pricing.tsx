@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight, ExternalLink } from "lucide-react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
@@ -46,8 +47,41 @@ function formatPrice(cents: number, interval: string) {
   return `$${dollars}`;
 }
 
+function billingModelFor(slug: string): { label: string; detail: string } {
+  switch (slug) {
+    case "starter":
+      return {
+        label: "Recurring free",
+        detail: "1 scan per month, forever. No card required.",
+      };
+    case "deep":
+      return {
+        label: "One-time payment",
+        detail: "Pay once per scan. Not a subscription — no recurring charge.",
+      };
+    case "continuous":
+      return {
+        label: "Monthly subscription",
+        detail: "Billed monthly. Cancel any time from the billing page.",
+      };
+    default:
+      return { label: "", detail: "" };
+  }
+}
+
 function PricingPage() {
   const { data: plans } = useSuspenseQuery(plansQuery);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setSignedIn(!!data.session);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -56,12 +90,35 @@ function PricingPage() {
         <h1 className="mt-6 max-w-2xl font-display text-6xl tracking-tight">
           Honest pricing for <em className="text-primary">honest scans.</em>
         </h1>
-        <p className="mt-4 max-w-xl text-muted-foreground">Built for solo founders and small teams shipping AI-built apps.</p>
+        <p className="mt-4 max-w-xl text-muted-foreground">
+          Built for solo founders and small teams shipping AI-built apps. One free scan a month, $15
+          when you need the deep pass, $50/mo when you want it always on.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <a
+            href="/trust/heydots"
+            className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+          >
+            see a real sample report <ExternalLink className="h-3 w-3" />
+          </a>
+          {signedIn && (
+            <>
+              <span aria-hidden>·</span>
+              <a
+                href="/billing"
+                className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+              >
+                your plan &amp; remaining scans → billing
+              </a>
+            </>
+          )}
+        </div>
 
         <div className="mt-16 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
           {plans.map((p, i) => {
             const features = (Array.isArray(p.features) ? p.features : []) as string[];
             const highlight = i === 1;
+            const bm = billingModelFor(p.slug);
             return (
               <div
                 key={p.id}
@@ -84,6 +141,14 @@ function PricingPage() {
                     <span className="font-mono text-xs text-muted-foreground">/ one-time</span>
                   )}
                 </div>
+                {bm.label && (
+                  <div className="mt-3 border-l-2 border-primary/40 pl-3">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                      {bm.label}
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">{bm.detail}</div>
+                  </div>
+                )}
                 <p className="mt-4 text-sm text-muted-foreground">{p.description}</p>
                 <ul className="mt-8 space-y-3 border-t border-border pt-6 text-sm">
                   {features.map((f) => (
@@ -100,14 +165,49 @@ function PricingPage() {
                       <a href="/auth?mode=signup">start free <ArrowRight className="h-4 w-4" /></a>
                     </Button>
                   ) : (
-                    <Button className="w-full font-mono" variant="outline" disabled>
-                      coming soon
+                    <Button asChild className="w-full font-mono" variant={highlight ? "default" : "outline"}>
+                      <a href="/billing">
+                        {p.slug === "deep" ? "buy deep scan" : "start subscription"}{" "}
+                        <ArrowRight className="h-4 w-4" />
+                      </a>
                     </Button>
                   )}
                 </div>
               </div>
             );
           })}
+        </div>
+
+        {/* Clarifier: what if one free scan isn't enough */}
+        <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2">
+          <div className="bg-background p-6">
+            <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              faq · 01
+            </div>
+            <h3 className="mt-2 font-display text-xl tracking-tight">
+              What if I need more than one free scan?
+            </h3>
+            <p className="mt-3 text-sm text-muted-foreground">
+              The Starter quota resets on the first of every month. If you're shipping fast and
+              want to re-scan the same day, buy a <strong className="text-foreground">Deep Scan</strong>{" "}
+              ($15, one-time) — it also runs a wider set of checks. Only upgrade to Continuous once
+              you actually want daily automated re-scans.
+            </p>
+          </div>
+          <div className="bg-background p-6">
+            <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              faq · 02
+            </div>
+            <h3 className="mt-2 font-display text-xl tracking-tight">
+              Is $15 per scan or per month?
+            </h3>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Per scan.{" "}
+              <strong className="text-foreground">Deep Scan is a one-time charge</strong> — no
+              recurring subscription, no auto-renew. Continuous Protection ($50/mo) is the only
+              recurring plan and can be canceled any time from the billing page.
+            </p>
+          </div>
         </div>
       </main>
     </div>
