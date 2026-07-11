@@ -77,7 +77,7 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
         const cancelAtEnd: boolean =
           Boolean(obj?.cancel_at_period_end ?? obj?.subscription?.cancel_at_period_end);
 
-        const upsertBase: Record<string, unknown> = {
+        const upsertBase = {
           user_id: userId,
           creem_customer_id: customerId ?? null,
           creem_subscription_id: subscriptionId ?? null,
@@ -94,12 +94,12 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
           await supabaseAdmin
             .from("user_subscriptions")
             .upsert(
-              {
+              ({
                 ...upsertBase,
                 tier_slug: "free",
                 status: "canceled",
                 grace_used_this_period: false,
-              },
+              } as any),
               { onConflict: "user_id" },
             );
           return new Response("ok", { status: 200 });
@@ -109,7 +109,7 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
           // Payment event we can't map to a tier — record customer info and stop.
           await supabaseAdmin
             .from("user_subscriptions")
-            .upsert(upsertBase, { onConflict: "user_id" });
+            .upsert(upsertBase as any, { onConflict: "user_id" });
           return new Response("ok (no tier match)", { status: 200 });
         }
 
@@ -139,7 +139,7 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
             tier_slug: tierSlug,
             status,
             ...(graceReset ? { grace_used_this_period: false } : {}),
-          },
+          } as any,
           { onConflict: "user_id" },
         );
 
