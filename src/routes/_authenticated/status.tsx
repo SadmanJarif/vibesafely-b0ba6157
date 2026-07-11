@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert, XCircle } from "lucide-react";
 import { listMyScans } from "@/lib/scans.functions";
+import { getObservabilitySnapshot } from "@/lib/observability.functions";
 
 export const Route = createFileRoute("/_authenticated/status")({
   component: StatusPage,
@@ -55,10 +56,16 @@ function StatusPill({ status }: { status: string }) {
 
 function StatusPage() {
   const list = useServerFn(listMyScans);
+  const snapshot = useServerFn(getObservabilitySnapshot);
   const { data, isLoading, refetch, isFetching, error } = useQuery({
     queryKey: ["status", "scans"],
     queryFn: () => list(),
     refetchInterval: 15_000,
+  });
+  const { data: obs } = useQuery({
+    queryKey: ["status", "observability"],
+    queryFn: () => snapshot(),
+    refetchInterval: 30_000,
   });
 
   const [events, setEvents] = useState<ClientEvent[]>([]);
@@ -158,6 +165,96 @@ function StatusPage() {
           </div>
         ))}
       </section>
+
+      {obs ? (
+        <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-sm border border-border bg-card/40 p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Success rate</div>
+            <div className="mt-1 text-2xl font-semibold text-foreground">
+              {obs.scanStats.successRate == null
+                ? "—"
+                : `${Math.round(obs.scanStats.successRate * 100)}%`}
+            </div>
+            <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+              last {obs.scanStats.total} scans
+            </div>
+          </div>
+          <div className="rounded-sm border border-border bg-card/40 p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Avg duration</div>
+            <div className="mt-1 text-2xl font-semibold text-foreground">
+              {obs.scanStats.avgDurationMs == null
+                ? "—"
+                : obs.scanStats.avgDurationMs < 1000
+                  ? `${obs.scanStats.avgDurationMs}ms`
+                  : obs.scanStats.avgDurationMs < 60_000
+                    ? `${(obs.scanStats.avgDurationMs / 1000).toFixed(1)}s`
+                    : `${(obs.scanStats.avgDurationMs / 60_000).toFixed(1)}m`}
+            </div>
+            <div className="mt-1 font-mono text-[10px] text-muted-foreground">complete → finished</div>
+          </div>
+          <div className="rounded-sm border border-border bg-card/40 p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">CSP reports 24h</div>
+            <div className="mt-1 text-2xl font-semibold text-foreground">
+              {obs.isAdmin ? obs.cspCount24h : "—"}
+            </div>
+            <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+              {obs.isAdmin ? "admin view" : "admin only"}
+            </div>
+          </div>
+          <div className="rounded-sm border border-border bg-card/40 p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Role</div>
+            <div className="mt-1 text-2xl font-semibold text-foreground">
+              {obs.isAdmin ? "Admin" : "User"}
+            </div>
+            <div className="mt-1 font-mono text-[10px] text-muted-foreground">observability scope</div>
+          </div>
+        </section>
+      ) : null}
+
+      {obs?.isAdmin && obs.cspReports.length > 0 ? (
+        <section className="mb-10">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ShieldAlert className="h-4 w-4 text-amber-400" aria-hidden />
+            CSP violations (last 50)
+          </h2>
+          <div className="overflow-hidden rounded-sm border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/20 text-left font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2">When</th>
+                  <th className="px-3 py-2">Directive</th>
+                  <th className="px-3 py-2">Blocked URI</th>
+                  <th className="px-3 py-2">Document</th>
+                  <th className="px-3 py-2">Source</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {obs.cspReports.map((r) => (
+                  <tr key={r.id} className="hover:bg-muted/10">
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      {new Date(r.created_at).toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-amber-300">
+                      {r.effective_directive || r.violated_directive || "—"}
+                    </td>
+                    <td className="max-w-[240px] truncate px-3 py-2 font-mono text-[11px] text-foreground" title={r.blocked_uri ?? ""}>
+                      {r.blocked_uri || "inline"}
+                    </td>
+                    <td className="max-w-[240px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.document_uri ?? ""}>
+                      {r.document_uri || "—"}
+                    </td>
+                    <td className="max-w-[200px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.source_file ?? ""}>
+                      {r.source_file
+                        ? `${r.source_file}${r.line_number ? `:${r.line_number}` : ""}`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mb-10">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">

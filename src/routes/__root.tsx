@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { installCspReporter } from "../lib/csp-reporter";
 
 function NotFoundComponent() {
   return (
@@ -126,6 +127,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    installCspReporter();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
