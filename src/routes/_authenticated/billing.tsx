@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { Check, ExternalLink, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
+import { AlertTriangle, Check, ExternalLink, Loader2 } from "lucide-react";
 import { RouteError } from "@/components/RouteError";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -15,19 +16,93 @@ export const Route = createFileRoute("/_authenticated/billing")({
       { name: "description", content: "Manage your VibeSafely plan, scan quota, and API limits." },
     ],
   }),
+  validateSearch: (s) =>
+    z
+      .object({ checkout: z.enum(["success", "cancel"]).optional() })
+      .parse(s),
   component: BillingPage,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
+
+type SubStatus = "active" | "trialing" | "past_due" | "canceled" | "paused";
+
+function StatusBadge({ status }: { status: SubStatus }) {
+  const styles: Record<SubStatus, string> = {
+    active: "border-primary/50 bg-primary/10 text-primary",
+    trialing: "border-blue-500/50 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    past_due: "border-destructive/60 bg-destructive/10 text-destructive",
+    paused: "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    canceled: "border-muted-foreground/40 bg-muted/40 text-muted-foreground",
+  };
+  const label: Record<SubStatus, string> = {
+    active: "Active",
+    trialing: "Trial",
+    past_due: "Past due",
+    paused: "Paused",
+    canceled: "Canceled",
+  };
+  return (
+    <span
+      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${styles[status]}`}
+    >
+      {label[status]}
+    </span>
+  );
+}
+
+function daysBetween(a: Date, b: Date): number {
+  return Math.max(0, Math.ceil((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24)));
+}
 
 function BillingPage() {
   const fetchBilling = useServerFn(getMyBilling);
   const beginCheckout = useServerFn(startCheckout);
   const openPortal = useServerFn(openBillingPortal);
+  const search = useSearch({ from: "/_authenticated/billing" });
+
+  // After returning from Creem checkout, poll for a few cycles so the tier
+  // reflects the webhook that follows shortly.
+  const pollingRef = useRef<{ startedAt: number; startingSlug: string | null } | null>(null);
+  const [isPolling, setIsPolling] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["billing", "me"],
     queryFn: () => fetchBilling(),
+    refetchInterval: isPolling ? 3000 : false,
   });
+
+  useEffect(() => {
+    if (search.checkout === "success" && !pollingRef.current) {
+      pollingRef.current = {
+        startedAt: Date.now(),
+        startingSlug: data?.tier?.slug ?? null,
+      };
+      setIsPolling(true);
+      toast.success("Checkout complete — waiting for confirmation from Creem…");
+    }
+    if (search.checkout === "cancel") {
+      toast.info("Checkout canceled — you can pick a plan any time.");
+    }
+  }, [search.checkout, data?.tier?.slug]);
+
+  useEffect(() => {
+    if (!isPolling || !pollingRef.current) return;
+    const { startedAt, startingSlug } = pollingRef.current;
+    const currentSlug = data?.tier?.slug ?? null;
+    const changed = startingSlug !== null && currentSlug !== null && currentSlug !== startingSlug;
+    const timedOut = Date.now() - startedAt > 90_000;
+    if (changed) {
+      setIsPolling(false);
+      pollingRef.current = null;
+      toast.success(`You're on the ${data?.tier?.name} plan.`);
+    } else if (timedOut) {
+      setIsPolling(false);
+      pollingRef.current = null;
+      toast.info(
+        "Payment confirmed but the tier hasn't synced yet. It should arrive shortly — try refreshing.",
+      );
+    }
+  }, [data, isPolling]);
 
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
 
@@ -79,6 +154,16 @@ function BillingPage() {
   const used = usage?.scans_used ?? 0;
   const remaining = Math.max(quota - used, 0);
   const percent = quota > 0 ? Math.min(100, Math.round((used / quota) * 100)) : 0;
+  const status: SubStatus =
+    (subscription?.status as SubStatus | undefined) ??
+    (tier.slug === "free" ? "active" : "canceled");
+  const periodEnd = subscription?.current_period_end
+    ? new Date(subscription.current_period_end)
+    : null;
+  const trialDaysLeft =
+    status === "trialing" && periodEnd ? daysBetween(new Date(), periodEnd) : null;
+  const graceUsed = Boolean(subscription?.grace_used_this_period);
+  const atLimit = quota > 0 && used >= quota;
 
   return (
     <main id="main-content" className="mx-auto max-w-5xl px-8 py-12">
@@ -87,6 +172,27 @@ function BillingPage() {
         Manage your plan, scan quota, and API limits.
       </p>
 
+      {isPolling ? (
+        <div className="mt-6 flex items-center gap-2 border border-primary/40 bg-primary/5 p-3 font-mono text-xs">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
+          Waiting for Creem to confirm your subscription…
+        </div>
+      ) : null}
+
+      {status === "past_due" ? (
+        <div className="mt-6 flex items-start gap-3 border border-destructive/60 bg-destructive/5 p-4 text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden />
+          <div className="font-mono text-xs">
+            <div className="font-semibold uppercase tracking-widest">Payment past due</div>
+            <p className="mt-1 text-destructive/90">
+              Your last charge failed. Update your payment method in the billing portal
+              to keep {tier.name} features active. Scans still run on your current quota
+              until the grace period ends.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {/* Current plan + usage */}
       <section className="mt-10 border border-border bg-card/60 p-8">
         <div className="flex flex-wrap items-start justify-between gap-6">
@@ -94,15 +200,26 @@ function BillingPage() {
             <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
               Current plan
             </div>
-            <h2 className="mt-1 font-display text-3xl tracking-tight">{tier.name}</h2>
+            <div className="mt-1 flex items-center gap-3">
+              <h2 className="font-display text-3xl tracking-tight">{tier.name}</h2>
+              <StatusBadge status={status} />
+            </div>
             <p className="mt-1 font-mono text-xs text-muted-foreground">
-              {subscription?.status === "past_due"
-                ? "⚠️ Payment past due — update your card in the billing portal."
-                : subscription?.cancel_at_period_end
-                  ? `Cancels on ${new Date(subscription.current_period_end ?? "").toLocaleDateString()}`
-                  : subscription?.current_period_end
-                    ? `Renews ${new Date(subscription.current_period_end).toLocaleDateString()}`
-                    : "Free plan — upgrade to unlock more."}
+              {status === "trialing" && trialDaysLeft !== null
+                ? `Trial — ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left${
+                    periodEnd ? ` (ends ${periodEnd.toLocaleDateString()})` : ""
+                  }`
+                : status === "past_due"
+                  ? "Update your payment method to restore billing."
+                  : status === "paused"
+                    ? "Subscription paused — resume in the billing portal."
+                    : status === "canceled" && tier.slug !== "free"
+                      ? "Subscription canceled — reactivate to keep your plan."
+                      : subscription?.cancel_at_period_end && periodEnd
+                        ? `Cancels on ${periodEnd.toLocaleDateString()}`
+                        : periodEnd
+                          ? `Renews ${periodEnd.toLocaleDateString()}`
+                          : "Free plan — upgrade to unlock more."}
             </p>
           </div>
           {subscription?.creem_customer_id ? (
@@ -126,7 +243,7 @@ function BillingPage() {
             <span>Scans this period</span>
             <span>
               {used} / {quota}
-              {subscription?.grace_used_this_period ? " · grace used" : ""}
+              {graceUsed ? " · grace used" : ""}
             </span>
           </div>
           <div
@@ -137,16 +254,24 @@ function BillingPage() {
             aria-valuemax={100}
           >
             <div
-              className={`h-full ${percent >= 100 ? "bg-destructive" : "bg-primary"}`}
+              className={`h-full transition-all ${
+                percent >= 100 ? "bg-destructive" : percent >= 80 ? "bg-amber-500" : "bg-primary"
+              }`}
               style={{ width: `${percent}%` }}
             />
           </div>
-          <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+          <p
+            className={`mt-2 font-mono text-[11px] ${
+              atLimit ? "text-destructive" : "text-muted-foreground"
+            }`}
+          >
             {remaining > 0
-              ? `${remaining} scan${remaining === 1 ? "" : "s"} remaining`
-              : subscription?.grace_used_this_period
+              ? `${remaining} scan${remaining === 1 ? "" : "s"} remaining${
+                  periodEnd ? ` — resets ${periodEnd.toLocaleDateString()}` : ""
+                }`
+              : graceUsed
                 ? "Quota reached — further scans are blocked until the next period or an upgrade."
-                : "Quota reached — one grace scan remaining."}
+                : "Quota reached — one grace scan remaining, then scans are blocked."}
           </p>
         </div>
       </section>
