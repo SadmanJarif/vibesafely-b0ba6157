@@ -41,7 +41,7 @@ export const Route = createFileRoute("/trust/$id")({
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
-        { property: "og:type", content: "website" },
+        { property: "og:type", content: "article" },
       ],
     };
   },
