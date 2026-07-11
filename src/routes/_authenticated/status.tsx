@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert, XCircle } from "lucide-react";
 import { listMyScans } from "@/lib/scans.functions";
+import { getObservabilitySnapshot } from "@/lib/observability.functions";
 
 export const Route = createFileRoute("/_authenticated/status")({
   component: StatusPage,
@@ -55,10 +56,16 @@ function StatusPill({ status }: { status: string }) {
 
 function StatusPage() {
   const list = useServerFn(listMyScans);
+  const snapshot = useServerFn(getObservabilitySnapshot);
   const { data, isLoading, refetch, isFetching, error } = useQuery({
     queryKey: ["status", "scans"],
     queryFn: () => list(),
     refetchInterval: 15_000,
+  });
+  const { data: obs } = useQuery({
+    queryKey: ["status", "observability"],
+    queryFn: () => snapshot(),
+    refetchInterval: 30_000,
   });
 
   const [events, setEvents] = useState<ClientEvent[]>([]);
