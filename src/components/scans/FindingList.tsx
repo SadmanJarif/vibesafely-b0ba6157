@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Check, Sparkles } from "lucide-react";
+import { CheckCircle2, Check, Sparkles, Search, X } from "lucide-react";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { FindingCard } from "./FindingCard";
 import { categoryForTitle } from "./utils";
@@ -59,6 +59,9 @@ export const FindingList = memo(function FindingList({
   );
 
   const [groupBy, setGroupBy] = useState<"severity" | "category">("severity");
+  const [query, setQuery] = useState("");
+  const [sevFilter, setSevFilter] = useState<Set<string>>(new Set());
+  const [catFilter, setCatFilter] = useState<Set<FindingCategory>>(new Set());
 
   const overrideMap = useMemo(() => {
     const m = new Map<string, OverrideRow>();
@@ -74,7 +77,18 @@ export const FindingList = memo(function FindingList({
       if (!ov) return true;
       return showDismissed;
     });
-    const sorted = [...visible].sort(
+    const q = query.trim().toLowerCase();
+    const filtered = visible.filter((f) => {
+      if (sevFilter.size > 0 && !sevFilter.has((f.severity ?? "info") as string)) return false;
+      if (catFilter.size > 0 && !catFilter.has((f.category ?? "other") as FindingCategory)) return false;
+      if (q) {
+        const hay = [f.title, f.description, f.evidence, f.location]
+          .filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const sorted = [...filtered].sort(
       (a, b) => SEV_ORDER.indexOf((a.severity ?? "info") as any) - SEV_ORDER.indexOf((b.severity ?? "info") as any),
     );
     const counts = SEV_ORDER.reduce<Record<string, number>>((acc, k) => {
@@ -83,7 +97,33 @@ export const FindingList = memo(function FindingList({
     }, {});
     const dismissedCount = allFindings.filter((f) => overrideMap.has(f.id ?? "")).length;
     return { sorted, counts, dismissedCount };
-  }, [allFindings, overrideMap, showDismissed]);
+  }, [allFindings, overrideMap, showDismissed, query, sevFilter, catFilter]);
+
+  const activeFilterCount = sevFilter.size + catFilter.size + (query.trim() ? 1 : 0);
+  const totalVisibleBeforeFilter = allFindings.filter((f) => {
+    const ov = f.id ? overrideMap.get(f.id) : undefined;
+    return !ov || showDismissed;
+  }).length;
+
+  function toggleSev(k: string) {
+    setSevFilter((prev) => {
+      const next = new Set(prev);
+      next.has(k) ? next.delete(k) : next.add(k);
+      return next;
+    });
+  }
+  function toggleCat(k: FindingCategory) {
+    setCatFilter((prev) => {
+      const next = new Set(prev);
+      next.has(k) ? next.delete(k) : next.add(k);
+      return next;
+    });
+  }
+  function clearFilters() {
+    setQuery("");
+    setSevFilter(new Set());
+    setCatFilter(new Set());
+  }
 
   // Category-grouped view. Uses the same `sorted` (severity-desc) so that
   // within each category, the highest-severity finding leads.
@@ -187,6 +227,108 @@ export const FindingList = memo(function FindingList({
             </button>
           );
         })}
+      </div>
+
+      <div className="no-print mt-4 space-y-3 border border-border bg-card p-4">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search findings by title, description, or evidence…"
+            aria-label="Search findings"
+            className="w-full border border-border bg-background py-2 pl-9 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+          role="group"
+          aria-label="Filter by severity"
+        >
+          <span>severity</span>
+          {SEV_ORDER.map((k) => {
+            const active = sevFilter.has(k);
+            const n = counts[k] ?? 0;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => toggleSev(k)}
+                aria-pressed={active}
+                disabled={n === 0 && !active}
+                className={
+                  "border px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 " +
+                  (active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background hover:text-foreground")
+                }
+              >
+                {k} ({n})
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+          role="group"
+          aria-label="Filter by category"
+        >
+          <span>category</span>
+          {CAT_ORDER.map((k) => {
+            const active = catFilter.has(k);
+            const n = allFindings.filter(
+              (f) => (f.category ?? "other") === k && !overrideMap.has(f.id ?? ""),
+            ).length;
+            if (n === 0 && !active) return null;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => toggleCat(k)}
+                aria-pressed={active}
+                className={
+                  "border px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                  (active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background hover:text-foreground")
+                }
+              >
+                {CATEGORY_LABEL[k]} ({n})
+              </button>
+            );
+          })}
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="flex items-center justify-between border-t border-border pt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <span>
+              showing {sorted.length} of {totalVisibleBeforeFilter}
+            </span>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-primary hover:underline"
+            >
+              clear filters
+            </button>
+          </div>
+        )}
       </div>
 
       {hasPrev && resolvedSincePrev.length > 0 && (
