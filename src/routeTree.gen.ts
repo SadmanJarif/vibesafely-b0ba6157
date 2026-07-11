@@ -33,6 +33,7 @@ import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
 import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
@@ -177,6 +178,11 @@ const ReportTokenRoute = ReportTokenRouteImport.update({
   path: '/report/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidesIsLovableSecureRoute = GuidesIsLovableSecureRouteImport.update({
+  id: '/guides/is-lovable-secure',
+  path: '/guides/is-lovable-secure',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStatusRoute = AuthenticatedStatusRouteImport.update({
   id: '/status',
   path: '/status',
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -367,6 +374,7 @@ export interface FileRoutesByTo {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -418,6 +426,7 @@ export interface FileRoutesById {
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/status': typeof AuthenticatedStatusRoute
+  '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -469,6 +478,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -567,6 +578,7 @@ export interface FileRouteTypes {
     | '/_authenticated/refer'
     | '/_authenticated/settings'
     | '/_authenticated/status'
+    | '/guides/is-lovable-secure'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -609,6 +621,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   ReportTokenRoute: typeof ReportTokenRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
@@ -801,6 +814,13 @@ declare module '@tanstack/react-router' {
       path: '/report/$token'
       fullPath: '/report/$token'
       preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/is-lovable-secure': {
+      id: '/guides/is-lovable-secure'
+      path: '/guides/is-lovable-secure'
+      fullPath: '/guides/is-lovable-secure'
+      preLoaderRoute: typeof GuidesIsLovableSecureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/status': {
@@ -1055,6 +1075,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   ReportTokenRoute: ReportTokenRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
