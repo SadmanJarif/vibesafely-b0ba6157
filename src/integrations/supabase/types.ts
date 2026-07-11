@@ -449,6 +449,7 @@ export type Database = {
       }
       scans: {
         Row: {
+          authorization_ack_at: string | null
           correlated_findings: Json
           created_at: string
           engine_versions: Json
@@ -469,6 +470,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          authorization_ack_at?: string | null
           correlated_findings?: Json
           created_at?: string
           engine_versions?: Json
@@ -489,6 +491,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          authorization_ack_at?: string | null
           correlated_findings?: Json
           created_at?: string
           engine_versions?: Json

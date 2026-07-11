@@ -1,0 +1,1 @@
+ALTER TABLE public.scans ADD COLUMN IF NOT EXISTS authorization_ack_at TIMESTAMPTZ;
