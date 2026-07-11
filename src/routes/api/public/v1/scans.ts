@@ -92,6 +92,25 @@ export const Route = createFileRoute("/api/public/v1/scans")({
           );
         }
 
+        // Monthly tier quota (hard block + 1 grace scan). API scans share
+        // the same bucket as UI scans.
+        const { consumeScanQuota } = await import("@/lib/tier.server");
+        const quota = await consumeScanQuota(caller.userId);
+        if (!quota.allowed) {
+          return withCors(
+            apiErrorResponse(
+              402,
+              `monthly scan quota reached on ${quota.tier_slug} (${quota.quota}/mo). Upgrade at /billing.`,
+            ),
+            {
+              ...rateHeaders,
+              "x-plan-tier": quota.tier_slug,
+              "x-plan-quota": String(quota.quota),
+              "x-plan-used": String(quota.used),
+            },
+          );
+        }
+
         const now = new Date().toISOString();
         const { data: row, error } = await supabaseAdmin
           .from("scans")
