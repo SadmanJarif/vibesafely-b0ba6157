@@ -16,6 +16,7 @@ import { setOverride, clearOverride } from "@/lib/triage.functions";
 import { notifyError } from "@/lib/errors";
 import type { Finding, OverrideRow } from "./types";
 import type { Evidence } from "@/lib/engines/types";
+import { CATEGORY_LABEL } from "@/lib/engines/types";
 import { EvidenceTabs } from "./EvidenceTabs";
 import type { PreferredIde } from "@/lib/ide-detect.functions";
 
@@ -27,7 +28,11 @@ const SEV_ACCENT: Record<string, string> = {
   info: "before:bg-muted-foreground/40",
 };
 
-const IDE_META: Record<PreferredIde, { label: string; preamble: string }> = {
+// The IDE toggle now includes a "Plain" variant — always available, since
+// every v2 finding stores `fix_prompts.plain` as its canonical text.
+type FixIde = PreferredIde | "plain";
+
+const IDE_META: Record<FixIde, { label: string; preamble: string }> = {
   lovable: {
     label: "Lovable",
     preamble: "You are editing this project in Lovable. Apply the following fix using Lovable's file editor — keep changes minimal, respect the existing design system tokens, and don't invent new packages.\n\n",
@@ -40,9 +45,13 @@ const IDE_META: Record<PreferredIde, { label: string; preamble: string }> = {
     label: "Bolt",
     preamble: "You are Bolt.new. Apply this fix inside the WebContainer — install any needed packages, keep the dev server running, and update related config files atomically.\n\n",
   },
+  plain: {
+    label: "Plain",
+    preamble: "",
+  },
 };
 
-const IDE_ORDER: PreferredIde[] = ["lovable", "cursor", "bolt"];
+const IDE_ORDER: FixIde[] = ["lovable", "cursor", "bolt", "plain"];
 
 export const FindingCard = memo(function FindingCard({
   f, host, isNew, override, evidenceV2, confidence, preferredIde,
@@ -57,10 +66,10 @@ export const FindingCard = memo(function FindingCard({
   preferredIde?: PreferredIde;
 }) {
   const [copied, setCopied] = useState(false);
-  const [activeIde, setActiveIde] = useState<PreferredIde>(() => {
+  const [activeIde, setActiveIde] = useState<FixIde>(() => {
     if (typeof window !== "undefined") {
       const stored = window.localStorage.getItem("vibesafely.ide");
-      if (stored === "lovable" || stored === "cursor" || stored === "bolt") return stored;
+      if (stored === "lovable" || stored === "cursor" || stored === "bolt" || stored === "plain") return stored;
     }
     return preferredIde ?? "lovable";
   });
@@ -88,11 +97,14 @@ export const FindingCard = memo(function FindingCard({
   // starts emitting per-IDE variants they'll take precedence; otherwise
   // we prepend a short IDE-specific preamble to the generic prompt so
   // the user can paste it straight into their editor.
-  const promptForIde = (ide: PreferredIde): string | undefined => {
+  const promptForIde = (ide: FixIde): string | undefined => {
     const perIde = f.fix_prompts?.[ide];
     if (typeof perIde === "string" && perIde.length > 0) return perIde;
-    if (typeof f.fix_prompt === "string" && f.fix_prompt.length > 0) {
-      return `${IDE_META[ide].preamble}${f.fix_prompt}`;
+    // v2 findings always carry `fix_prompts.plain`; fall back to the flat
+    // `fix_prompt` for legacy stored scans.
+    const plain = f.fix_prompts?.plain ?? f.fix_prompt;
+    if (typeof plain === "string" && plain.length > 0) {
+      return `${IDE_META[ide].preamble}${plain}`;
     }
     return undefined;
   };
@@ -106,7 +118,7 @@ export const FindingCard = memo(function FindingCard({
     setTimeout(() => setCopied(false), 1500);
   }
 
-  const selectIde = (ide: PreferredIde) => {
+  const selectIde = (ide: FixIde) => {
     setActiveIde(ide);
     if (typeof window !== "undefined") {
       try { window.localStorage.setItem("vibesafely.ide", ide); } catch { /* ignore */ }
@@ -124,6 +136,14 @@ export const FindingCard = memo(function FindingCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityPill severity={f.severity} />
+            {f.category && (
+              <span
+                className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground"
+                title="Finding category"
+              >
+                {CATEGORY_LABEL[f.category] ?? f.category}
+              </span>
+            )}
             {confidence && (
               <span
                 className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground"
@@ -144,6 +164,14 @@ export const FindingCard = memo(function FindingCard({
             )}
           </div>
           <h3 className="mt-3 font-display text-xl tracking-tight">{f.title}</h3>
+          {f.location && (
+            <p
+              className="mt-1 truncate font-mono text-[11px] text-muted-foreground"
+              title={f.location}
+            >
+              {f.location}
+            </p>
+          )}
           {f.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.description}</p>}
           {evidenceV2 && evidenceV2.length > 0 ? (
             <div className="mt-4">
