@@ -34,7 +34,14 @@ const clientShape = z.object({
   sample: z.string().max(1024).optional(),
   disposition: z.string().max(64).optional(),
   statusCode: z.number().int().optional(),
-});
+}).refine(
+  (v) =>
+    v.violatedDirective != null ||
+    v.effectiveDirective != null ||
+    v.blockedURI != null ||
+    v.documentURI != null,
+  { message: "empty csp report" },
+);
 
 export type CspReportRowInput = {
   document_uri: string | null;
