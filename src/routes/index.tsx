@@ -1,18 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, Terminal } from "lucide-react";
+import { ArrowRight, Terminal, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { LazyOnVisible } from "@/components/LazyOnVisible";
 import { SectionSkeleton } from "@/components/SectionSkeleton";
+import { getPublicStats } from "@/lib/public-stats.functions";
 
 // Everything below the fold ships as its own JS chunk. It only mounts once
 // the user scrolls near it, so the hero paints and hydrates without waiting
 // on ~30KB+ of icons, framer-motion sections, table markup, and FAQ copy.
 const LandingBelowFold = lazy(() => import("@/components/LandingBelowFold"));
 
+const publicStatsQuery = queryOptions({
+  queryKey: ["public-stats"],
+  queryFn: () => getPublicStats(),
+  staleTime: 5 * 60_000,
+});
+
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(publicStatsQuery),
   head: () => ({
     meta: [
       { title: "VibeSafely — Security scans for AI-built apps" },
@@ -65,6 +74,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const { data: stats } = useSuspenseQuery(publicStatsQuery);
+  const hasStats =
+    !!stats &&
+    (stats.completed_scans !== null ||
+      stats.secrets_found !== null ||
+      stats.exposed_tables_found !== null ||
+      stats.median_scan_seconds !== null);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
@@ -101,27 +117,80 @@ function Landing() {
               <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                 10 checks · ~2 min · no card
               </p>
+              {/* Legality + sample report + trust — inline, adjacent to CTA */}
+              <div className="mt-8 grid gap-3 text-[12px] leading-relaxed text-muted-foreground sm:grid-cols-2">
+                <div className="flex items-start gap-2 border border-border bg-card/40 p-3">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                  <span>
+                    <strong className="text-foreground">Is this legal?</strong>{" "}
+                    Only scan URLs you own or are authorized to test. Every
+                    scan requires an authorization checkbox. See{" "}
+                    <Link to="/responsible-use" className="text-primary underline">
+                      Responsible Use
+                    </Link>
+                    .
+                  </span>
+                </div>
+                <div className="flex items-start gap-2 border border-border bg-card/40 p-3">
+                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                  <span>
+                    <strong className="text-foreground">See a real report:</strong>{" "}
+                    <Link to="/trust/$id" params={{ id: "heydots" }} className="text-primary underline">
+                      /trust/heydots →
+                    </Link>
+                  </span>
+                </div>
+              </div>
             </div>
             <ScanTerminal />
           </div>
         </section>
 
-        {/* STATS STRIP */}
-        <section className="border-b border-border bg-card/40">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden bg-border md:grid-cols-4">
-            {[
-              { k: "scans run", v: "12,840+" },
-              { k: "secrets recovered", v: "1,732" },
-              { k: "open tables found", v: "488" },
-              { k: "median scan time", v: "94s" },
-            ].map((s) => (
-              <div key={s.k} className="bg-background px-6 py-7">
-                <div className="font-display text-4xl tracking-tight text-foreground">{s.v}</div>
-                <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
+        {/* STATS STRIP — only shows when real numbers are credible.
+            Otherwise we swap in an honest "how we handle your data" trust
+            card so the section carries its weight without inventing metrics. */}
+        {hasStats ? (
+          <section className="border-b border-border bg-card/40" aria-label="Live platform stats">
+            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden bg-border md:grid-cols-4">
+              {[
+                { k: "scans run", v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : null },
+                { k: "secrets found", v: stats.secrets_found !== null ? stats.secrets_found.toLocaleString() : null },
+                { k: "exposed tables found", v: stats.exposed_tables_found !== null ? stats.exposed_tables_found.toLocaleString() : null },
+                { k: "median scan time", v: stats.median_scan_seconds !== null ? `${stats.median_scan_seconds}s` : null },
+              ]
+                .filter((s) => s.v !== null)
+                .map((s) => (
+                  <div key={s.k} className="bg-background px-6 py-7">
+                    <div className="font-display text-4xl tracking-tight text-foreground">{s.v}</div>
+                    <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
+                  </div>
+                ))}
+            </div>
+          </section>
+        ) : (
+          <section className="border-b border-border bg-card/40" aria-label="How we handle your data">
+            <div className="mx-auto max-w-6xl px-6 py-12">
+              <div className="mb-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
+                how we handle your data
               </div>
-            ))}
-          </div>
-        </section>
+              <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-4">
+                {[
+                  { icon: Lock, t: "Secrets truncated", b: "Detected keys stored as last-4 only. Never the full value." },
+                  { icon: ShieldCheck, t: "Encrypted at rest", b: "TLS in transit. AES at rest. No plaintext credentials." },
+                  { icon: Eye, t: "Read-only probes", b: "No writes. No brute force. No destructive payloads." },
+                  { icon: FileText, t: "Delete anytime", b: "Every scan is one click to remove. Account deletion cascades." },
+                ].map((c) => (
+                  <div key={c.t} className="bg-background p-6">
+                    <c.icon className="h-4 w-4 text-primary" strokeWidth={2.5} aria-hidden />
+                    <div className="mt-4 font-display text-lg tracking-tight">{c.t}</div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.b}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/*
           Everything below ships as its own JS chunk and only mounts once
