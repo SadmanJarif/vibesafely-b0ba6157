@@ -52,6 +52,7 @@ import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/sca
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
+import { Route as ApiPublicV1ScansIdRouteImport } from './routes/api/public/v1/scans.$id'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -270,6 +271,11 @@ const ApiPublicCronRunDueScansRoute =
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ScansIdRoute = ApiPublicV1ScansIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicV1ScansRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -313,7 +319,8 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
-  '/api/public/v1/scans': typeof ApiPublicV1ScansRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -356,7 +363,8 @@ export interface FileRoutesByTo {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
-  '/api/public/v1/scans': typeof ApiPublicV1ScansRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -402,7 +410,8 @@ export interface FileRoutesById {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
-  '/api/public/v1/scans': typeof ApiPublicV1ScansRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -449,6 +458,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -492,6 +502,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
   id:
     | '__root__'
     | '/'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -567,7 +579,7 @@ export interface RootRouteChildren {
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
-  ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRoute
+  ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -873,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/scans/$id': {
+      id: '/api/public/v1/scans/$id'
+      path: '/$id'
+      fullPath: '/api/public/v1/scans/$id'
+      preLoaderRoute: typeof ApiPublicV1ScansIdRouteImport
+      parentRoute: typeof ApiPublicV1ScansRoute
+    }
   }
 }
 
@@ -924,6 +943,17 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicV1ScansRouteChildren {
+  ApiPublicV1ScansIdRoute: typeof ApiPublicV1ScansIdRoute
+}
+
+const ApiPublicV1ScansRouteChildren: ApiPublicV1ScansRouteChildren = {
+  ApiPublicV1ScansIdRoute: ApiPublicV1ScansIdRoute,
+}
+
+const ApiPublicV1ScansRouteWithChildren =
+  ApiPublicV1ScansRoute._addFileChildren(ApiPublicV1ScansRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -952,7 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
-  ApiPublicV1ScansRoute: ApiPublicV1ScansRoute,
+  ApiPublicV1ScansRoute: ApiPublicV1ScansRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
