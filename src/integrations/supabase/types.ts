@@ -68,6 +68,66 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_tiers: {
+        Row: {
+          active: boolean
+          created_at: string
+          creem_product_id: string | null
+          description: string | null
+          features: Json
+          id: string
+          interval: string
+          max_api_keys: number
+          monthly_scans: number
+          name: string
+          org_seats: number
+          price_cents: number
+          priority_queue: boolean
+          scheduled_scans: boolean
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          creem_product_id?: string | null
+          description?: string | null
+          features?: Json
+          id?: string
+          interval?: string
+          max_api_keys?: number
+          monthly_scans?: number
+          name: string
+          org_seats?: number
+          price_cents?: number
+          priority_queue?: boolean
+          scheduled_scans?: boolean
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          creem_product_id?: string | null
+          description?: string | null
+          features?: Json
+          id?: string
+          interval?: string
+          max_api_keys?: number
+          monthly_scans?: number
+          name?: string
+          org_seats?: number
+          price_cents?: number
+          priority_queue?: boolean
+          scheduled_scans?: boolean
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       credit_grants: {
         Row: {
           amount: number
@@ -477,6 +537,36 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_periods: {
+        Row: {
+          created_at: string
+          id: string
+          period_end: string
+          period_start: string
+          scans_used: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          period_end: string
+          period_start: string
+          scans_used?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          scans_used?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -495,11 +585,90 @@ export type Database = {
         }
         Relationships: []
       }
+      user_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          creem_customer_id: string | null
+          creem_subscription_id: string | null
+          current_period_end: string | null
+          current_period_start: string | null
+          grace_used_this_period: boolean
+          status: string
+          tier_slug: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          creem_customer_id?: string | null
+          creem_subscription_id?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          grace_used_this_period?: boolean
+          status?: string
+          tier_slug?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          creem_customer_id?: string | null
+          creem_subscription_id?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          grace_used_this_period?: boolean
+          status?: string
+          tier_slug?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_subscriptions_tier_slug_fkey"
+            columns: ["tier_slug"]
+            isOneToOne: false
+            referencedRelation: "billing_tiers"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      consume_scan_quota: { Args: { _user_id: string }; Returns: Json }
+      get_user_tier: {
+        Args: { _user_id: string }
+        Returns: {
+          active: boolean
+          created_at: string
+          creem_product_id: string | null
+          description: string | null
+          features: Json
+          id: string
+          interval: string
+          max_api_keys: number
+          monthly_scans: number
+          name: string
+          org_seats: number
+          price_cents: number
+          priority_queue: boolean
+          scheduled_scans: boolean
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_tiers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
