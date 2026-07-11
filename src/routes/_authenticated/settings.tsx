@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { getNotificationSettings, saveNotificationSettings } from "@/lib/notifications.functions";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — VibeSafely" }] }),
@@ -43,6 +44,22 @@ function SettingsPage() {
           </dl>
         </div>
         <NotificationSettingsCard />
+        <div className="mt-8 rounded-sm border border-border bg-card p-6">
+          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            integrations
+          </div>
+          <h2 className="mt-2 text-lg font-semibold text-foreground">API keys</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Create machine tokens to trigger scans from CI and fetch results
+            over HTTP.
+          </p>
+          <Link
+            to="/api-keys"
+            className="mt-3 inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground hover:border-primary hover:text-foreground"
+          >
+            manage API keys →
+          </Link>
+        </div>
       </main>
     </div>
   );
