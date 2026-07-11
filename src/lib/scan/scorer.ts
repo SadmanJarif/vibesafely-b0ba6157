@@ -1,8 +1,14 @@
 // 0–100 posture score + A–F grade.
-// Weighted by severity × exploitability × exposure, then downweighted by
-// confidence. Pure — no I/O, easy to unit-test.
+// Weighted by severity × confidence × exposure, capped per engine so one
+// noisy category can't crater the total. Pure — no I/O, easy to unit-test.
+//
+// Deterministic: same findings in any order produce the same score/grade
+// (findings are sorted by finding_key before summing to eliminate float drift).
 
-import type { Finding, Severity } from "@/lib/engines/types";
+import type { EngineName, Finding, Severity } from "@/lib/engines/types";
+
+// Bump when the model changes so historical scores stay comparable.
+export const SCORE_VERSION = "2.0.0";
 
 const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 40,
@@ -20,25 +26,101 @@ const CONFIDENCE_MULT: Record<Finding["confidence"], number> = {
 
 // Engines that observe publicly exploitable surface get full weight.
 // Fingerprint / info engines are downweighted (exposure factor).
-const EXPOSURE: Partial<Record<Finding["engine"], number>> = {
+const EXPOSURE: Partial<Record<EngineName, number>> = {
   recon: 0.6,
   "ai-ide": 0.4,
   "client-hygiene": 0.8,
 };
 
+// Max deduction any single engine can contribute to the total. Prevents a
+// site with 12 header nits from scoring worse than one with a live secret.
+const ENGINE_CAP: Partial<Record<EngineName, number>> = {
+  headers: 30,
+  "client-hygiene": 20,
+  recon: 15,
+  "ai-ide": 10,
+  "surface-crawl": 15,
+  transport: 40,
+  secrets: 100, // never cap — a single exposed secret should fail the scan
+  baas: 100,
+  "auth-surface": 60,
+  api: 40,
+  "ai-reviewer": 0, // reviewer never emits scoring findings
+};
+const DEFAULT_ENGINE_CAP = 40;
+
+export interface EngineScore {
+  engine: EngineName;
+  raw: number;    // pre-cap deduction contributed by this engine
+  applied: number; // post-cap deduction that actually reduced the score
+  cap: number;
+  finding_count: number;
+}
+
+export interface ScoreBreakdown {
+  score: number;
+  grade: "A" | "B" | "C" | "D" | "F";
+  score_version: string;
+  total_deduction: number;
+  engine_scores: EngineScore[];
+}
+
+/**
+ * Returns { score, grade } for compatibility with existing callers. For the
+ * full per-engine breakdown, use {@link scoreBreakdown}.
+ */
 export function scoreFindings(findings: Finding[]): {
   score: number;
   grade: "A" | "B" | "C" | "D" | "F";
 } {
-  let deduction = 0;
-  for (const f of findings) {
-    const sev = SEVERITY_WEIGHT[f.severity];
-    const conf = CONFIDENCE_MULT[f.confidence];
+  const b = scoreBreakdown(findings);
+  return { score: b.score, grade: b.grade };
+}
+
+export function scoreBreakdown(findings: Finding[]): ScoreBreakdown {
+  // Sort for determinism — floating math + Map iteration are stable in
+  // modern JS engines but sorting removes any ordering surprise across
+  // engine emission timings.
+  const sorted = [...findings].sort((a, b) =>
+    a.finding_key < b.finding_key ? -1 : a.finding_key > b.finding_key ? 1 : 0,
+  );
+
+  const perEngine = new Map<EngineName, EngineScore>();
+  for (const f of sorted) {
+    const sev = SEVERITY_WEIGHT[f.severity] ?? 0;
+    const conf = CONFIDENCE_MULT[f.confidence] ?? 0;
     const exposure = EXPOSURE[f.engine] ?? 1.0;
-    deduction += sev * conf * exposure;
+    const contribution = sev * conf * exposure;
+
+    const cur = perEngine.get(f.engine) ?? {
+      engine: f.engine,
+      raw: 0,
+      applied: 0,
+      cap: ENGINE_CAP[f.engine] ?? DEFAULT_ENGINE_CAP,
+      finding_count: 0,
+    };
+    cur.raw += contribution;
+    cur.finding_count += 1;
+    perEngine.set(f.engine, cur);
   }
-  const score = Math.max(0, Math.min(100, Math.round(100 - deduction)));
-  return { score, grade: bandGrade(score) };
+
+  let totalDeduction = 0;
+  const engineScores: EngineScore[] = [];
+  for (const entry of perEngine.values()) {
+    entry.applied = Math.min(entry.raw, entry.cap);
+    totalDeduction += entry.applied;
+    engineScores.push(entry);
+  }
+  engineScores.sort((a, b) => b.applied - a.applied);
+
+  const score = Math.max(0, Math.min(100, Math.round(100 - totalDeduction)));
+  return {
+    score,
+    grade: bandGrade(score),
+    score_version: SCORE_VERSION,
+    total_deduction: Math.round(totalDeduction * 100) / 100,
+    engine_scores: engineScores,
+  };
 }
 
 export function bandGrade(score: number): "A" | "B" | "C" | "D" | "F" {
