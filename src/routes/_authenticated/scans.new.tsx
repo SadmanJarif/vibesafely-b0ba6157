@@ -1,15 +1,37 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Globe, Lock, Sparkles, Zap, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft, Globe, Lock, Sparkles, Zap, ShieldCheck,
+  Radar, CheckCircle2, XCircle, ArrowRight, RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RouteError } from "@/components/RouteError";
 import { notifyError } from "@/lib/errors";
-import { createScan } from "@/lib/scans.functions";
+import { createScan, getScan } from "@/lib/scans.functions";
+import { SeverityPill } from "@/components/SeverityPill";
+import { hostFromUrl } from "@/components/scans/utils";
+import type { Finding as ScanFinding } from "@/components/scans/types";
+
+type ScanRow = {
+  id: string;
+  url: string;
+  status: "pending" | "running" | "complete" | "error" | string;
+  type: string;
+  results?: unknown;
+  error?: string | null;
+  score?: number | null;
+  grade?: "A" | "B" | "C" | "D" | "F" | null;
+};
+
+type ScanResults = {
+  findings?: ScanFinding[];
+  summary?: { progress?: string; last_error?: string | null };
+};
 
 export const Route = createFileRoute("/_authenticated/scans/new")({
   head: () => ({ meta: [{ title: "New Scan — VibeSafely" }] }),
@@ -75,9 +97,11 @@ function NewScanPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const createFn = useServerFn(createScan);
+  const getFn = useServerFn(getScan);
   const [tier, setTier] = useState<Tier>("deep");
   const [url, setUrl] = useState("");
   const [ack, setAck] = useState(false);
+  const [runningId, setRunningId] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: (input: { url: string; type: Tier; authorization_ack: true }) =>
@@ -85,11 +109,32 @@ function NewScanPage() {
     onSuccess: (row) => {
       toast.success("Scan started");
       qc.invalidateQueries({ queryKey: ["my-scans"] });
-      if (row?.id) router.navigate({ to: "/scans/$id", params: { id: row.id } });
+      if (row?.id) setRunningId(row.id);
       else router.navigate({ to: "/dashboard" });
     },
     onError: (err) => notifyError(err, "Couldn't start scan."),
   });
+
+  // Inline poll while a scan is running so the same page shows progress →
+  // results without a route hop. Deep-report / triage / PDF still live on
+  // /scans/$id — this page is the "single-flow" launcher.
+  const { data: scan } = useQuery<ScanRow>({
+    queryKey: ["scan", runningId],
+    enabled: !!runningId,
+    queryFn: () => getFn({ data: { id: runningId! } }) as unknown as Promise<ScanRow>,
+    refetchInterval: (q) => {
+      const s = q.state.data?.status;
+      return s === "pending" || s === "running" ? 1500 : false;
+    },
+  });
+
+  const results = (scan?.results ?? {}) as ScanResults;
+  const findings: ScanFinding[] = Array.isArray(results.findings) ? results.findings : [];
+  const counts = useMemo(() => {
+    const c = { critical: 0, high: 0, medium: 0, low: 0, info: 0 } as Record<string, number>;
+    for (const f of findings) c[String(f.severity ?? "info")] = (c[String(f.severity ?? "info")] ?? 0) + 1;
+    return c;
+  }, [findings]);
 
   const active = TIERS.find((t) => t.id === tier)!;
   const ctaLabel =
@@ -114,6 +159,150 @@ function NewScanPage() {
     create.mutate({ url: normalized, type: tier, authorization_ack: true });
   }
 
+  function resetForNext() {
+    setRunningId(null);
+    setUrl("");
+    setAck(false);
+    create.reset();
+  }
+
+  // ─── Runner view: same route, progress + results inline ──────────────────
+  if (runningId) {
+    const host = scan ? hostFromUrl(scan.url) : "";
+    const status = scan?.status ?? "pending";
+    const isRunning = status === "pending" || status === "running";
+    const isComplete = status === "complete";
+    const isError = status === "error";
+    const phase = results.summary?.progress ?? (status === "pending" ? "Queued" : "Probing target");
+
+    return (
+      <main id="main-content" className="mx-auto max-w-3xl px-8 py-12">
+        <div className="flex items-center justify-between">
+          <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+            scan · {scan?.type ?? tier}
+          </div>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-2 font-mono text-[12px] text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
+          </Link>
+        </div>
+        <h1 className="mt-3 font-display text-4xl tracking-tight">
+          {isComplete ? "Scan complete" : isError ? "Scan failed" : "Scanning…"}
+        </h1>
+        <p className="mt-2 font-mono text-[12px] text-muted-foreground">
+          {host || scan?.url}
+        </p>
+
+        {/* Status card */}
+        <section
+          className="mt-8 border border-border bg-card/50 p-6"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-3">
+            {isRunning && (
+              <Radar className="h-5 w-5 animate-pulse text-primary" aria-hidden />
+            )}
+            {isComplete && <CheckCircle2 className="h-5 w-5 text-primary" aria-hidden />}
+            {isError && <XCircle className="h-5 w-5 text-destructive" aria-hidden />}
+            <div className="min-w-0">
+              <div className="font-display text-lg tracking-tight">
+                {isRunning ? phase : isComplete ? "All checks finished" : "Something went wrong"}
+              </div>
+              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                {isError
+                  ? (scan?.error ?? results.summary?.last_error ?? "Unknown scanner error")
+                  : `${findings.length} finding${findings.length === 1 ? "" : "s"} so far`}
+              </div>
+            </div>
+          </div>
+
+          {isRunning && (
+            <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full w-1/3 animate-[shimmer_1.8s_ease-in-out_infinite] bg-primary/70" />
+            </div>
+          )}
+
+          {/* Severity counts */}
+          {findings.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {(["critical", "high", "medium", "low"] as const).map((s) =>
+                counts[s] ? (
+                  <div
+                    key={s}
+                    className="inline-flex items-center gap-2 border border-border bg-background/60 px-2.5 py-1"
+                  >
+                    <SeverityPill severity={s} />
+                    <span className="font-mono text-[12px]">{counts[s]}</span>
+                  </div>
+                ) : null,
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Findings feed */}
+        {findings.length > 0 && (
+          <section className="mt-6 border border-border bg-card/40">
+            <div className="border-b border-border px-5 py-3 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              live findings
+            </div>
+            <ul className="divide-y divide-border">
+              {findings.slice(0, 8).map((f, i) => (
+                <li key={f.id ?? `${i}`} className="flex items-start gap-3 px-5 py-3">
+                  <SeverityPill severity={(f.severity as "critical") ?? "info"} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-mono text-[13px] text-foreground">{f.title}</div>
+                    {f.description && (
+                      <div className="mt-0.5 line-clamp-1 font-mono text-[11px] text-muted-foreground">
+                        {f.description}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {findings.length > 8 && (
+              <div className="border-t border-border px-5 py-2 font-mono text-[11px] text-muted-foreground">
+                +{findings.length - 8} more — see full report
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Actions */}
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {isComplete || isError ? (
+            <>
+              <Button asChild size="lg" className="font-mono">
+                <Link to="/scans/$id" params={{ id: runningId }}>
+                  Open full report <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="font-mono"
+                onClick={resetForNext}
+              >
+                <RotateCcw className="h-4 w-4" /> Start another scan
+              </Button>
+            </>
+          ) : (
+            <Button asChild size="lg" variant="outline" className="font-mono">
+              <Link to="/scans/$id" params={{ id: runningId }}>
+                Open in report view <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  // ─── Config view ─────────────────────────────────────────────────────────
   return (
     <main id="main-content" className="mx-auto max-w-5xl px-8 py-12">
       <Link
@@ -123,6 +312,10 @@ function NewScanPage() {
         <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
       </Link>
       <h1 className="mt-4 font-display text-4xl tracking-tight">Security Check</h1>
+      <p className="mt-2 max-w-2xl font-mono text-[12px] text-muted-foreground">
+        Configure the scan, hit start, and watch progress inline. You'll get
+        a full report the moment it finishes — no page hops in between.
+      </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {TIERS.map((t) => {
