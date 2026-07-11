@@ -41,6 +41,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as ApiPublicCspReportRouteImport } from './routes/api/public/csp-report'
 import { Route as AuthenticatedScansNewRouteImport } from './routes/_authenticated/scans.new'
 import { Route as AuthenticatedScansIdRouteImport } from './routes/_authenticated/scans.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
@@ -211,6 +212,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicCspReportRoute = ApiPublicCspReportRouteImport.update({
+  id: '/api/public/csp-report',
+  path: '/api/public/csp-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedScansNewRoute = AuthenticatedScansNewRouteImport.update({
   id: '/scans/new',
   path: '/scans/new',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
+  '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
+  '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
@@ -381,6 +389,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
   '/_authenticated/scans/new': typeof AuthenticatedScansNewRoute
+  '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
+    | '/api/public/csp-report'
     | '/admin/'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
@@ -466,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
+    | '/api/public/csp-report'
     | '/admin'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
     | '/_authenticated/scans/new'
+    | '/api/public/csp-report'
     | '/_authenticated/admin/'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
@@ -539,6 +551,7 @@ export interface RootRouteChildren {
   ToolsSslRoute: typeof ToolsSslRoute
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
+  ApiPublicCspReportRoute: typeof ApiPublicCspReportRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
@@ -770,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/csp-report': {
+      id: '/api/public/csp-report'
+      path: '/api/public/csp-report'
+      fullPath: '/api/public/csp-report'
+      preLoaderRoute: typeof ApiPublicCspReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/scans/new': {
       id: '/_authenticated/scans/new'
       path: '/scans/new'
@@ -908,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsSslRoute: ToolsSslRoute,
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
+  ApiPublicCspReportRoute: ApiPublicCspReportRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
