@@ -277,17 +277,36 @@ export default function LandingBelowFold() {
         </div>
       </section>
 
-      {/* TESTIMONIAL */}
+      {/* ECOSYSTEM — tools we speak the dialect of */}
       <section className="border-b border-border bg-card/40">
-        <div className="mx-auto max-w-4xl px-6 py-24 text-center">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> word from the trenches
+        <div className="mx-auto max-w-6xl px-6 py-16">
+          <div className="mb-8 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+            speaks the dialect of the tools you already use
           </div>
-          <blockquote className="mt-8 font-display text-4xl leading-[1.1] tracking-tight md:text-5xl">
-            "Found 3 leaked keys and an open <em className="text-primary">profiles</em> table in ninety seconds. The fix prompts dropped straight into Lovable and patched it."
-          </blockquote>
-          <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            — solo founder · lovable build · 2026
+          <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-5">
+            {[
+              { name: "Lovable", href: "https://lovable.dev" },
+              { name: "Bolt", href: "https://bolt.new" },
+              { name: "Cursor", href: "https://cursor.com" },
+              { name: "Supabase", href: "https://supabase.com" },
+              { name: "Vite", href: "https://vitejs.dev" },
+            ].map((p) => (
+              <a
+                key={p.name}
+                href={p.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex items-center justify-center gap-2 bg-background px-6 py-8 font-mono text-[13px] tracking-tight text-foreground/80 transition-colors hover:text-primary"
+              >
+                <span className="grid h-6 w-6 place-items-center border border-border font-mono text-[10px] font-bold text-primary">
+                  //
+                </span>
+                {p.name}
+              </a>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            Not affiliated. VibeSafely detects and generates fix prompts tuned to each stack.
           </p>
         </div>
       </section>
@@ -344,6 +363,9 @@ export default function LandingBelowFold() {
               { q: "Do you support webhooks?", a: "Yes — point us at any Slack-compatible incoming-webhook URL and we'll POST a JSON {text} payload when new critical findings appear." },
               { q: "What happens to scan data?", a: "Findings live in your account. Anything attacker-sensitive (full secrets, raw evidence) is truncated. You can delete a scan at any time." },
               { q: "Is this a replacement for a real pentest?", a: "No. We catch the high-volume, AI-codegen-shaped mistakes that ship daily. For SOC 2 / compliance, pair us with a human pentest once a year." },
+              { q: "Can I legally scan any site?", a: "No — you may only scan URLs you own or have written permission to test. Every scan requires an authorization acknowledgement (checkbox in the UI, authorization_ack:true in the API). See our Responsible Use Policy at /responsible-use." },
+              { q: "How accurate is it? What about false positives?", a: "Every finding ships with severity, evidence, and a confidence tier: confirmed, likely, or possible. Only confirmed + likely findings count toward your grade. Anything you dismiss or mark false-positive stays hidden on future scans." },
+              { q: "How do you handle my scan data?", a: "Secrets are truncated to the last 4 characters before storage — we never persist full keys. Evidence snippets are trimmed to the minimum. Everything is encrypted at rest and you can delete any scan at any time." },
             ].map((item) => (
               <details key={item.q} className="group py-5">
                 <summary
