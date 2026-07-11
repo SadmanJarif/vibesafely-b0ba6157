@@ -1,0 +1,16 @@
+# VibeSafely
+
+> Security scans for AI-built apps. VibeSafely finds exposed keys, open databases and auth holes in apps built with Lovable, Bolt and Cursor, and hands you copy-paste fix prompts.
+
+## Pages
+
+- [Home](/): Product overview, how scans work, and what we catch.
+- [Pricing](/pricing): Free Starter Scan, Deep Scan, and Continuous Protection plans.
+- [Free Security Tools](/tools): Client-side developer utilities (JWT, CORS, CSP, secrets, SSL, and more).
+- [Is Lovable Secure?](/guides/is-lovable-secure): Security hardening guide for apps built on Lovable.
+
+## Legal
+
+- [Privacy Policy](/privacy)
+- [Terms of Service](/terms)
+- [Cookie Policy](/cookies)

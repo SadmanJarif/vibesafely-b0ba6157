@@ -9,7 +9,9 @@ export const Route = createFileRoute("/privacy")({
       { property: "og:title", content: "Privacy Policy — VibeSafely" },
       { property: "og:description", content: "How VibeSafely collects, uses, and protects your data." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/privacy" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/privacy" }],
   }),
   component: PrivacyPage,
 });

@@ -9,7 +9,9 @@ export const Route = createFileRoute("/terms")({
       { property: "og:title", content: "Terms of Service — VibeSafely" },
       { property: "og:description", content: "The terms that govern your use of VibeSafely." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/terms" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/terms" }],
   }),
   component: TermsPage,
 });

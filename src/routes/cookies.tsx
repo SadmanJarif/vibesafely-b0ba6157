@@ -9,7 +9,9 @@ export const Route = createFileRoute("/cookies")({
       { property: "og:title", content: "Cookie Policy — VibeSafely" },
       { property: "og:description", content: "How VibeSafely uses cookies and local storage." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/cookies" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/cookies" }],
   }),
   component: CookiesPage,
 });
