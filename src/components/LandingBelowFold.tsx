@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import {
   ArrowRight, ScanSearch, Bot, AlertTriangle, Lock, Zap,
   Database, Key, ShieldCheck, Eye, Bell,
-  Check, X, Copy, Sparkles, GitBranch, Workflow,
+  Check, X, Copy, GitBranch, Workflow, ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";

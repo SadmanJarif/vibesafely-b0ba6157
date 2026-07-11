@@ -36,6 +36,37 @@ function TermsPage() {
             </p>
           </section>
           <section>
+            <h2 className="text-foreground">Authorization to scan</h2>
+            <p>
+              Every scan you launch requires an explicit acknowledgement that
+              you own the target URL or are authorized in writing by the owner
+              to test it. By checking that box (in the web UI) or setting
+              <code> authorization_ack: true </code> in an API request, you
+              represent and warrant:
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>You have the legal right to authorize security testing of the target URL.</li>
+              <li>You will not use VibeSafely to scan systems you do not own or have permission to test.</li>
+              <li>You accept our <Link to="/responsible-use" className="text-primary">Responsible Use Policy</Link>, which defines the scope of our probes.</li>
+              <li>You will indemnify VibeSafely against any claims arising from scans you launched without proper authorization.</li>
+            </ul>
+            <p>
+              Unauthorized scanning may violate the US Computer Fraud and
+              Abuse Act, the UK Computer Misuse Act, and equivalent laws
+              worldwide. We cooperate with law-enforcement requests where
+              required.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-foreground">Prohibited targets</h2>
+            <p>
+              Even with authorization, do not use VibeSafely against
+              government systems, critical infrastructure, health-care
+              systems, or any target where testing is restricted by law or
+              regulation without explicit legal sign-off.
+            </p>
+          </section>
+          <section>
             <h2 className="text-foreground">Accounts</h2>
             <p>
               You are responsible for keeping your account credentials

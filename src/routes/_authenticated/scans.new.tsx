@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Globe, Lock, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Globe, Lock, Sparkles, Zap, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,9 +77,11 @@ function NewScanPage() {
   const createFn = useServerFn(createScan);
   const [tier, setTier] = useState<Tier>("deep");
   const [url, setUrl] = useState("");
+  const [ack, setAck] = useState(false);
 
   const create = useMutation({
-    mutationFn: (input: { url: string; type: Tier }) => createFn({ data: input }),
+    mutationFn: (input: { url: string; type: Tier; authorization_ack: true }) =>
+      createFn({ data: input }),
     onSuccess: (row) => {
       toast.success("Scan started");
       qc.invalidateQueries({ queryKey: ["my-scans"] });
@@ -97,6 +99,10 @@ function NewScanPage() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!ack) {
+      toast.error("Please confirm you're authorized to scan this URL.");
+      return;
+    }
     let normalized = url.trim();
     if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
     try {
@@ -105,7 +111,7 @@ function NewScanPage() {
       toast.error("Enter a valid URL like https://example.com");
       return;
     }
-    create.mutate({ url: normalized, type: tier });
+    create.mutate({ url: normalized, type: tier, authorization_ack: true });
   }
 
   return (
@@ -193,9 +199,39 @@ function NewScanPage() {
           </div>
         </section>
 
+        <section className="border border-border bg-card/50 p-6">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />
+            <h2 className="font-display text-lg tracking-tight">
+              Authorization to scan
+            </h2>
+          </div>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md border border-border bg-background/40 p-4 hover:bg-background/60">
+            <input
+              type="checkbox"
+              checked={ack}
+              onChange={(e) => setAck(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-primary"
+              aria-describedby="ack-detail"
+            />
+            <span className="text-[13px] leading-relaxed text-foreground/90">
+              I own this URL, or I am authorized in writing by the owner, and
+              I accept the{" "}
+              <Link to="/responsible-use" className="text-primary underline">
+                Responsible Use Policy
+              </Link>
+              .
+            </span>
+          </label>
+          <p id="ack-detail" className="mt-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+            We only send safe, read-only requests at low rate. We never write
+            data, brute-force credentials, or submit destructive payloads.
+          </p>
+        </section>
+
         <Button
           type="submit"
-          disabled={create.isPending}
+          disabled={create.isPending || !ack}
           className="w-full font-mono text-[14px]"
           size="lg"
         >
@@ -206,10 +242,13 @@ function NewScanPage() {
             ? "Recurring subscription. Cancel anytime."
             : "One-time payment. No subscription required."}{" "}
           By proceeding you agree to our{" "}
-          <Link to="/" className="underline hover:text-primary">
+          <Link to="/terms" className="underline hover:text-primary">
             Terms of Service
-          </Link>
-          .
+          </Link>{" "}
+          and{" "}
+          <Link to="/responsible-use" className="underline hover:text-primary">
+            Responsible Use Policy
+          </Link>.
         </p>
       </form>
     </main>
