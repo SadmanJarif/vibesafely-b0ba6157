@@ -5,7 +5,7 @@ import { runStarterScan, runDeepScan, addFixPrompts, generateScanSummary } from 
 import type { Finding as LegacyFinding } from "@/lib/scanner.server";
 import { normalizeLegacyFindings } from "@/lib/engines/normalize";
 import { correlate } from "@/lib/scan/correlator";
-import { scoreFindings, countsBySeverity } from "@/lib/scan/scorer";
+import { scoreBreakdown, countsBySeverity } from "@/lib/scan/scorer";
 import { log } from "@/lib/scan/logger";
 import {
   ENGINE_VERSIONS,
@@ -406,7 +406,8 @@ export async function runScanJob(
       }
     }
     const clusters = correlate(v2Findings);
-    const { score, grade } = scoreFindings(v2Findings);
+    const breakdown = scoreBreakdown(v2Findings);
+    const { score, grade } = breakdown;
     const summary: ScanSummary = {
       grade,
       score,
@@ -463,6 +464,9 @@ export async function runScanJob(
             ai_summary: aiSummary,
             grade,
             score,
+            score_version: breakdown.score_version,
+            engine_scores: breakdown.engine_scores,
+            total_deduction: breakdown.total_deduction,
           },
         },
       });
