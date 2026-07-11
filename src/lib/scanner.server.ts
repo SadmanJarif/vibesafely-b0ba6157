@@ -20,6 +20,28 @@ import { generateText } from "ai";
 
 export type Severity = "low" | "medium" | "high" | "critical";
 
+// v2 standardized category (matches src/lib/engines/types.ts::Category).
+// Kept as a plain string union here so this module has no back-import cycle.
+export type FindingCategory =
+  | "secrets"
+  | "database"
+  | "auth"
+  | "headers"
+  | "files"
+  | "transport"
+  | "cors"
+  | "cookies"
+  | "client"
+  | "other";
+
+// Per-IDE fix-prompt variants — attached to every stored finding.
+export interface FindingFixPrompts {
+  lovable: string;
+  cursor: string;
+  bolt: string;
+  plain: string;
+}
+
 export interface Finding {
   id: string;
   title: string;
@@ -27,6 +49,11 @@ export interface Finding {
   description: string;
   evidence?: string;
   fix_prompt?: string;
+  // v2 additions — always populated for new scans; older stored scans may
+  // lack these until re-scanned.
+  category?: FindingCategory;
+  location?: string;
+  fix_prompts?: FindingFixPrompts;
 }
 
 export interface DiagEntry {
@@ -103,9 +130,32 @@ function add(ctx: ScanContext, partial: Omit<Finding, "id" | "fix_prompt">): voi
   const id = findingKey(partial.title, partial.evidence);
   if (ctx.seen.has(id)) return;
   ctx.seen.add(id);
-  const finding: Finding = { id, fix_prompt: undefined, ...partial };
+  const category = partial.category ?? inferCategory(partial.title);
+  const finding: Finding = {
+    id,
+    fix_prompt: undefined,
+    ...partial,
+    category,
+  };
   ctx.findings.push(finding);
   try { ctx.onFinding?.(finding); } catch { /* streaming hook must never break a probe */ }
+}
+
+// Infer v2 category from a legacy title. Kept in sync with
+// `engineForTitle()` in `src/lib/engines/normalize.ts` — categories are the
+// user-facing view, engines are the execution bucket.
+function inferCategory(title: string): FindingCategory {
+  const t = title.toLowerCase();
+  if (/exposed secret|api key|token|jwt.*privileged/.test(t)) return "secrets";
+  if (/supabase|firebase|s3 bucket|storage bucket|readable by anon|rls/.test(t)) return "database";
+  if (/open redirect|oauth|password reset|reflected|auth endpoint|admin/.test(t)) return "auth";
+  if (/csp|clickjack|frame-ancestors|security header|referrer-policy|permissions-policy|x-content-type/.test(t)) return "headers";
+  if (/cookie/.test(t)) return "cookies";
+  if (/hsts|mixed content|https|tls|cert|redirect chain/.test(t)) return "transport";
+  if (/cors/.test(t)) return "cors";
+  if (/source map|\.env|\.git|backup|config file|directory listing/.test(t)) return "files";
+  if (/sri|jquery|bootstrap|lodash|angular|pii|stack trace|server software|fingerprint/.test(t)) return "client";
+  return "other";
 }
 
 function isBudgetExpired(c: ScanContext): boolean {
