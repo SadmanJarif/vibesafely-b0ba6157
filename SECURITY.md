@@ -73,3 +73,18 @@ the scan detail view.
 
 Email `security@vibesafely.app` with a description and reproduction steps.
 We aim to acknowledge within 48 hours.
+
+## Observability
+
+- `installCspReporter()` (`src/lib/csp-reporter.ts`) is installed in the
+  root route and forwards `SecurityPolicyViolationEvent`s to
+  `POST /api/public/csp-report`. It is deduped by
+  `(directive, blocked, sourceFile, line)` and capped at 25 reports per
+  session so a runaway policy can't DoS the endpoint.
+- Reports land in `public.csp_reports`. IPs are salted-SHA-256 hashed
+  (`CSP_IP_SALT`, first 8 bytes) — no raw IPs stored. Only admins can
+  read the table (`is_admin(auth.uid())` policy).
+- `/status` shows per-user scan stats (success rate, average duration)
+  and — for admins — the last 50 CSP reports plus a 24h count. The
+  observability snapshot is served by `getObservabilitySnapshot`
+  (`src/lib/observability.functions.ts`), gated by `requireSupabaseAuth`.
