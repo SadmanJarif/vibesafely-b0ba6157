@@ -21,7 +21,13 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "Sign in — VibeSafely" },
       { name: "description", content: "Sign in or create your VibeSafely account." },
+      { property: "og:title", content: "Sign in — VibeSafely" },
+      { property: "og:description", content: "Sign in to VibeSafely to run security scans on your AI-built apps." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/auth" },
+      { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/auth" }],
   }),
   component: AuthPage,
 });
