@@ -90,9 +90,9 @@ describe("scoreFindings", () => {
     const b = scoreBreakdown([
       f({ engine: "headers", severity: "critical", confidence: "confirmed", finding_key: "c1" }),
     ]);
-    // critical=40 hits headers cap of 30 → score=70 → B
+    // critical=40 hits headers cap of 30 → score=70 → C (75+ is B)
     expect(b.score).toBe(70);
-    expect(b.grade).toBe("B");
+    expect(b.grade).toBe("C");
   });
 
   it("returns per-engine breakdown sorted by applied deduction", () => {
