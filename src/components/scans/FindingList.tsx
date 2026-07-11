@@ -3,10 +3,42 @@ import { motion } from "framer-motion";
 import { CheckCircle2, Check, Sparkles } from "lucide-react";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { FindingCard } from "./FindingCard";
-import type { Finding, OverrideRow } from "./types";
+import { categoryForTitle } from "./utils";
+import type { Finding, FindingCategory, OverrideRow } from "./types";
 import type { PreferredIde } from "@/lib/ide-detect.functions";
+import { CATEGORY_LABEL } from "@/lib/engines/types";
 
 const SEV_ORDER = ["critical", "high", "medium", "low", "info"] as const;
+const CAT_ORDER: FindingCategory[] = [
+  "secrets",
+  "database",
+  "auth",
+  "transport",
+  "headers",
+  "cors",
+  "cookies",
+  "files",
+  "client",
+  "other",
+];
+
+// Normalize a stored finding into the v2 shape the report UI expects.
+// Legacy scans (pre-Phase C) lack `category`; infer from the title.
+function normalize(f: Finding): Finding {
+  const category: FindingCategory = f.category ?? categoryForTitle(f.title);
+  const plain = f.fix_prompts?.plain ?? f.fix_prompt;
+  return {
+    ...f,
+    category,
+    fix_prompts: {
+      plain,
+      lovable: f.fix_prompts?.lovable ?? plain,
+      cursor: f.fix_prompts?.cursor ?? plain,
+      bolt: f.fix_prompts?.bolt ?? plain,
+      guessed_path: f.fix_prompts?.guessed_path,
+    },
+  };
+}
 
 export const FindingList = memo(function FindingList({
   results, scanId, host, overrides, prevIds, hasPrev, resolvedSincePrev, preferredIde,
@@ -21,9 +53,12 @@ export const FindingList = memo(function FindingList({
   preferredIde?: PreferredIde;
 }) {
   const allFindings: Finding[] = useMemo(
-    () => (Array.isArray(results?.findings) ? results.findings : []),
+    () =>
+      (Array.isArray(results?.findings) ? results.findings : []).map(normalize),
     [results],
   );
+
+  const [groupBy, setGroupBy] = useState<"severity" | "category">("severity");
 
   const overrideMap = useMemo(() => {
     const m = new Map<string, OverrideRow>();
@@ -49,6 +84,22 @@ export const FindingList = memo(function FindingList({
     const dismissedCount = allFindings.filter((f) => overrideMap.has(f.id ?? "")).length;
     return { sorted, counts, dismissedCount };
   }, [allFindings, overrideMap, showDismissed]);
+
+  // Category-grouped view. Uses the same `sorted` (severity-desc) so that
+  // within each category, the highest-severity finding leads.
+  const byCategory = useMemo(() => {
+    const m = new Map<FindingCategory, Finding[]>();
+    for (const f of sorted) {
+      const c = (f.category ?? "other") as FindingCategory;
+      const arr = m.get(c) ?? [];
+      arr.push(f);
+      m.set(c, arr);
+    }
+    return CAT_ORDER.filter((c) => (m.get(c) ?? []).length > 0).map((c) => ({
+      category: c,
+      findings: m.get(c) as Finding[],
+    }));
+  }, [sorted]);
 
   if (allFindings.length === 0) {
     return (
@@ -111,6 +162,33 @@ export const FindingList = memo(function FindingList({
         </div>
       )}
 
+      <div
+        className="no-print mt-6 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+        role="group"
+        aria-label="Group findings by"
+      >
+        <span>group by</span>
+        {(["severity", "category"] as const).map((k) => {
+          const active = groupBy === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setGroupBy(k)}
+              aria-pressed={active}
+              className={
+                "border px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                (active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background hover:text-foreground")
+              }
+            >
+              {k}
+            </button>
+          );
+        })}
+      </div>
+
       {hasPrev && resolvedSincePrev.length > 0 && (
         <div className="mt-6 border border-primary/40 bg-primary/5 p-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">resolved since last scan</p>
@@ -125,28 +203,70 @@ export const FindingList = memo(function FindingList({
         </div>
       )}
 
-      <motion.div
-        className="mt-8 space-y-3"
-        initial="hidden"
-        animate="show"
-        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035 } } }}
-      >
-        {sorted.map((f, i) => (
-          <motion.div
-            key={f.id ?? i}
-            variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-          >
-            <FindingCard
-              f={f}
-              host={host}
-              scanId={scanId}
-              isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
-              override={f.id ? overrideMap.get(f.id) : undefined}
-              preferredIde={preferredIde}
-            />
-          </motion.div>
-        ))}
-      </motion.div>
+      {groupBy === "severity" ? (
+        <motion.div
+          className="mt-6 space-y-3"
+          initial="hidden"
+          animate="show"
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035 } } }}
+        >
+          {sorted.map((f, i) => (
+            <motion.div
+              key={f.id ?? i}
+              variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+            >
+              <FindingCard
+                f={f}
+                host={host}
+                scanId={scanId}
+                isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
+                override={f.id ? overrideMap.get(f.id) : undefined}
+                preferredIde={preferredIde}
+              />
+            </motion.div>
+          ))}
+        </motion.div>
+      ) : (
+        <div className="mt-6 space-y-8">
+          {byCategory.map((group) => (
+            <section key={group.category} aria-labelledby={`cat-${group.category}`}>
+              <header className="mb-3 flex items-center gap-3 border-b border-border pb-2">
+                <h3
+                  id={`cat-${group.category}`}
+                  className="font-display text-lg tracking-tight"
+                >
+                  {CATEGORY_LABEL[group.category]}
+                </h3>
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  {group.findings.length} finding{group.findings.length === 1 ? "" : "s"}
+                </span>
+              </header>
+              <motion.div
+                className="space-y-3"
+                initial="hidden"
+                animate="show"
+                variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}
+              >
+                {group.findings.map((f, i) => (
+                  <motion.div
+                    key={f.id ?? `${group.category}-${i}`}
+                    variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                  >
+                    <FindingCard
+                      f={f}
+                      host={host}
+                      scanId={scanId}
+                      isNew={hasPrev && !!f.id && !prevIds.has(f.id)}
+                      override={f.id ? overrideMap.get(f.id) : undefined}
+                      preferredIde={preferredIde}
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+            </section>
+          ))}
+        </div>
+      )}
 
       <ScanDiagnostics diag={(results?._diag as { check: string; error: string }[] | undefined) ?? []} />
     </div>

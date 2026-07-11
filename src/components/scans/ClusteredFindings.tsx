@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ChevronDown, Layers } from "lucide-react";
 import { SeverityPill } from "@/components/SeverityPill";
 import { FindingCard } from "./FindingCard";
+import { categoryForTitle } from "./utils";
 import type { Finding as LegacyFinding, OverrideRow } from "./types";
 import type { Cluster, Evidence, Severity } from "@/lib/engines/types";
 import type { PreferredIde } from "@/lib/ide-detect.functions";
@@ -158,7 +159,23 @@ export const ClusteredFindings = memo(function ClusteredFindings({
 
   const legacyById = useMemo(() => {
     const m = new Map<string, LegacyFinding>();
-    for (const f of legacyFindings) if (f.id) m.set(f.id, f);
+    for (const f of legacyFindings) {
+      if (!f.id) continue;
+      // Normalize into the v2 shape so the FindingCard always sees a
+      // category + a full fix_prompts.{lovable,cursor,bolt,plain} block.
+      const plain = f.fix_prompts?.plain ?? f.fix_prompt;
+      m.set(f.id, {
+        ...f,
+        category: f.category ?? categoryForTitle(f.title),
+        fix_prompts: {
+          plain,
+          lovable: f.fix_prompts?.lovable ?? plain,
+          cursor: f.fix_prompts?.cursor ?? plain,
+          bolt: f.fix_prompts?.bolt ?? plain,
+          guessed_path: f.fix_prompts?.guessed_path,
+        },
+      });
+    }
     return m;
   }, [legacyFindings]);
 
