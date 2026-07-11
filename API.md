@@ -88,6 +88,95 @@ Public by design. Anyone can POST; only admins can `SELECT` (see
 `getObservabilitySnapshot`). Malformed payloads return `202 Ignored` so
 the browser doesn't retry.
 
+## CI integrations — Public API v1
+
+Machine-to-machine surface for triggering scans and fetching results from
+CI pipelines and scripts. All routes live under `/api/public/v1/`, accept
+`Bearer` tokens created at `/api-keys`, and respond in JSON.
+
+### Authentication
+
+Send the token in the standard `Authorization` header:
+
+```
+Authorization: Bearer vs_<prefix>.<secret>
+```
+
+Tokens are shown once at creation. VibeSafely stores only the SHA-256 hash
+plus the 8-character prefix so a lost token cannot be recovered — revoke it
+and create a new one. Each user can hold up to 10 active keys.
+
+Every response includes:
+
+```
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: <n>
+X-RateLimit-Reset: <unix-seconds>
+```
+
+Rate limit: 60 requests per minute per key. Exceeding it returns `429`.
+In-flight scan concurrency is capped at 5 per user (same as the web UI).
+
+### `POST /api/public/v1/scans`
+
+Create and start a scan. Body:
+
+```json
+{ "url": "https://example.com", "type": "starter" }
+```
+
+`type` is one of `starter` (default), `deep`, or `continuous`.
+
+Response `202 Accepted` includes `id`, `status`, and `status_url` /
+`findings_url` for polling.
+
+### `GET /api/public/v1/scans/:id`
+
+Returns scan status, score, grade, per-engine breakdown, and severity
+counts. Poll every 5–10s until `status` is `complete`, `error`, or
+`cancelled`. `404` if the scan belongs to another user.
+
+### `GET /api/public/v1/scans/:id/findings`
+
+Full findings list. Filter with `?min_severity=high` (values:
+`critical`, `high`, `medium`, `low`, `info`).
+
+### Example — GitHub Actions
+
+```yaml
+name: VibeSafely
+on: [push]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kick off scan
+        run: |
+          SCAN_ID=$(curl -sS -X POST https://vibesafely.lovable.app/api/public/v1/scans \
+            -H "Authorization: Bearer $VIBESAFELY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"url":"https://staging.example.com","type":"starter"}' | jq -r .id)
+          echo "SCAN_ID=$SCAN_ID" >> "$GITHUB_ENV"
+
+      - name: Wait for result & fail on critical/high
+        run: |
+          for i in $(seq 1 60); do
+            RES=$(curl -sS https://vibesafely.lovable.app/api/public/v1/scans/$SCAN_ID \
+              -H "Authorization: Bearer $VIBESAFELY_TOKEN")
+            STATUS=$(echo "$RES" | jq -r .status)
+            [ "$STATUS" = "complete" ] && break
+            [ "$STATUS" = "error" ] && { echo "$RES"; exit 1; }
+            sleep 5
+          done
+          CRIT=$(echo "$RES" | jq -r .severity_counts.critical)
+          HIGH=$(echo "$RES" | jq -r .severity_counts.high)
+          if [ "$CRIT" != "0" ] || [ "$HIGH" != "0" ]; then
+            echo "Blocking: $CRIT critical / $HIGH high" && exit 1
+          fi
+        env:
+          VIBESAFELY_TOKEN: ${{ secrets.VIBESAFELY_TOKEN }}
+```
+
 ### Public trust page
 
 `/trust/<scanId>` — a same-origin React route, not part of the API, but

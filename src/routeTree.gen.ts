@@ -39,6 +39,7 @@ import { Route as AuthenticatedProtectRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
+import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as ApiPublicCspReportRouteImport } from './routes/api/public/csp-report'
@@ -48,9 +49,12 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
+import { Route as ApiPublicV1ScansIdRouteImport } from './routes/api/public/v1/scans.$id'
+import { Route as ApiPublicV1ScansIdFindingsRouteImport } from './routes/api/public/v1/scans.$id.findings'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -202,6 +206,11 @@ const AuthenticatedBillingRoute = AuthenticatedBillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -248,6 +257,11 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicV1ScansRoute = ApiPublicV1ScansRouteImport.update({
+  id: '/api/public/v1/scans',
+  path: '/api/public/v1/scans',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicToolsHeadersRoute = ApiPublicToolsHeadersRouteImport.update({
   id: '/api/public/tools/headers',
   path: '/api/public/tools/headers',
@@ -264,6 +278,17 @@ const ApiPublicCronRunDueScansRoute =
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ScansIdRoute = ApiPublicV1ScansIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicV1ScansRoute,
+} as any)
+const ApiPublicV1ScansIdFindingsRoute =
+  ApiPublicV1ScansIdFindingsRouteImport.update({
+    id: '/findings',
+    path: '/findings',
+    getParentRoute: () => ApiPublicV1ScansIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -273,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -307,6 +333,9 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
+  '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -315,6 +344,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -349,6 +379,9 @@ export interface FileRoutesByTo {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
+  '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -360,6 +393,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
@@ -394,6 +428,9 @@ export interface FileRoutesById {
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
+  '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
+  '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -405,6 +442,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/admin'
+    | '/api-keys'
     | '/billing'
     | '/dashboard'
     | '/notifications'
@@ -439,6 +477,9 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
+    | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
+    | '/api/public/v1/scans/$id/findings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -447,6 +488,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/api-keys'
     | '/billing'
     | '/dashboard'
     | '/notifications'
@@ -481,6 +523,9 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
+    | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
+    | '/api/public/v1/scans/$id/findings'
   id:
     | '__root__'
     | '/'
@@ -491,6 +536,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/api-keys'
     | '/_authenticated/billing'
     | '/_authenticated/dashboard'
     | '/_authenticated/notifications'
@@ -525,6 +571,9 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
+    | '/api/public/v1/scans'
+    | '/api/public/v1/scans/$id'
+    | '/api/public/v1/scans/$id/findings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -555,6 +604,7 @@ export interface RootRouteChildren {
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
+  ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -769,6 +819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBillingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/api-keys': {
+      id: '/_authenticated/api-keys'
+      path: '/api-keys'
+      fullPath: '/api-keys'
+      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -832,6 +889,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/v1/scans': {
+      id: '/api/public/v1/scans'
+      path: '/api/public/v1/scans'
+      fullPath: '/api/public/v1/scans'
+      preLoaderRoute: typeof ApiPublicV1ScansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/tools/headers': {
       id: '/api/public/tools/headers'
       path: '/api/public/tools/headers'
@@ -852,6 +916,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/cron/run-due-scans'
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/scans/$id': {
+      id: '/api/public/v1/scans/$id'
+      path: '/$id'
+      fullPath: '/api/public/v1/scans/$id'
+      preLoaderRoute: typeof ApiPublicV1ScansIdRouteImport
+      parentRoute: typeof ApiPublicV1ScansRoute
+    }
+    '/api/public/v1/scans/$id/findings': {
+      id: '/api/public/v1/scans/$id/findings'
+      path: '/findings'
+      fullPath: '/api/public/v1/scans/$id/findings'
+      preLoaderRoute: typeof ApiPublicV1ScansIdFindingsRouteImport
+      parentRoute: typeof ApiPublicV1ScansIdRoute
     }
   }
 }
@@ -877,6 +955,7 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
@@ -890,6 +969,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
@@ -903,6 +983,28 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface ApiPublicV1ScansIdRouteChildren {
+  ApiPublicV1ScansIdFindingsRoute: typeof ApiPublicV1ScansIdFindingsRoute
+}
+
+const ApiPublicV1ScansIdRouteChildren: ApiPublicV1ScansIdRouteChildren = {
+  ApiPublicV1ScansIdFindingsRoute: ApiPublicV1ScansIdFindingsRoute,
+}
+
+const ApiPublicV1ScansIdRouteWithChildren =
+  ApiPublicV1ScansIdRoute._addFileChildren(ApiPublicV1ScansIdRouteChildren)
+
+interface ApiPublicV1ScansRouteChildren {
+  ApiPublicV1ScansIdRoute: typeof ApiPublicV1ScansIdRouteWithChildren
+}
+
+const ApiPublicV1ScansRouteChildren: ApiPublicV1ScansRouteChildren = {
+  ApiPublicV1ScansIdRoute: ApiPublicV1ScansIdRouteWithChildren,
+}
+
+const ApiPublicV1ScansRouteWithChildren =
+  ApiPublicV1ScansRoute._addFileChildren(ApiPublicV1ScansRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -932,17 +1034,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
+  ApiPublicV1ScansRoute: ApiPublicV1ScansRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
