@@ -9,6 +9,9 @@ import type {
   Confidence,
   Severity,
   EngineName,
+  StandardFinding,
+  Category,
+  FixPrompts,
 } from "@/lib/engines/types";
 import { ENGINE_VERSIONS } from "./registry.server";
 
@@ -94,8 +97,63 @@ export function normalizeLegacyFindings(
       references: [],
       first_seen_at: opts.nowIso,
       last_seen_at: opts.nowIso,
-      fix_prompts: l.fix_prompt ? { plain: l.fix_prompt } : undefined,
+      fix_prompts: l.fix_prompts
+        ? {
+            plain: l.fix_prompts.plain,
+            lovable: l.fix_prompts.lovable,
+            cursor: l.fix_prompts.cursor,
+            bolt: l.fix_prompts.bolt,
+          }
+        : l.fix_prompt
+          ? { plain: l.fix_prompt }
+          : undefined,
     });
   }
   return out;
+}
+
+// Project a legacy scanner Finding into the v2 StandardFinding shape used
+// by the report UI. Category comes from the scanner's inferred category
+// (falling back to a title heuristic for older stored findings); fix_prompts
+// are guaranteed to have all four IDE variants (falls back to `plain`).
+export function toStandardFinding(
+  l: LegacyFinding,
+  opts: { scanId?: string; nowIso: string },
+): StandardFinding {
+  const category = (l.category as Category | undefined) ?? categoryForTitle(l.title);
+  const plain = l.fix_prompts?.plain ?? l.fix_prompt ?? "";
+  const fix_prompts: FixPrompts = {
+    plain,
+    lovable: l.fix_prompts?.lovable ?? plain,
+    cursor: l.fix_prompts?.cursor ?? plain,
+    bolt: l.fix_prompts?.bolt ?? plain,
+  };
+  return {
+    id: l.id,
+    scan_id: opts.scanId,
+    severity: l.severity,
+    category,
+    title: l.title,
+    location: l.location ?? "",
+    evidence: l.evidence ?? l.description,
+    fix_prompt: plain,
+    fix_prompts,
+    status: "open",
+    first_seen: opts.nowIso,
+    last_seen: opts.nowIso,
+  };
+}
+
+function categoryForTitle(title: string): Category {
+  const t = title.toLowerCase();
+  if (/exposed secret|api key|token|jwt.*privileged/.test(t)) return "secrets";
+  if (/supabase|firebase|s3 bucket|storage bucket|readable by anon|rls/.test(t)) return "database";
+  if (/open redirect|oauth|password reset|reflected|auth endpoint|admin/.test(t)) return "auth";
+  if (/csp|clickjack|frame-ancestors|security header|referrer-policy|permissions-policy|x-content-type/.test(t)) return "headers";
+  if (/cookie/.test(t)) return "cookies";
+  if (/hsts|mixed content|https|tls|cert|redirect chain/.test(t)) return "transport";
+  if (/cors/.test(t)) return "cors";
+  if (/source map|\.env|\.git|backup|config file|directory listing/.test(t)) return "files";
+  if (/sri|jquery|bootstrap|lodash|angular|pii|stack trace|server software|fingerprint/.test(t)) return "client";
+  return "other";
 }
