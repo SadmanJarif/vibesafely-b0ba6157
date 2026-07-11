@@ -48,6 +48,26 @@ function AuthPage() {
   const retryBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasChecking = useRef(true);
 
+  // Detect a silent OAuth failure: the user clicked "continue with google",
+  // was bounced to the provider, and landed back here without a session.
+  // On non-Lovable-hosted origins the managed OAuth broker (/~oauth/*) 404s
+  // and the redirect completes with no tokens set. Surface a real message
+  // instead of silently sitting on the sign-in screen.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const flag = sessionStorage.getItem("vs.oauth.inflight");
+    if (!flag) return;
+    sessionStorage.removeItem("vs.oauth.inflight");
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) return;
+      setLastAction("google");
+      setError(
+        "Google returned without a session. If you're on a custom domain, it must be connected through Lovable — the OAuth broker doesn't run on other hosts.",
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // After session check completes, move focus to the email field so
   // keyboard/screen-reader users land in the form.
   useEffect(() => {
