@@ -22,7 +22,15 @@ import {
 import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — VibeSafely" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — VibeSafely" },
+      { name: "description", content: "Your VibeSafely workspace: run scans, review findings, and track fixes across your AI-built apps." },
+      { property: "og:title", content: "Dashboard — VibeSafely" },
+      { property: "og:description", content: "Run scans and track security findings across your AI-built apps." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Dashboard,
   errorComponent: ({ error, reset }) => (
     <RouteError error={error} reset={reset} title="We couldn't load your workspace" />
