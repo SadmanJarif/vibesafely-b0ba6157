@@ -49,6 +49,7 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/webhooks/creem'
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
@@ -257,6 +258,11 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicWebhooksCreemRoute = ApiPublicWebhooksCreemRouteImport.update({
+  id: '/api/public/webhooks/creem',
+  path: '/api/public/webhooks/creem',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1ScansRoute = ApiPublicV1ScansRouteImport.update({
   id: '/api/public/v1/scans',
   path: '/api/public/v1/scans',
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/webhooks/creem': typeof ApiPublicWebhooksCreemRoute
   '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
   '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
@@ -380,6 +387,7 @@ export interface FileRoutesByTo {
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/webhooks/creem': typeof ApiPublicWebhooksCreemRoute
   '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
   '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
@@ -429,6 +437,7 @@ export interface FileRoutesById {
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
+  '/api/public/webhooks/creem': typeof ApiPublicWebhooksCreemRoute
   '/api/public/v1/scans/$id': typeof ApiPublicV1ScansIdRouteWithChildren
   '/api/public/v1/scans/$id/findings': typeof ApiPublicV1ScansIdFindingsRoute
 }
@@ -478,6 +487,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/webhooks/creem'
     | '/api/public/v1/scans/$id'
     | '/api/public/v1/scans/$id/findings'
   fileRoutesByTo: FileRoutesByTo
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/webhooks/creem'
     | '/api/public/v1/scans/$id'
     | '/api/public/v1/scans/$id/findings'
   id:
@@ -572,6 +583,7 @@ export interface FileRouteTypes {
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
+    | '/api/public/webhooks/creem'
     | '/api/public/v1/scans/$id'
     | '/api/public/v1/scans/$id/findings'
   fileRoutesById: FileRoutesById
@@ -605,6 +617,7 @@ export interface RootRouteChildren {
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
   ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRouteWithChildren
+  ApiPublicWebhooksCreemRoute: typeof ApiPublicWebhooksCreemRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -889,6 +902,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/webhooks/creem': {
+      id: '/api/public/webhooks/creem'
+      path: '/api/public/webhooks/creem'
+      fullPath: '/api/public/webhooks/creem'
+      preLoaderRoute: typeof ApiPublicWebhooksCreemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/scans': {
       id: '/api/public/v1/scans'
       path: '/api/public/v1/scans'
@@ -1035,6 +1055,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
   ApiPublicV1ScansRoute: ApiPublicV1ScansRouteWithChildren,
+  ApiPublicWebhooksCreemRoute: ApiPublicWebhooksCreemRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

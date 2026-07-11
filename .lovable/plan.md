@@ -1,5 +1,19 @@
 # VibeSafely — Scanner Hardening & Auth Fix Plan (7 Phases)
 
+> **Phase 8 (add-on) — Billing tiers via Creem.io** *(shipped)*
+>
+> - DB: `billing_tiers`, `user_subscriptions`, `usage_periods`; helpers `get_user_tier(uid)` and `consume_scan_quota(uid)` (hard block + 1 grace scan).
+> - Seeded tiers: Free (5 scans/mo, 1 API key), Pro (100 scans/mo, 5 API keys, scheduled scans), Team (1,000 scans/mo, 25 API keys, priority queue, org seats).
+> - Server: `src/lib/tier.server.ts`, `src/lib/billing.server.ts` (Creem client + HMAC verify), `src/lib/billing.functions.ts` (`getMyBilling`, `startCheckout`, `openBillingPortal`).
+> - Enforcement wired into `createScan` (UI) and `POST /api/public/v1/scans` (CI) — both share one monthly bucket. API-key creation is capped by `tier.max_api_keys` instead of hardcoded 10.
+> - Webhook: `POST /api/public/webhooks/creem` — verifies signature, upserts `user_subscriptions`, downgrades to free on cancel, resets grace on period rollover.
+> - UI: `/billing` shows current tier, usage bar, plan grid with checkout, billing-portal link.
+> - **Secrets to add later**: `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET`. Also fill `billing_tiers.creem_product_id` for `pro`/`team` (admin can UPDATE via SQL or add a small admin UI).
+> - Webhook URL for Creem dashboard: `https://vibesafely.lovable.app/api/public/webhooks/creem`.
+
+---
+
+
 Goal: make sign-in reliable on the deployed domain, then rebuild the scan pipeline so scans actually run to completion, findings are accurate, scoring is defensible, and failures are observable.
 
 ---

@@ -31,14 +31,19 @@ export const createApiKey = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // Cap at 10 active keys per user.
+    // Tier-based cap on active API keys.
+    const { getEffectiveTier } = await import("@/lib/tier.server");
+    const tier = await getEffectiveTier(supabase, userId);
+    const maxKeys = tier.max_api_keys ?? 0;
     const { count } = await supabase
       .from("api_keys")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .is("revoked_at", null);
-    if ((count ?? 0) >= 10) {
-      throw new Error("You already have 10 active API keys. Revoke one before creating another.");
+    if ((count ?? 0) >= maxKeys) {
+      throw new Error(
+        `Your ${tier.name} plan allows ${maxKeys} API key${maxKeys === 1 ? "" : "s"}. Upgrade on /billing or revoke one to create another.`,
+      );
     }
 
     const { mintApiToken, sha256Hex } = await import("@/lib/api-auth.server");

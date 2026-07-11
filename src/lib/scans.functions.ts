@@ -64,6 +64,15 @@ export const createScan = createServerFn({ method: "POST" })
       throw new Error("You have too many in-flight scans. Wait for current scans to finish.");
     }
 
+    // Monthly quota (tier-based, hard block + 1 grace scan).
+    const { consumeScanQuota } = await import("@/lib/tier.server");
+    const quota = await consumeScanQuota(userId);
+    if (!quota.allowed) {
+      throw new Error(
+        `Monthly scan quota reached (${quota.quota} on ${quota.tier_slug}). Upgrade your plan on /billing to run more scans.`,
+      );
+    }
+
     const { data: row, error } = await supabase
       .from("scans")
       .insert({
