@@ -69,6 +69,25 @@ Returns a small SVG badge for embedding. The `scanId` may be suffixed with
 `Cache-Control: public, max-age=60` so it refreshes shortly after each new
 scan.
 
+### `POST /api/public/csp-report`
+
+CSP violation sink for the client-side reporter installed in
+`src/routes/__root.tsx` via `installCspReporter()`. Accepts three payload
+shapes:
+
+- Legacy `report-uri` body — `{ "csp-report": { "document-uri": ..., ... } }`
+- Reporting API array — `[{ type: "csp-violation", body: { ... } }]`
+- Client shape emitted by `csp-reporter.ts` — flat camelCase JSON
+
+Fields are normalized by `parseCspReport()` (`src/lib/csp-report-parse.ts`)
+and inserted into `public.csp_reports` via the service-role client. The
+caller's IP is hashed with `CSP_IP_SALT` (SHA-256, first 8 bytes) before
+storage — no raw IPs land in the database.
+
+Public by design. Anyone can POST; only admins can `SELECT` (see
+`getObservabilitySnapshot`). Malformed payloads return `202 Ignored` so
+the browser doesn't retry.
+
 ### Public trust page
 
 `/trust/<scanId>` — a same-origin React route, not part of the API, but
