@@ -22,7 +22,10 @@ export const Route = createFileRoute("/tools/")({
         content:
           "Quick security checks for developers. No signup, no data stored — just paste and go.",
       },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vibesafely.lovable.app/tools" },
     ],
+    links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/tools" }],
   }),
   component: ToolsHub,
 });
