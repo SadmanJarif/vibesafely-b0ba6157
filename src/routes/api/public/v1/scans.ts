@@ -22,6 +22,12 @@ const bodySchema = z.object({
     .max(2048)
     .refine((v) => /^https?:\/\//i.test(v), "URL must start with http:// or https://"),
   type: z.enum(["starter", "deep", "continuous"]).default("starter"),
+  authorization_ack: z.literal(true, {
+    errorMap: () => ({
+      message:
+        "authorization_ack must be true — you must confirm you own or are authorized to scan this URL. See /responsible-use.",
+    }),
+  }),
 });
 
 function normalizeUrl(value: string): string {
@@ -120,6 +126,7 @@ export const Route = createFileRoute("/api/public/v1/scans")({
             type: parsed.data.type,
             status: "running",
             started_at: now,
+            authorization_ack_at: now,
             results: {
               summary: {
                 progress: "launching scanner",

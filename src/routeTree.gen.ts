@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as CookiesRouteImport } from './routes/cookies'
@@ -67,6 +68,11 @@ const TermsRoute = TermsRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
+  id: '/responsible-use',
+  path: '/responsible-use',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -314,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -364,6 +371,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
@@ -415,6 +423,7 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/responsible-use': typeof ResponsibleUseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -467,6 +476,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/responsible-use'
     | '/sitemap.xml'
     | '/terms'
     | '/admin'
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/responsible-use'
     | '/sitemap.xml'
     | '/terms'
     | '/api-keys'
@@ -567,6 +578,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/pricing'
     | '/privacy'
+    | '/responsible-use'
     | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/admin'
@@ -619,6 +631,7 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResponsibleUseRoute: typeof ResponsibleUseRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
@@ -660,6 +673,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/responsible-use': {
+      id: '/responsible-use'
+      path: '/responsible-use'
+      fullPath: '/responsible-use'
+      preLoaderRoute: typeof ResponsibleUseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1073,6 +1093,7 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ResponsibleUseRoute: ResponsibleUseRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
@@ -1102,13 +1123,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

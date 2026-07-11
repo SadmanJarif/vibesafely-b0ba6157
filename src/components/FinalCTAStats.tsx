@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const STATS = [
-  { v: "12×", k: "faster fix loop" },
+  { v: "10", k: "checks in starter scan" },
   { v: "<2 min", k: "to first finding" },
   { v: "0", k: "install steps" },
   { v: "100%", k: "external attacker view" },

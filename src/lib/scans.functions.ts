@@ -28,7 +28,17 @@ function normalizeTargetUrl(value: string): string {
 export const createScan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({ url: urlSchema, type: scanTypeSchema }).parse(input),
+    z
+      .object({
+        url: urlSchema,
+        type: scanTypeSchema,
+        authorization_ack: z.literal(true, {
+          errorMap: () => ({
+            message: "You must confirm you are authorized to scan this URL.",
+          }),
+        }),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -81,6 +91,7 @@ export const createScan = createServerFn({ method: "POST" })
         type: data.type,
         status: "running",
         started_at: now,
+        authorization_ack_at: now,
         error: null,
         results: {
           summary: {

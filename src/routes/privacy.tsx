@@ -36,6 +36,16 @@ function PrivacyPage() {
             </p>
           </section>
           <section>
+            <h2 className="text-foreground">How scan data is handled</h2>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>Detected secrets are <strong>truncated to the last 4 characters</strong> before storage. We never persist full API keys, tokens, or credentials.</li>
+              <li>Raw evidence snippets are trimmed to the minimum needed to prove the finding.</li>
+              <li>All scan records are encrypted at rest and served over TLS.</li>
+              <li>You can delete any scan at any time from your dashboard; deletions are immediate and cascade to shared trust-report links.</li>
+              <li>Public trust pages (if you enable one) contain only aggregate counts and a letter grade — never evidence or fix prompts.</li>
+            </ul>
+          </section>
+          <section>
             <h2 className="text-foreground">How we use it</h2>
             <p>
               Your data is used only to operate VibeSafely: to run scans you
