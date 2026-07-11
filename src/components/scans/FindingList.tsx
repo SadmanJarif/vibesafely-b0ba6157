@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Check, Sparkles } from "lucide-react";
+import { CheckCircle2, Check, Sparkles, Search, X } from "lucide-react";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { FindingCard } from "./FindingCard";
 import { categoryForTitle } from "./utils";
@@ -59,6 +59,9 @@ export const FindingList = memo(function FindingList({
   );
 
   const [groupBy, setGroupBy] = useState<"severity" | "category">("severity");
+  const [query, setQuery] = useState("");
+  const [sevFilter, setSevFilter] = useState<Set<string>>(new Set());
+  const [catFilter, setCatFilter] = useState<Set<FindingCategory>>(new Set());
 
   const overrideMap = useMemo(() => {
     const m = new Map<string, OverrideRow>();
@@ -74,7 +77,18 @@ export const FindingList = memo(function FindingList({
       if (!ov) return true;
       return showDismissed;
     });
-    const sorted = [...visible].sort(
+    const q = query.trim().toLowerCase();
+    const filtered = visible.filter((f) => {
+      if (sevFilter.size > 0 && !sevFilter.has((f.severity ?? "info") as string)) return false;
+      if (catFilter.size > 0 && !catFilter.has((f.category ?? "other") as FindingCategory)) return false;
+      if (q) {
+        const hay = [f.title, f.description, f.evidence, f.location]
+          .filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const sorted = [...filtered].sort(
       (a, b) => SEV_ORDER.indexOf((a.severity ?? "info") as any) - SEV_ORDER.indexOf((b.severity ?? "info") as any),
     );
     const counts = SEV_ORDER.reduce<Record<string, number>>((acc, k) => {
@@ -83,7 +97,33 @@ export const FindingList = memo(function FindingList({
     }, {});
     const dismissedCount = allFindings.filter((f) => overrideMap.has(f.id ?? "")).length;
     return { sorted, counts, dismissedCount };
-  }, [allFindings, overrideMap, showDismissed]);
+  }, [allFindings, overrideMap, showDismissed, query, sevFilter, catFilter]);
+
+  const activeFilterCount = sevFilter.size + catFilter.size + (query.trim() ? 1 : 0);
+  const totalVisibleBeforeFilter = allFindings.filter((f) => {
+    const ov = f.id ? overrideMap.get(f.id) : undefined;
+    return !ov || showDismissed;
+  }).length;
+
+  function toggleSev(k: string) {
+    setSevFilter((prev) => {
+      const next = new Set(prev);
+      next.has(k) ? next.delete(k) : next.add(k);
+      return next;
+    });
+  }
+  function toggleCat(k: FindingCategory) {
+    setCatFilter((prev) => {
+      const next = new Set(prev);
+      next.has(k) ? next.delete(k) : next.add(k);
+      return next;
+    });
+  }
+  function clearFilters() {
+    setQuery("");
+    setSevFilter(new Set());
+    setCatFilter(new Set());
+  }
 
   // Category-grouped view. Uses the same `sorted` (severity-desc) so that
   // within each category, the highest-severity finding leads.
