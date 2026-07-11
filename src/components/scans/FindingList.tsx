@@ -331,34 +331,6 @@ export const FindingList = memo(function FindingList({
         )}
       </div>
 
-      <div
-        className="no-print mt-4 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
-        role="group"
-        aria-label="Group findings by (spacer)"
-        hidden
-      >
-        <span>group by</span>
-        {(["severity", "category"] as const).map((k) => {
-          const active = groupBy === k;
-          return (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setGroupBy(k)}
-              aria-pressed={active}
-              className={
-                "border px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
-                (active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background hover:text-foreground")
-              }
-            >
-              {k}
-            </button>
-          );
-        })}
-      </div>
-
       {hasPrev && resolvedSincePrev.length > 0 && (
         <div className="mt-6 border border-primary/40 bg-primary/5 p-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">resolved since last scan</p>
