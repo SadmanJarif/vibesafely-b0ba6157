@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { safeFetch } from "@/lib/ssrf-guard";
 
 export const Route = createFileRoute("/api/public/tools/fetch")({
   server: {
@@ -8,7 +7,9 @@ export const Route = createFileRoute("/api/public/tools/fetch")({
         const url = new URL(request.url).searchParams.get("url");
         if (!url) return new Response("missing url", { status: 400 });
         try {
-          const res = await safeFetch(url);
+          const parsed = new URL(url);
+          if (!/^https?:$/.test(parsed.protocol)) return new Response("bad protocol", { status: 400 });
+          const res = await fetch(parsed.toString(), { redirect: "follow" });
           if (!res.ok) return new Response(`upstream ${res.status}`, { status: 502 });
           const buf = await res.arrayBuffer();
           if (buf.byteLength > 5 * 1024 * 1024) return new Response("too large", { status: 413 });
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/api/public/tools/fetch")({
             },
           });
         } catch (e: any) {
-          return new Response(e?.message ?? "fetch failed", { status: 400 });
+          return new Response(e?.message ?? "fetch failed", { status: 502 });
         }
       },
     },

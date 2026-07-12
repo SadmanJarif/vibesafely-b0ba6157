@@ -93,12 +93,12 @@ async function dispatchAlerts(scanRow: {
     const text = `*VibeSafely alert* — ${newAlerts.length} new finding(s) on \`${host || scanRow.url}\`\n` +
       newAlerts.slice(0, 8).map((f) => `• [${f.severity}] ${f.title}`).join("\n");
     try {
-      const { safeFetch } = await import("@/lib/ssrf-guard");
-      await safeFetch(webhookUrl, {
+      await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
-      }, { timeoutMs: 8_000 });
+        signal: AbortSignal.timeout(8_000),
+      });
     } catch { /* webhook failures shouldn't break the scan */ }
   }
 }

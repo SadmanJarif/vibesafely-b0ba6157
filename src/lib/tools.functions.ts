@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { safeFetch, assertPublicUrl } from "@/lib/ssrf-guard";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -30,16 +29,12 @@ export const corsTest = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const attempts: Array<{ origin: string; acao: string | null; acac: string | null; status: number; ok: boolean }> = [];
     const origins = [data.origin, "null", "https://attacker.test"];
-    try {
-      await assertPublicUrl(data.url);
-    } catch (e: any) {
-      throw new Error(e?.message ?? "Target URL is not permitted");
-    }
     for (const origin of origins) {
       try {
-        const res = await safeFetch(data.url, {
+        const res = await fetch(data.url, {
           method: "GET",
           headers: { origin, "user-agent": "VibeSafely-Tools/1.0" },
+          redirect: "follow",
         });
         attempts.push({
           origin,
@@ -54,7 +49,7 @@ export const corsTest = createServerFn({ method: "POST" })
     }
     let preflight: { status: number; acao: string | null; acam: string | null; acah: string | null } | null = null;
     try {
-      const res = await safeFetch(data.url, {
+      const res = await fetch(data.url, {
         method: "OPTIONS",
         headers: {
           origin: data.origin,
@@ -149,7 +144,7 @@ export const securityTxt = createServerFn({ method: "POST" })
     ];
     for (const url of urls) {
       try {
-        const res = await safeFetch(url);
+        const res = await fetch(url, { redirect: "follow" });
         if (res.ok) {
           const text = await res.text();
           const fields: Record<string, string[]> = {};
