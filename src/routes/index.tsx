@@ -110,30 +110,6 @@ function Landing() {
               <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                 10 checks · ~2 min · no card
               </p>
-              {/* Legality + sample report + trust — inline, adjacent to CTA */}
-              <div className="mt-8 grid gap-3 text-[12px] leading-relaxed text-muted-foreground sm:grid-cols-2">
-                <div className="flex items-start gap-2 border border-border bg-card/40 p-3">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                  <span>
-                    <strong className="text-foreground">Is this legal?</strong>{" "}
-                    Only scan URLs you own or are authorized to test. Every
-                    scan requires an authorization checkbox. See{" "}
-                    <Link to="/responsible-use" className="text-primary underline">
-                      Responsible Use
-                    </Link>
-                    .
-                  </span>
-                </div>
-                <div className="flex items-start gap-2 border border-border bg-card/40 p-3">
-                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                  <span>
-                    <strong className="text-foreground">See a real report:</strong>{" "}
-                    <Link to="/trust/$id" params={{ id: "heydots" }} className="text-primary underline">
-                      /trust/heydots →
-                    </Link>
-                  </span>
-                </div>
-              </div>
             </div>
             <ScanTerminal />
           </div>
