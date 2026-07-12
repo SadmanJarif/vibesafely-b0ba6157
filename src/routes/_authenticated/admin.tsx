@@ -20,6 +20,7 @@ const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/admin/users", label: "Users" },
   { to: "/admin/scans", label: "Scans" },
   { to: "/admin/plans", label: "Plans" },
+  { to: "/admin/security-audit", label: "Security Audit" },
   { to: "/admin/settings", label: "Settings" },
 ];
 

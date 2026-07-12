@@ -513,6 +513,54 @@ export type Database = {
         }
         Relationships: []
       }
+      security_fix_audit: {
+        Row: {
+          action: string
+          admin_email: string | null
+          admin_user_id: string
+          changes: Json
+          created_at: string
+          finding_key: string
+          host: string | null
+          id: string
+          scan_id: string | null
+          scanner_name: string | null
+          severity: string | null
+          summary: string | null
+          title: string | null
+        }
+        Insert: {
+          action?: string
+          admin_email?: string | null
+          admin_user_id: string
+          changes?: Json
+          created_at?: string
+          finding_key: string
+          host?: string | null
+          id?: string
+          scan_id?: string | null
+          scanner_name?: string | null
+          severity?: string | null
+          summary?: string | null
+          title?: string | null
+        }
+        Update: {
+          action?: string
+          admin_email?: string | null
+          admin_user_id?: string
+          changes?: Json
+          created_at?: string
+          finding_key?: string
+          host?: string | null
+          id?: string
+          scan_id?: string | null
+          scanner_name?: string | null
+          severity?: string | null
+          summary?: string | null
+          title?: string | null
+        }
+        Relationships: []
+      }
       trust_slugs: {
         Row: {
           created_at: string
