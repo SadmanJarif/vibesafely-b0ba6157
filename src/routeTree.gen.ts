@@ -50,6 +50,7 @@ import { Route as AuthenticatedScansNewRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedScansIdRouteImport } from './routes/_authenticated/scans.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminSecurityAuditRouteImport } from './routes/_authenticated/admin.security-audit'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/webhooks/creem'
@@ -266,6 +267,12 @@ const AuthenticatedAdminSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminSecurityAuditRoute =
+  AuthenticatedAdminSecurityAuditRouteImport.update({
+    id: '/security-audit',
+    path: '/security-audit',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminScansRoute = AuthenticatedAdminScansRouteImport.update({
   id: '/scans',
   path: '/scans',
@@ -351,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/tools/': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
+  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
@@ -401,6 +409,7 @@ export interface FileRoutesByTo {
   '/tools': typeof ToolsIndexRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
+  '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/scans/$id': typeof AuthenticatedScansIdRoute
@@ -454,6 +463,7 @@ export interface FileRoutesById {
   '/tools/': typeof ToolsIndexRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
+  '/_authenticated/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/tools/'
     | '/admin/plans'
     | '/admin/scans'
+    | '/admin/security-audit'
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/tools'
     | '/admin/plans'
     | '/admin/scans'
+    | '/admin/security-audit'
     | '/admin/settings'
     | '/admin/users'
     | '/scans/$id'
@@ -609,6 +621,7 @@ export interface FileRouteTypes {
     | '/tools/'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/scans'
+    | '/_authenticated/admin/security-audit'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
@@ -948,6 +961,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/security-audit': {
+      id: '/_authenticated/admin/security-audit'
+      path: '/security-audit'
+      fullPath: '/admin/security-audit'
+      preLoaderRoute: typeof AuthenticatedAdminSecurityAuditRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/scans': {
       id: '/_authenticated/admin/scans'
       path: '/scans'
@@ -1017,6 +1037,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminScansRoute: typeof AuthenticatedAdminScansRoute
+  AuthenticatedAdminSecurityAuditRoute: typeof AuthenticatedAdminSecurityAuditRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -1025,6 +1046,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminScansRoute: AuthenticatedAdminScansRoute,
+  AuthenticatedAdminSecurityAuditRoute: AuthenticatedAdminSecurityAuditRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
