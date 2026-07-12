@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertPublicUrl } from "@/lib/ssrf-guard";
 
 export const listNotifications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -88,6 +89,13 @@ export const saveNotificationSettings = createServerFn({ method: "POST" })
     if (data.webhook_enabled) {
       if (!webhook) throw new Error("Webhook URL is required when webhook alerts are enabled.");
       if (!/^https:\/\//i.test(webhook)) throw new Error("Webhook URL must start with https://.");
+      try {
+        await assertPublicUrl(webhook);
+      } catch (e: any) {
+        throw new Error(
+          `Webhook URL must point to a public host. ${e?.message ?? "Private, loopback, and metadata addresses are not allowed."}`,
+        );
+      }
     }
     const { error } = await context.supabase
       .from("notification_settings")
