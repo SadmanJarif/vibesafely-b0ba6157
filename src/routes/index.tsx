@@ -2,17 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowRight, Terminal, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
-import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
-import { LazyOnVisible } from "@/components/LazyOnVisible";
-import { SectionSkeleton } from "@/components/SectionSkeleton";
 import { getPublicStats } from "@/lib/public-stats.functions";
-
-// Everything below the fold ships as its own JS chunk. It only mounts once
-// the user scrolls near it, so the hero paints and hydrates without waiting
-// on ~30KB+ of icons, framer-motion sections, table markup, and FAQ copy.
-const LandingBelowFold = lazy(() => import("@/components/LandingBelowFold"));
+import LandingBelowFold from "@/components/LandingBelowFold";
 
 const publicStatsQuery = queryOptions({
   queryKey: ["public-stats"],
@@ -192,29 +185,7 @@ function Landing() {
           </section>
         )}
 
-        {/*
-          Everything below ships as its own JS chunk and only mounts once
-          the user scrolls near it. The offscreen placeholder is silent
-          (aria-hidden) — we don't want to announce future content the
-          user hasn't reached. When the chunk is actually resolving,
-          SectionSkeleton politely announces the loading state and
-          reserves layout so focus and scroll don't shift on mount.
-        */}
-        <LazyOnVisible
-          rootMargin="600px 0px"
-          minHeight={800}
-          fallback={
-            <div
-              aria-hidden="true"
-              style={{ minHeight: 800 }}
-              className="border-b border-border bg-background"
-            />
-          }
-        >
-          <Suspense fallback={<SectionSkeleton label="Loading landing page sections" minHeight={800} />}>
-            <LandingBelowFold />
-          </Suspense>
-        </LazyOnVisible>
+        <LandingBelowFold />
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-5">
