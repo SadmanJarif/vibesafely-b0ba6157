@@ -88,7 +88,7 @@ function Landing() {
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                 external attacker view · v1
               </div>
-              <h1 className="mt-8 font-display text-6xl leading-[0.95] tracking-tight md:text-8xl">
+              <h1 className="mt-8 font-display text-4xl leading-[0.95] tracking-tight md:text-6xl">
                 Ship the app.<br />
                 <em className="text-primary">Skip the breach.</em>
               </h1>
