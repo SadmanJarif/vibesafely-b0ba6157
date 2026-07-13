@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { SectionLabel } from "@/components/SectionLabel";
+import { track } from "@/lib/analytics";
 
 const plansQuery = queryOptions({
   queryKey: ["plans", "public"],
@@ -162,11 +163,33 @@ function PricingPage() {
                 <div>
                   {p.slug === "starter" ? (
                     <Button asChild className="w-full font-mono" variant={highlight ? "default" : "outline"}>
-                      <a href="/auth?mode=signup">start free <ArrowRight className="h-4 w-4" /></a>
+                      <a
+                        href="/auth?mode=signup"
+                        onClick={() =>
+                          track("pricing_tier_click", {
+                            tier: p.slug,
+                            plan_name: p.name,
+                            price_cents: p.price_cents,
+                            destination: "signup",
+                          })
+                        }
+                      >
+                        start free <ArrowRight className="h-4 w-4" />
+                      </a>
                     </Button>
                   ) : (
                     <Button asChild className="w-full font-mono" variant={highlight ? "default" : "outline"}>
-                      <a href="/billing">
+                      <a
+                        href="/billing"
+                        onClick={() =>
+                          track("pricing_tier_click", {
+                            tier: p.slug,
+                            plan_name: p.name,
+                            price_cents: p.price_cents,
+                            destination: "billing",
+                          })
+                        }
+                      >
                         {p.slug === "deep" ? "buy deep scan" : "start subscription"}{" "}
                         <ArrowRight className="h-4 w-4" />
                       </a>
