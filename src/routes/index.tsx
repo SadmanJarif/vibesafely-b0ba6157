@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
 import LandingBelowFold from "@/components/LandingBelowFold";
+import { track } from "@/lib/analytics";
 
 const publicStatsQuery = queryOptions({
   queryKey: ["public-stats"],
@@ -99,12 +100,18 @@ function Landing() {
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-3">
                 <Button asChild size="lg" className="font-mono">
-                  <Link to="/auth" search={{ mode: "signup" }}>
+                  <Link
+                    to="/auth"
+                    search={{ mode: "signup" }}
+                    onClick={() => track("cta_run_free_scan", { location: "hero" })}
+                  >
                     run free scan <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="ghost" className="font-mono">
-                  <Link to="/pricing">view pricing →</Link>
+                  <Link to="/pricing" onClick={() => track("cta_view_pricing", { location: "hero" })}>
+                    view pricing →
+                  </Link>
                 </Button>
               </div>
               <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
