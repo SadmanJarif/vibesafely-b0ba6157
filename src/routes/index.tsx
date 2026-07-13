@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { ArrowRight, Terminal, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
+import { ArrowRight, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
@@ -79,46 +78,63 @@ function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main id="main-content">
-        {/* HERO */}
+        {/* HERO — centered, editorial */}
         <section className="relative overflow-hidden border-b border-border">
-          <div className="absolute inset-0 grid-bg opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
-          <div className="absolute inset-x-0 top-0 h-64 scanline opacity-40" />
-          <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-24 md:grid-cols-[1.1fr_0.9fr] md:py-32">
-            <div>
-              <div className="inline-flex items-center gap-2 border border-border bg-card px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                external attacker view · v1
-              </div>
-              <h1 className="mt-8 font-display text-4xl leading-[0.95] tracking-tight md:text-6xl">
-                Ship the app.<br />
-                <em className="text-primary">Skip the breach.</em>
-              </h1>
-              <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                VibeSafely scans your AI-built site for exposed keys, open
-                databases and auth holes — then hands you copy-paste fix prompts
-                for Lovable, Bolt and Cursor.
-              </p>
-              <div className="mt-10 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg" className="font-mono">
-                  <Link
-                    to="/auth"
-                    search={{ mode: "signup" }}
-                    onClick={() => track("cta_run_free_scan", { location: "hero" })}
-                  >
-                    run free scan <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="ghost" className="font-mono">
-                  <Link to="/pricing" onClick={() => track("cta_view_pricing", { location: "hero" })}>
-                    view pricing →
-                  </Link>
-                </Button>
-              </div>
-              <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                10 checks · ~2 min · no card
-              </p>
+          <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+          <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
+          <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-16 text-center md:pt-32 md:pb-20">
+            <div className="mx-auto inline-flex items-center gap-2 border border-border bg-card px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+              external attacker view · v1
             </div>
-            <ScanTerminal />
+            <h1 className="mt-8 font-display text-4xl leading-[1.02] tracking-tight md:text-6xl">
+              Stop your vibe-coded app<br />
+              leaking <em className="text-primary">customer data.</em>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              VibeSafely scans your AI-built site for exposed keys, open databases and auth holes —
+              then hands you copy-paste fix prompts for Lovable, Bolt and Cursor.
+            </p>
+            <div className="mx-auto mt-10 flex max-w-xl flex-col items-stretch gap-2 sm:flex-row">
+              <div className="flex flex-1 items-center gap-2 border border-border bg-card px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
+                <span className="text-primary">https://</span>
+                <span className="truncate">your-app.lovable.app</span>
+              </div>
+              <Button asChild size="lg" className="font-mono">
+                <Link
+                  to="/auth"
+                  search={{ mode: "signup" }}
+                  onClick={() => track("cta_run_free_scan", { location: "hero" })}
+                >
+                  run free scan <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              <span>10 checks · ~2 min · no card</span>
+              <span aria-hidden>·</span>
+              <Link to="/pricing" className="hover:text-foreground" onClick={() => track("cta_view_pricing", { location: "hero" })}>
+                view pricing →
+              </Link>
+            </div>
+
+            {/* ecosystem strip */}
+            <div className="mt-14">
+              <div className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+                // speaks the dialect of
+              </div>
+              <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2">
+                {["Lovable", "Bolt", "Cursor", "Supabase", "Vite", "Next.js", "Astro", "Vercel"].map((n) => (
+                  <span
+                    key={n}
+                    className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-foreground/80"
+                  >
+                    <span className="grid h-4 w-4 place-items-center border border-primary/40 bg-primary/10 text-[8px] font-bold text-primary">//</span>
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -168,7 +184,7 @@ function Landing() {
           </section>
         )}
 
-        <LandingBelowFold />
+        <LandingBelowFold hasStats={hasStats} stats={stats} />
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-5">
@@ -210,53 +226,5 @@ function Landing() {
     </div>
   );
 }
-
-
-function ScanTerminal() {
-  const lines = [
-    { t: "$ vibesafely scan https://my-app.lovable.app", c: "text-muted-foreground" },
-    { t: "→ probing headers ………………… ok", c: "text-foreground" },
-    { t: "→ checking /.env …………………… leaked", c: "text-[var(--sev-critical)]" },
-    { t: "→ scanning bundle …………… 2 keys", c: "text-[var(--sev-high)]" },
-    { t: "→ rls probe ……………………… 1 table", c: "text-[var(--sev-high)]" },
-    { t: "→ csp / cors ……………………… weak", c: "text-[var(--sev-medium)]" },
-    { t: "✓ report ready · 4 critical", c: "text-primary" },
-  ];
-  return (
-    <div className="relative">
-      <div className="absolute -inset-4 -z-10 bg-primary/5 blur-2xl" />
-      <div className="overflow-hidden rounded-md border border-border bg-card shadow-2xl shadow-black/40">
-        <div className="flex items-center justify-between border-b border-border bg-background/50 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="font-mono text-[11px] text-muted-foreground">vibesafely · live scan</span>
-          </div>
-          <div className="flex gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground/40" />
-            <span className="h-2 w-2 rounded-full bg-muted-foreground/40" />
-            <span className="h-2 w-2 rounded-full bg-primary" />
-          </div>
-        </div>
-        <div className="space-y-1.5 p-5 font-mono text-[12px] leading-relaxed">
-          {lines.map((l, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.25 + i * 0.35, duration: 0.3 }}
-              className={l.c}
-            >
-              {l.t}
-            </motion.div>
-          ))}
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 1, 0] }}
-            transition={{ delay: 0.25 + lines.length * 0.35, duration: 1, repeat: Infinity }}
-            className="inline-block h-3.5 w-1.5 translate-y-0.5 bg-primary"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
+// keep placeholder imports usage clean (below-fold consumes stats)
+void ShieldCheck; void Lock; void Eye; void FileText;
