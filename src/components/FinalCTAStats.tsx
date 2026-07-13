@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 
 const STATS = [
   { v: "10", k: "checks in starter scan" },
@@ -29,12 +30,18 @@ export function FinalCTAStats() {
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Button asChild size="lg" className="font-mono">
-            <Link to="/auth" search={{ mode: "signup" }}>
+            <Link
+              to="/auth"
+              search={{ mode: "signup" }}
+              onClick={() => track("cta_run_free_scan", { location: "final_cta" })}
+            >
               run free scan <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="ghost" className="font-mono">
-            <Link to="/pricing">view pricing →</Link>
+            <Link to="/pricing" onClick={() => track("cta_view_pricing", { location: "final_cta" })}>
+              view pricing →
+            </Link>
           </Button>
         </div>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
