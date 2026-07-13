@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check, Mail } from "lucide-react";
 import { subscribeToNewsletter } from "@/lib/newsletter.functions";
+import { track } from "@/lib/analytics";
 
 /**
  * Landing-page newsletter signup. Terminal/mono aesthetic — no gradients or
@@ -19,13 +20,20 @@ export function NewsletterCTA() {
     if (state === "loading" || state === "done") return;
     setState("loading");
     setError(null);
+    track("newsletter_signup", { step: "submit", source: "landing" });
     try {
       await subscribe({ data: { email, source: "landing" } });
       setState("done");
       setEmail("");
+      track("newsletter_signup", { step: "success", source: "landing" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please enter a valid email.");
       setState("error");
+      track("newsletter_signup", {
+        step: "error",
+        source: "landing",
+        message: err instanceof Error ? err.message : "unknown",
+      });
     }
   }
 
