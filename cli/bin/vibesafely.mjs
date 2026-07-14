@@ -75,13 +75,6 @@ function loadConfig() {
 function saveConfig(cfg) {
   mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
   writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), { mode: 0o600 });
-  try {
-    // tighten perms in case umask left it open
-    // eslint-disable-next-line no-undef
-    require("node:fs").chmodSync?.(CONFIG_PATH, 0o600);
-  } catch {
-    /* ignore */
-  }
 }
 
 function getApiKey(flags) {
