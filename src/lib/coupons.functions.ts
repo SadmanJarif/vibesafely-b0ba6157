@@ -17,10 +17,11 @@ export const redeemCoupon = createServerFn({ method: "POST" })
     z.object({ code: z.string().min(3).max(40) }).parse(i),
   )
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const code = data.code.trim().toUpperCase();
 
-    const { data: coupon } = await supabase
+    const { data: coupon } = await supabaseAdmin
       .from("coupons")
       .select("*")
       .eq("code", code)
@@ -35,14 +36,14 @@ export const redeemCoupon = createServerFn({ method: "POST" })
     }
 
     // Redemption caps
-    const { count: globalCount } = await supabase
+    const { count: globalCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
       .eq("coupon_id", coupon.id);
     if (coupon.max_redemptions && (globalCount ?? 0) >= coupon.max_redemptions) {
       throw new Error("This coupon has reached its redemption limit.");
     }
-    const { count: userCount } = await supabase
+    const { count: userCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
       .eq("coupon_id", coupon.id)
@@ -69,13 +70,13 @@ export const redeemCoupon = createServerFn({ method: "POST" })
 
     // Self-service redemption paths
     if (coupon.discount_type === "credits") {
-      const { data: prof } = await supabase
+      const { data: prof } = await supabaseAdmin
         .from("profiles")
         .select("credits")
         .eq("user_id", userId)
         .maybeSingle();
       const next = (prof?.credits ?? 0) + coupon.discount_value;
-      const { error } = await supabase
+      const { error } = await supabaseAdmin
         .from("profiles")
         .update({ credits: next })
         .eq("user_id", userId);
@@ -84,7 +85,7 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       const days = coupon.free_plan_days ?? 30;
       const endIso = new Date(Date.now() + days * 864e5).toISOString();
       const nowIso = new Date().toISOString();
-      const { error } = await supabase.from("user_subscriptions").upsert(
+      const { error } = await supabaseAdmin.from("user_subscriptions").upsert(
         {
           user_id: userId,
           tier_slug: coupon.applies_to_plan_slug ?? "starter",
@@ -99,7 +100,7 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     }
 
-    await supabase.from("coupon_redemptions").insert({
+    await supabaseAdmin.from("coupon_redemptions").insert({
       coupon_id: coupon.id,
       user_id: userId,
       amount_cents: coupon.discount_value,
