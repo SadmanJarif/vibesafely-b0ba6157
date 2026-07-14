@@ -117,6 +117,22 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
               order_id: orderId,
               amount_cents: amountCents,
             } as any);
+            await supabaseAdmin.from("admin_audit").insert({
+              admin_id: null,
+              action: "coupon.redeem",
+              target_user_id: userId,
+              payload: {
+                coupon_id: couponId,
+                code: couponCode?.toUpperCase(),
+                discount_applied_cents: amountCents,
+                currency,
+                creem_order_id: orderId,
+                plan_slug: tierSlug,
+                applied: true,
+                redeemed_at: new Date().toISOString(),
+                source: "checkout",
+              },
+            });
           }
         }
 
