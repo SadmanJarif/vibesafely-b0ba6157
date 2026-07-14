@@ -13,6 +13,7 @@ import { ArrowLeft } from "lucide-react";
 import { getUserDetail, setUserTier } from "@/lib/admin-extras.functions";
 import { setUserBanned, giftCredits } from "@/lib/admin.functions";
 import { notifyError } from "@/lib/errors";
+import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog";
 
 export const Route = createFileRoute("/_authenticated/admin/users/$id")({
   component: UserDetail,
@@ -40,8 +41,8 @@ function UserDetail() {
     qc.invalidateQueries({ queryKey: ["admin", "user", id] });
 
   const tier = useMutation({
-    mutationFn: (v: { tier_slug: string }) =>
-      tierFn({ data: { user_id: id, tier_slug: v.tier_slug } }),
+    mutationFn: (v: { tier_slug: string; reason: string }) =>
+      tierFn({ data: { user_id: id, tier_slug: v.tier_slug, reason: v.reason } }),
     onSuccess: () => {
       toast.success("Plan updated");
       invalidate();
@@ -50,7 +51,8 @@ function UserDetail() {
   });
 
   const ban = useMutation({
-    mutationFn: (banned: boolean) => banFn({ data: { user_id: id, banned } }),
+    mutationFn: (v: { banned: boolean; reason: string }) =>
+      banFn({ data: { user_id: id, banned: v.banned, reason: v.reason } }),
     onSuccess: () => {
       toast.success("Saved");
       invalidate();
@@ -60,14 +62,18 @@ function UserDetail() {
 
   const [creditAmt, setCreditAmt] = useState("10");
   const gift = useMutation({
-    mutationFn: (amount: number) =>
-      giftFn({ data: { user_id: id, amount } }),
+    mutationFn: (v: { amount: number; reason: string }) =>
+      giftFn({ data: { user_id: id, amount: v.amount, note: v.reason } }),
     onSuccess: () => {
       toast.success("Credits updated");
       invalidate();
     },
     onError: (e) => notifyError(e),
   });
+
+  const [pendingTier, setPendingTier] = useState<string | null>(null);
+  const [confirmBan, setConfirmBan] = useState(false);
+  const [confirmCredits, setConfirmCredits] = useState(false);
 
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
@@ -102,7 +108,7 @@ function UserDetail() {
         <div className="flex gap-2">
           <Button
             variant={p?.banned ? "outline" : "destructive"}
-            onClick={() => ban.mutate(!p?.banned)}
+            onClick={() => setConfirmBan(true)}
           >
             {p?.banned ? "Unban" : "Ban"}
           </Button>
@@ -197,7 +203,7 @@ function UserDetail() {
                       size="sm"
                       variant={sub?.tier_slug === slug ? "default" : "outline"}
                       disabled={tier.isPending}
-                      onClick={() => tier.mutate({ tier_slug: slug })}
+                      onClick={() => setPendingTier(slug)}
                     >
                       {slug}
                     </Button>
@@ -222,7 +228,7 @@ function UserDetail() {
                   disabled={gift.isPending}
                   onClick={() => {
                     const n = Number(creditAmt);
-                    if (Number.isInteger(n) && n !== 0) gift.mutate(n);
+                    if (Number.isInteger(n) && n !== 0) setConfirmCredits(true);
                     else toast.error("Enter a non-zero integer");
                   }}
                 >
@@ -236,6 +242,71 @@ function UserDetail() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ConfirmActionDialog
+        open={pendingTier !== null}
+        onOpenChange={(o) => { if (!o) setPendingTier(null); }}
+        title={`Change plan to "${pendingTier}"`}
+        description={
+          <>
+            Grants <strong>{pendingTier}</strong> for 31 days without a Creem
+            charge and overrides the current subscription. Reason is written to
+            the admin audit log.
+          </>
+        }
+        confirmLabel="Change plan"
+        pending={tier.isPending}
+        onConfirm={(reason) => {
+          if (!pendingTier) return;
+          tier.mutate(
+            { tier_slug: pendingTier, reason },
+            { onSettled: () => setPendingTier(null) },
+          );
+        }}
+      />
+
+      <ConfirmActionDialog
+        open={confirmBan}
+        onOpenChange={setConfirmBan}
+        title={p?.banned ? "Unban this user?" : "Ban this user?"}
+        description={
+          p?.banned
+            ? "Restores account access. Reason is recorded to the audit log."
+            : "Blocks the user from signing in and using the app. Reason is recorded to the audit log."
+        }
+        confirmLabel={p?.banned ? "Unban user" : "Ban user"}
+        destructive={!p?.banned}
+        pending={ban.isPending}
+        onConfirm={(reason) => {
+          ban.mutate(
+            { banned: !p?.banned, reason },
+            { onSettled: () => setConfirmBan(false) },
+          );
+        }}
+      />
+
+      <ConfirmActionDialog
+        open={confirmCredits}
+        onOpenChange={setConfirmCredits}
+        title={Number(creditAmt) > 0 ? "Gift credits" : "Deduct credits"}
+        description={
+          <>
+            Adjust balance by <strong>{creditAmt}</strong> credit
+            {Math.abs(Number(creditAmt)) === 1 ? "" : "s"}. Current balance:{" "}
+            {p?.credits ?? 0}. Reason is stored alongside the credit grant.
+          </>
+        }
+        confirmLabel="Apply change"
+        destructive={Number(creditAmt) < 0}
+        pending={gift.isPending}
+        onConfirm={(reason) => {
+          const n = Number(creditAmt);
+          gift.mutate(
+            { amount: n, reason },
+            { onSettled: () => setConfirmCredits(false) },
+          );
+        }}
+      />
     </div>
   );
 }
