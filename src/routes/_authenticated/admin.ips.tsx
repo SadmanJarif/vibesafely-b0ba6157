@@ -21,6 +21,14 @@ export const Route = createFileRoute("/_authenticated/admin/ips")({
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
 });
 
+function flagFromCode(code: string | null | undefined): string {
+  if (!code || typeof code !== "string" || code.length !== 2) return "🌐";
+  const cc = code.toUpperCase();
+  const A = 0x1f1e6;
+  const base = "A".charCodeAt(0);
+  return String.fromCodePoint(A + (cc.charCodeAt(0) - base), A + (cc.charCodeAt(1) - base));
+}
+
 function AdminIps() {
   const qc = useQueryClient();
   const eFn = useServerFn(listIpEvents);
@@ -95,6 +103,9 @@ function AdminIps() {
                   <tr key={r.id}>
                     <td className="px-4 py-2.5 font-mono text-xs">{r.ip}</td>
                     <td className="px-4 py-2.5 text-xs">
+                      <span className="mr-1.5" aria-hidden>
+                        {flagFromCode(r.meta?.country_code)}
+                      </span>
                       {[r.city, r.region, r.country].filter(Boolean).join(", ") || "—"}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-xs">

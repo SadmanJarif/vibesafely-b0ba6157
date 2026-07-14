@@ -406,40 +406,70 @@ export const listAdminAudit = createServerFn({ method: "GET" })
   });
 
 // ============ IP logger (called from client on session start) ============
-export const logSession = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    let ip = "";
-    let ua = "";
-    let geo: any = {};
+async function captureIpEvent(
+  supabase: any,
+  userId: string,
+  eventType: "login" | "signup" | "session" | "scan" | "purchase",
+  extraMeta: Record<string, unknown> = {},
+) {
+  let ip = "";
+  let ua = "";
+  let geo: any = {};
+  try {
+    ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for")?.split(",")[0].trim() ??
+      getRequestHeader("x-real-ip") ??
+      "";
+    ua = getRequestHeader("user-agent") ?? "";
+  } catch {
+    /* noop */
+  }
+  if (ip && !ip.startsWith("127.") && !ip.startsWith("::1")) {
     try {
-      ip =
-        getRequestHeader("cf-connecting-ip") ??
-        getRequestHeader("x-forwarded-for")?.split(",")[0].trim() ??
-        getRequestHeader("x-real-ip") ??
-        "";
-      ua = getRequestHeader("user-agent") ?? "";
+      const r = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`);
+      if (r.ok) geo = await r.json();
     } catch {
       /* noop */
     }
-    if (ip && !ip.startsWith("127.") && !ip.startsWith("::1")) {
-      try {
-        const r = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`);
-        if (r.ok) geo = await r.json();
-      } catch {
-        /* noop */
-      }
-    }
-    await supabase.from("ip_events").insert({
-      user_id: userId,
-      ip: ip || "unknown",
-      country: geo.country_name ?? null,
-      region: geo.region ?? null,
-      city: geo.city ?? null,
-      ua,
-      event_type: "session",
-      meta: { org: geo.org, timezone: geo.timezone },
+  }
+  await supabase.from("ip_events").insert({
+    user_id: userId,
+    ip: ip || "unknown",
+    country: geo.country_name ?? null,
+    region: geo.region ?? null,
+    city: geo.city ?? null,
+    ua,
+    event_type: eventType,
+    meta: {
+      org: geo.org,
+      timezone: geo.timezone,
+      country_code: geo.country ?? geo.country_code ?? null,
+      ...extraMeta,
+    },
+  });
+}
+
+export const logSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await captureIpEvent(context.supabase, context.userId, "session");
+    return { ok: true };
+  });
+
+export const logAuthEvent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    z
+      .object({
+        event: z.enum(["login", "signup"]),
+        provider: z.string().max(40).optional(),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    await captureIpEvent(context.supabase, context.userId, data.event, {
+      provider: data.provider ?? "email",
     });
     return { ok: true };
   });

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { useServerFn } from "@tanstack/react-start";
+import { logAuthEvent } from "@/lib/admin-extras.functions";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
@@ -35,6 +37,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const navigate = useNavigate();
+  const logAuth = useServerFn(logAuthEvent);
   const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -219,6 +222,7 @@ function AuthPage() {
         });
         if (error) throw error;
         if (data.session) {
+          logAuth({ data: { event: "signup", provider: "email" } }).catch(() => void 0);
           toast.success("Welcome to VibeSafely.");
           goNext();
         } else {
@@ -228,6 +232,7 @@ function AuthPage() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        logAuth({ data: { event: "login", provider: "email" } }).catch(() => void 0);
         // onAuthStateChange will fire and call goNext(); also nudge directly.
         goNext();
       }

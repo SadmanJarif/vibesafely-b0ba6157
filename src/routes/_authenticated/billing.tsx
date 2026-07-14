@@ -107,9 +107,17 @@ function BillingPage() {
   }, [data, isPolling]);
 
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
 
   const checkout = useMutation({
-    mutationFn: (slug: string) => beginCheckout({ data: { tier_slug: slug, return_path: "/billing" } }),
+    mutationFn: (slug: string) =>
+      beginCheckout({
+        data: {
+          tier_slug: slug,
+          return_path: "/billing",
+          ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
+        },
+      }),
     onMutate: (slug) => setPendingSlug(slug),
     onSuccess: (res) => {
       window.location.href = res.url;
@@ -134,7 +142,12 @@ function BillingPage() {
     mutationFn: (code: string) => redeem({ data: { code } }),
     onSuccess: (res) => {
       toast.success(res.message);
-      setCouponCode("");
+      if (res.applied) {
+        setCouponCode("");
+        setAppliedCoupon(null);
+      } else if (res.preview?.code) {
+        setAppliedCoupon(res.preview.code);
+      }
       refetch();
     },
     onError: (err) => toast.error((err as Error).message),
@@ -370,6 +383,20 @@ function BillingPage() {
           as merchant of record. Taxes and invoices are handled on their side.
         </p>
       </section>
+      {appliedCoupon ? (
+        <div className="mt-6 flex items-center justify-between border border-primary/50 bg-primary/5 p-3 font-mono text-xs">
+          <span>
+            Coupon <span className="font-semibold">{appliedCoupon}</span> will be applied at checkout.
+          </span>
+          <button
+            type="button"
+            onClick={() => setAppliedCoupon(null)}
+            className="text-primary underline"
+          >
+            Remove
+          </button>
+        </div>
+      ) : null}
 
       <section className="mt-12 border border-border bg-card/60 p-8">
         <h2 className="font-display text-2xl tracking-tight">Redeem a coupon</h2>

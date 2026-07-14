@@ -62,6 +62,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     z.object({
       tier_slug: z.string().min(1).max(60),
       return_path: z.string().max(200).default("/billing"),
+      coupon_code: z.string().min(3).max(40).optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -90,13 +91,44 @@ export const startCheckout = createServerFn({ method: "POST" })
     const returnPath = data.return_path.startsWith("/") ? data.return_path : "/billing";
     const successUrl = `${originHeader}${returnPath}?checkout=success`;
 
+    // Validate coupon (if provided) with the same rules the redeem fn uses.
+    let couponCode: string | undefined;
+    if (data.coupon_code) {
+      const code = data.coupon_code.trim().toUpperCase();
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: coupon } = await supabaseAdmin
+        .from("coupons")
+        .select("*")
+        .eq("code", code)
+        .maybeSingle();
+      if (!coupon) throw new Error("Invalid coupon code.");
+      if (!coupon.active) throw new Error("This coupon is no longer active.");
+      if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now())
+        throw new Error("This coupon has expired.");
+      if (coupon.assigned_user_id && coupon.assigned_user_id !== userId)
+        throw new Error("This coupon is not available for your account.");
+      if (
+        coupon.applies_to_plan_slug &&
+        coupon.applies_to_plan_slug !== data.tier_slug
+      )
+        throw new Error(`This coupon only applies to the ${coupon.applies_to_plan_slug} plan.`);
+      if (coupon.discount_type !== "percent" && coupon.discount_type !== "amount") {
+        throw new Error("This coupon type must be redeemed from your billing page, not at checkout.");
+      }
+      couponCode = code;
+    }
+
     const { createCheckout } = await import("@/lib/billing.server");
     const checkout = await createCheckout({
       productId: tier.creem_product_id,
       userId,
       email,
       successUrl,
-      metadata: { tier_slug: tier.slug },
+      metadata: {
+        tier_slug: tier.slug,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
+      },
+      discountCode: couponCode,
     });
     return { url: checkout.url, id: checkout.id };
   });
