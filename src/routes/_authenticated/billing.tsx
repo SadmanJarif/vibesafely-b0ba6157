@@ -107,9 +107,17 @@ function BillingPage() {
   }, [data, isPolling]);
 
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
 
   const checkout = useMutation({
-    mutationFn: (slug: string) => beginCheckout({ data: { tier_slug: slug, return_path: "/billing" } }),
+    mutationFn: (slug: string) =>
+      beginCheckout({
+        data: {
+          tier_slug: slug,
+          return_path: "/billing",
+          ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
+        },
+      }),
     onMutate: (slug) => setPendingSlug(slug),
     onSuccess: (res) => {
       window.location.href = res.url;
@@ -134,7 +142,12 @@ function BillingPage() {
     mutationFn: (code: string) => redeem({ data: { code } }),
     onSuccess: (res) => {
       toast.success(res.message);
-      setCouponCode("");
+      if (res.applied) {
+        setCouponCode("");
+        setAppliedCoupon(null);
+      } else if (res.preview?.code) {
+        setAppliedCoupon(res.preview.code);
+      }
       refetch();
     },
     onError: (err) => toast.error((err as Error).message),
