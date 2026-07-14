@@ -8,6 +8,8 @@ import { RouteError } from "@/components/RouteError";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getMyBilling, startCheckout, openBillingPortal } from "@/lib/billing.functions";
+import { redeemCoupon } from "@/lib/coupons.functions";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({
@@ -122,6 +124,18 @@ function BillingPage() {
     mutationFn: () => openPortal({ data: { return_path: "/billing" } }),
     onSuccess: (res) => {
       window.location.href = res.url;
+    },
+    onError: (err) => toast.error((err as Error).message),
+  });
+
+  const redeem = useServerFn(redeemCoupon);
+  const [couponCode, setCouponCode] = useState("");
+  const couponMut = useMutation({
+    mutationFn: (code: string) => redeem({ data: { code } }),
+    onSuccess: (res) => {
+      toast.success(res.message);
+      setCouponCode("");
+      refetch();
     },
     onError: (err) => toast.error((err as Error).message),
   });
@@ -355,6 +369,36 @@ function BillingPage() {
           </a>{" "}
           as merchant of record. Taxes and invoices are handled on their side.
         </p>
+      </section>
+
+      <section className="mt-12 border border-border bg-card/60 p-8">
+        <h2 className="font-display text-2xl tracking-tight">Redeem a coupon</h2>
+        <p className="mt-1 font-mono text-xs text-muted-foreground">
+          Have a code? Free-plan and credit coupons apply instantly. Discount codes
+          are validated here and applied at checkout.
+        </p>
+        <form
+          className="mt-4 flex flex-wrap items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const c = couponCode.trim();
+            if (c.length >= 3) couponMut.mutate(c);
+          }}
+        >
+          <Input
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+            placeholder="ENTER CODE"
+            maxLength={40}
+            className="max-w-xs font-mono uppercase tracking-widest"
+          />
+          <Button type="submit" disabled={couponMut.isPending || couponCode.trim().length < 3}>
+            {couponMut.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : null}
+            Redeem
+          </Button>
+        </form>
       </section>
     </main>
   );
