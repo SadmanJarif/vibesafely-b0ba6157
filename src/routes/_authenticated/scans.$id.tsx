@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ScanSummary } from "@/components/ScanSummary";
 import { ScanMetrics } from "@/components/ScanMetrics";
+import { AiAnalysisPanel } from "@/components/scans/AiAnalysisPanel";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost } from "@/lib/triage.functions";
 import { detectPreferredIde } from "@/lib/ide-detect.functions";
@@ -383,6 +384,11 @@ function ScanDetail() {
                   tier={(scan.results as any)?.summary?.tier ?? scan.type}
                   grade={(scan as any).grade ?? null}
                   score={typeof (scan as any).score === "number" ? (scan as any).score : null}
+                />
+                <AiAnalysisPanel
+                  scanId={scan.id}
+                  deterministicScore={typeof (scan as any).score === "number" ? (scan as any).score : null}
+                  deterministicGrade={(scan as any).grade ?? null}
                 />
                 {!reportOpen && (
                   <div className="no-print mt-8 flex justify-center">
