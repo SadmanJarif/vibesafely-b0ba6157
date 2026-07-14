@@ -120,6 +120,7 @@ export const setUserTier = createServerFn({ method: "POST" })
         tier_slug: z.string().min(1).max(50),
         period_end: z.string().datetime().optional(),
         status: z.enum(["active", "trialing", "canceled", "past_due", "paused"]).default("active"),
+        reason: z.string().max(500).optional(),
       })
       .parse(i),
   )
@@ -143,6 +144,7 @@ export const setUserTier = createServerFn({ method: "POST" })
       tier_slug: data.tier_slug,
       period_end: endIso,
       status: data.status,
+      reason: data.reason ?? null,
     });
     return { ok: true };
   });
