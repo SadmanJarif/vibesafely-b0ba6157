@@ -222,6 +222,7 @@ function AuthPage() {
         });
         if (error) throw error;
         if (data.session) {
+          logAuth({ data: { event: "signup", provider: "email" } }).catch(() => void 0);
           toast.success("Welcome to VibeSafely.");
           goNext();
         } else {
@@ -231,6 +232,7 @@ function AuthPage() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        logAuth({ data: { event: "login", provider: "email" } }).catch(() => void 0);
         // onAuthStateChange will fire and call goNext(); also nudge directly.
         goNext();
       }
