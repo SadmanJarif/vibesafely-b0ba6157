@@ -95,10 +95,32 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     }
 
+    const redeemedAt = new Date().toISOString();
     await supabaseAdmin.from("coupon_redemptions").insert({
       coupon_id: c.id,
       user_id: userId,
       amount_cents: c.discount_value,
+    });
+
+    // Mirror the redemption into admin_audit so it appears in the audit log
+    // alongside admin-driven changes. admin_id is null because this is a
+    // self-service redemption; target_user_id points at the redeeming user.
+    await supabaseAdmin.from("admin_audit").insert({
+      admin_id: null,
+      action: "coupon.redeem",
+      target_user_id: userId,
+      payload: {
+        coupon_id: c.id,
+        code: c.code,
+        discount_type: c.discount_type,
+        discount_value: c.discount_value,
+        applies_to_plan_slug: c.applies_to_plan_slug,
+        free_plan_days: c.free_plan_days,
+        credits_added: c.discount_type === "credits" ? c.discount_value : null,
+        applied: true,
+        redeemed_at: redeemedAt,
+        source: "billing_page",
+      },
     });
 
     return {
