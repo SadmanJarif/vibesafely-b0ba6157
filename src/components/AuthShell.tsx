@@ -9,8 +9,10 @@ import {
   User,
   LogOut,
   Activity,
+  Shield,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 type NavItem = { to: string; label: string; icon: typeof ScanSearch };
 
@@ -26,10 +28,15 @@ const items: NavItem[] = [
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { isAdmin } = useAuth();
   async function signOut() {
     await supabase.auth.signOut();
     router.navigate({ to: "/" });
   }
+
+  const navItems: NavItem[] = isAdmin
+    ? [...items, { to: "/admin", label: "Admin", icon: Shield }]
+    : items;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -51,7 +58,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <nav className="flex flex-col items-center gap-2" aria-label="Primary">
-            {items.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
