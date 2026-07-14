@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { checkCouponBase, checkCouponCaps } from "@/lib/coupons.rules";
 
 /**
  * User-facing coupon redemption. Handles self-service coupon types:
@@ -26,31 +27,24 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       .select("*")
       .eq("code", code)
       .maybeSingle();
-    if (!coupon) throw new Error("Invalid coupon code.");
-    if (!coupon.active) throw new Error("This coupon is no longer active.");
-    if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now()) {
-      throw new Error("This coupon has expired.");
-    }
-    if (coupon.assigned_user_id && coupon.assigned_user_id !== userId) {
-      throw new Error("This coupon is not available for your account.");
-    }
+    const baseErr = checkCouponBase(coupon as any, userId);
+    if (baseErr) throw new Error(baseErr);
 
     // Redemption caps
     const { count: globalCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
       .eq("coupon_id", coupon.id);
-    if (coupon.max_redemptions && (globalCount ?? 0) >= coupon.max_redemptions) {
-      throw new Error("This coupon has reached its redemption limit.");
-    }
     const { count: userCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
       .eq("coupon_id", coupon.id)
       .eq("user_id", userId);
-    if ((userCount ?? 0) >= (coupon.max_per_user ?? 1)) {
-      throw new Error("You have already used this coupon.");
-    }
+    const capsErr = checkCouponCaps(coupon as any, {
+      global: globalCount ?? 0,
+      user: userCount ?? 0,
+    });
+    if (capsErr) throw new Error(capsErr);
 
     // Preview-only for Creem-side discounts
     if (coupon.discount_type === "percent" || coupon.discount_type === "amount") {
