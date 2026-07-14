@@ -70,6 +70,56 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
           tierSlug = tier?.slug ?? null;
         }
 
+        // Record a purchase row for any paid event with an amount attached.
+        const amountCents: number | null =
+          obj?.amount_total ?? obj?.amount ?? obj?.total ?? obj?.amount_paid ?? null;
+        const currency: string =
+          (obj?.currency as string | undefined) ?? "usd";
+        const orderId: string | undefined =
+          obj?.order_id ?? obj?.id ?? obj?.checkout_id;
+        const couponCode: string | undefined =
+          metadata.coupon_code ?? obj?.discounts?.[0]?.code;
+        const isPaidEvent =
+          type.includes("payment.succeeded") ||
+          type.includes("checkout.completed") ||
+          type.includes("invoice.paid") ||
+          type.includes("subscription.created");
+        const isRefundEvent =
+          type.includes("refund") || type.includes("payment.refunded");
+
+        if ((isPaidEvent || isRefundEvent) && orderId && amountCents != null) {
+          let couponId: string | null = null;
+          if (couponCode) {
+            const { data: c } = await supabaseAdmin
+              .from("coupons")
+              .select("id")
+              .eq("code", couponCode.toUpperCase())
+              .maybeSingle();
+            couponId = c?.id ?? null;
+          }
+          await supabaseAdmin.from("purchases").upsert(
+            {
+              user_id: userId,
+              plan_slug: tierSlug,
+              amount_cents: amountCents,
+              currency,
+              creem_order_id: orderId,
+              coupon_id: couponId,
+              status: isRefundEvent ? "refunded" : "paid",
+              meta: { event_type: type },
+            } as any,
+            { onConflict: "creem_order_id" },
+          );
+          if (couponId && isPaidEvent) {
+            await supabaseAdmin.from("coupon_redemptions").insert({
+              coupon_id: couponId,
+              user_id: userId,
+              order_id: orderId,
+              amount_cents: amountCents,
+            } as any);
+          }
+        }
+
         const periodStart: string | null =
           obj?.current_period_start ?? obj?.subscription?.current_period_start ?? null;
         const periodEnd: string | null =
