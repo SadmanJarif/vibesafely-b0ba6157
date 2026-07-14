@@ -1,4 +1,5 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
@@ -48,23 +49,19 @@ async function loadIpBlocks() {
   return ipBlockCache;
 }
 
-const ipBlockMiddleware = createMiddleware().server(async ({ next, request }) => {
+const ipBlockMiddleware = createMiddleware().server(async ({ next }) => {
   try {
-    const req: Request | undefined = request as any;
-    const h = req?.headers;
-    if (h) {
-      const ip =
-        h.get("cf-connecting-ip") ||
-        h.get("x-real-ip") ||
-        h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-        "";
-      if (ip) {
-        const cache = await loadIpBlocks();
-        if (cache.ips.has(ip)) {
-          const exp = cache.expiring.get(ip);
-          if (!exp || exp > Date.now()) {
-            return new Response("Forbidden", { status: 403 });
-          }
+    const ip =
+      getRequestHeader("cf-connecting-ip") ||
+      getRequestHeader("x-real-ip") ||
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "";
+    if (ip) {
+      const cache = await loadIpBlocks();
+      if (cache.ips.has(ip)) {
+        const exp = cache.expiring.get(ip);
+        if (!exp || exp > Date.now()) {
+          return new Response("Forbidden", { status: 403 });
         }
       }
     }
