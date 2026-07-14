@@ -48,6 +48,7 @@ export type CheckoutInput = {
   email: string;
   successUrl: string;
   metadata?: Record<string, string>;
+  discountCode?: string;
 };
 
 export async function createCheckout(input: CheckoutInput): Promise<{ url: string; id: string }> {
@@ -60,6 +61,9 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
       ...(input.metadata ?? {}),
     },
   };
+  if (input.discountCode) {
+    body.discount_code = input.discountCode;
+  }
   const res = await creemFetch("/checkouts", {
     method: "POST",
     body: JSON.stringify(body),
