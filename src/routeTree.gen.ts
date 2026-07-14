@@ -49,15 +49,21 @@ import { Route as ApiPublicCspReportRouteImport } from './routes/api/public/csp-
 import { Route as AuthenticatedScansNewRouteImport } from './routes/_authenticated/scans.new'
 import { Route as AuthenticatedScansIdRouteImport } from './routes/_authenticated/scans.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSecurityAuditRouteImport } from './routes/_authenticated/admin.security-audit'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
+import { Route as AuthenticatedAdminRevenueRouteImport } from './routes/_authenticated/admin.revenue'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminIpsRouteImport } from './routes/_authenticated/admin.ips'
+import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin.coupons'
+import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/webhooks/creem'
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
+import { Route as AuthenticatedAdminUsersIdRouteImport } from './routes/_authenticated/admin.users.$id'
 import { Route as ApiPublicV1ScansIdRouteImport } from './routes/api/public/v1/scans.$id'
 import { Route as ApiPublicV1ScansIdFindingsRouteImport } from './routes/api/public/v1/scans.$id.findings'
 
@@ -261,6 +267,12 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminSubscriptionsRoute =
+  AuthenticatedAdminSubscriptionsRouteImport.update({
+    id: '/subscriptions',
+    path: '/subscriptions',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/settings',
@@ -278,9 +290,31 @@ const AuthenticatedAdminScansRoute = AuthenticatedAdminScansRouteImport.update({
   path: '/scans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminRevenueRoute =
+  AuthenticatedAdminRevenueRouteImport.update({
+    id: '/revenue',
+    path: '/revenue',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminIpsRoute = AuthenticatedAdminIpsRouteImport.update({
+  id: '/ips',
+  path: '/ips',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminCouponsRoute =
+  AuthenticatedAdminCouponsRouteImport.update({
+    id: '/coupons',
+    path: '/coupons',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
 const ApiPublicWebhooksCreemRoute = ApiPublicWebhooksCreemRouteImport.update({
@@ -308,6 +342,12 @@ const ApiPublicCronRunDueScansRoute =
     id: '/api/public/cron/run-due-scans',
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedAdminUsersIdRoute =
+  AuthenticatedAdminUsersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAdminUsersRoute,
   } as any)
 const ApiPublicV1ScansIdRoute = ApiPublicV1ScansIdRouteImport.update({
   id: '/$id',
@@ -356,15 +396,21 @@ export interface FileRoutesByFullPath {
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
+  '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
+  '/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/revenue': typeof AuthenticatedAdminRevenueRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -407,15 +453,21 @@ export interface FileRoutesByTo {
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools': typeof ToolsIndexRoute
+  '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
+  '/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/revenue': typeof AuthenticatedAdminRevenueRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -461,15 +513,21 @@ export interface FileRoutesById {
   '/tools/ssl': typeof ToolsSslRoute
   '/trust/$id': typeof TrustIdRoute
   '/tools/': typeof ToolsIndexRoute
+  '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
+  '/_authenticated/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/revenue': typeof AuthenticatedAdminRevenueRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
   '/_authenticated/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
-  '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
+  '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
   '/_authenticated/scans/new': typeof AuthenticatedScansNewRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -515,15 +573,21 @@ export interface FileRouteTypes {
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools/'
+    | '/admin/audit'
+    | '/admin/coupons'
+    | '/admin/ips'
     | '/admin/plans'
+    | '/admin/revenue'
     | '/admin/scans'
     | '/admin/security-audit'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
     | '/api/public/csp-report'
     | '/admin/'
+    | '/admin/users/$id'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -566,15 +630,21 @@ export interface FileRouteTypes {
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools'
+    | '/admin/audit'
+    | '/admin/coupons'
+    | '/admin/ips'
     | '/admin/plans'
+    | '/admin/revenue'
     | '/admin/scans'
     | '/admin/security-audit'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
     | '/api/public/csp-report'
     | '/admin'
+    | '/admin/users/$id'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -619,15 +689,21 @@ export interface FileRouteTypes {
     | '/tools/ssl'
     | '/trust/$id'
     | '/tools/'
+    | '/_authenticated/admin/audit'
+    | '/_authenticated/admin/coupons'
+    | '/_authenticated/admin/ips'
     | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/revenue'
     | '/_authenticated/admin/scans'
     | '/_authenticated/admin/security-audit'
     | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/subscriptions'
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
     | '/_authenticated/scans/new'
     | '/api/public/csp-report'
     | '/_authenticated/admin/'
+    | '/_authenticated/admin/users/$id'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -954,6 +1030,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/subscriptions': {
+      id: '/_authenticated/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AuthenticatedAdminSubscriptionsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/settings': {
       id: '/_authenticated/admin/settings'
       path: '/settings'
@@ -975,11 +1058,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminScansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/revenue': {
+      id: '/_authenticated/admin/revenue'
+      path: '/revenue'
+      fullPath: '/admin/revenue'
+      preLoaderRoute: typeof AuthenticatedAdminRevenueRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/plans': {
       id: '/_authenticated/admin/plans'
       path: '/plans'
       fullPath: '/admin/plans'
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/ips': {
+      id: '/_authenticated/admin/ips'
+      path: '/ips'
+      fullPath: '/admin/ips'
+      preLoaderRoute: typeof AuthenticatedAdminIpsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/coupons': {
+      id: '/_authenticated/admin/coupons'
+      path: '/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AuthenticatedAdminCouponsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/audit': {
+      id: '/_authenticated/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/api/public/webhooks/creem': {
@@ -1017,6 +1128,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/users/$id': {
+      id: '/_authenticated/admin/users/$id'
+      path: '/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AuthenticatedAdminUsersIdRouteImport
+      parentRoute: typeof AuthenticatedAdminUsersRoute
+    }
     '/api/public/v1/scans/$id': {
       id: '/api/public/v1/scans/$id'
       path: '/$id'
@@ -1034,21 +1152,45 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAdminUsersRouteChildren {
+  AuthenticatedAdminUsersIdRoute: typeof AuthenticatedAdminUsersIdRoute
+}
+
+const AuthenticatedAdminUsersRouteChildren: AuthenticatedAdminUsersRouteChildren =
+  {
+    AuthenticatedAdminUsersIdRoute: AuthenticatedAdminUsersIdRoute,
+  }
+
+const AuthenticatedAdminUsersRouteWithChildren =
+  AuthenticatedAdminUsersRoute._addFileChildren(
+    AuthenticatedAdminUsersRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
+  AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
+  AuthenticatedAdminIpsRoute: typeof AuthenticatedAdminIpsRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminRevenueRoute: typeof AuthenticatedAdminRevenueRoute
   AuthenticatedAdminScansRoute: typeof AuthenticatedAdminScansRoute
   AuthenticatedAdminSecurityAuditRoute: typeof AuthenticatedAdminSecurityAuditRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
-  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
+  AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
+  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRouteWithChildren
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
+  AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
+  AuthenticatedAdminIpsRoute: AuthenticatedAdminIpsRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminRevenueRoute: AuthenticatedAdminRevenueRoute,
   AuthenticatedAdminScansRoute: AuthenticatedAdminScansRoute,
   AuthenticatedAdminSecurityAuditRoute: AuthenticatedAdminSecurityAuditRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
-  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
+  AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
+  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRouteWithChildren,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
 

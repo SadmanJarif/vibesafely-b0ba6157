@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useEffect, useRef } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { logSession } from "@/lib/admin-extras.functions";
 
 type NavItem = { to: string; label: string; icon: typeof ScanSearch };
 
@@ -29,6 +32,13 @@ const items: NavItem[] = [
 export function AuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { isAdmin } = useAuth();
+  const logFn = useServerFn(logSession);
+  const loggedRef = useRef(false);
+  useEffect(() => {
+    if (loggedRef.current) return;
+    loggedRef.current = true;
+    logFn().catch(() => void 0);
+  }, [logFn]);
   async function signOut() {
     await supabase.auth.signOut();
     router.navigate({ to: "/" });
