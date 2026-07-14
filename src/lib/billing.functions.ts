@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { checkCouponBase, checkCouponForCheckout } from "@/lib/coupons.rules";
 import { getEffectiveTier } from "@/lib/tier.server";
 
 /**
@@ -101,20 +102,10 @@ export const startCheckout = createServerFn({ method: "POST" })
         .select("*")
         .eq("code", code)
         .maybeSingle();
-      if (!coupon) throw new Error("Invalid coupon code.");
-      if (!coupon.active) throw new Error("This coupon is no longer active.");
-      if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now())
-        throw new Error("This coupon has expired.");
-      if (coupon.assigned_user_id && coupon.assigned_user_id !== userId)
-        throw new Error("This coupon is not available for your account.");
-      if (
-        coupon.applies_to_plan_slug &&
-        coupon.applies_to_plan_slug !== data.tier_slug
-      )
-        throw new Error(`This coupon only applies to the ${coupon.applies_to_plan_slug} plan.`);
-      if (coupon.discount_type !== "percent" && coupon.discount_type !== "amount") {
-        throw new Error("This coupon type must be redeemed from your billing page, not at checkout.");
-      }
+      const baseErr = checkCouponBase(coupon as any, userId);
+      if (baseErr) throw new Error(baseErr);
+      const checkoutErr = checkCouponForCheckout(coupon as any, data.tier_slug);
+      if (checkoutErr) throw new Error(checkoutErr);
       couponCode = code;
     }
 

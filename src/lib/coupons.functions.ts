@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { checkCouponBase, checkCouponCaps } from "@/lib/coupons.rules";
 
 /**
  * User-facing coupon redemption. Handles self-service coupon types:
@@ -26,42 +27,36 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       .select("*")
       .eq("code", code)
       .maybeSingle();
-    if (!coupon) throw new Error("Invalid coupon code.");
-    if (!coupon.active) throw new Error("This coupon is no longer active.");
-    if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now()) {
-      throw new Error("This coupon has expired.");
-    }
-    if (coupon.assigned_user_id && coupon.assigned_user_id !== userId) {
-      throw new Error("This coupon is not available for your account.");
-    }
+    const baseErr = checkCouponBase(coupon as any, userId);
+    if (baseErr) throw new Error(baseErr);
+    const c = coupon!;
 
     // Redemption caps
     const { count: globalCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
-      .eq("coupon_id", coupon.id);
-    if (coupon.max_redemptions && (globalCount ?? 0) >= coupon.max_redemptions) {
-      throw new Error("This coupon has reached its redemption limit.");
-    }
+      .eq("coupon_id", c.id);
     const { count: userCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
-      .eq("coupon_id", coupon.id)
+      .eq("coupon_id", c.id)
       .eq("user_id", userId);
-    if ((userCount ?? 0) >= (coupon.max_per_user ?? 1)) {
-      throw new Error("You have already used this coupon.");
-    }
+    const capsErr = checkCouponCaps(c as any, {
+      global: globalCount ?? 0,
+      user: userCount ?? 0,
+    });
+    if (capsErr) throw new Error(capsErr);
 
     // Preview-only for Creem-side discounts
-    if (coupon.discount_type === "percent" || coupon.discount_type === "amount") {
+    if (c.discount_type === "percent" || c.discount_type === "amount") {
       return {
         ok: true,
         applied: false,
         preview: {
           code,
-          discount_type: coupon.discount_type,
-          discount_value: coupon.discount_value,
-          applies_to_plan_slug: coupon.applies_to_plan_slug,
+          discount_type: c.discount_type,
+          discount_value: c.discount_value,
+          applies_to_plan_slug: c.applies_to_plan_slug,
         },
         message:
           "Coupon validated. Enter it at checkout to apply the discount to your subscription.",
@@ -69,26 +64,26 @@ export const redeemCoupon = createServerFn({ method: "POST" })
     }
 
     // Self-service redemption paths
-    if (coupon.discount_type === "credits") {
+    if (c.discount_type === "credits") {
       const { data: prof } = await supabaseAdmin
         .from("profiles")
         .select("credits")
         .eq("user_id", userId)
         .maybeSingle();
-      const next = (prof?.credits ?? 0) + coupon.discount_value;
+      const next = (prof?.credits ?? 0) + c.discount_value;
       const { error } = await supabaseAdmin
         .from("profiles")
         .update({ credits: next })
         .eq("user_id", userId);
       if (error) throw new Error(error.message);
-    } else if (coupon.discount_type === "free_plan") {
-      const days = coupon.free_plan_days ?? 30;
+    } else if (c.discount_type === "free_plan") {
+      const days = c.free_plan_days ?? 30;
       const endIso = new Date(Date.now() + days * 864e5).toISOString();
       const nowIso = new Date().toISOString();
       const { error } = await supabaseAdmin.from("user_subscriptions").upsert(
         {
           user_id: userId,
-          tier_slug: coupon.applies_to_plan_slug ?? "starter",
+          tier_slug: c.applies_to_plan_slug ?? "starter",
           status: "active",
           current_period_start: nowIso,
           current_period_end: endIso,
@@ -101,9 +96,9 @@ export const redeemCoupon = createServerFn({ method: "POST" })
     }
 
     await supabaseAdmin.from("coupon_redemptions").insert({
-      coupon_id: coupon.id,
+      coupon_id: c.id,
       user_id: userId,
-      amount_cents: coupon.discount_value,
+      amount_cents: c.discount_value,
     });
 
     return {
@@ -111,8 +106,8 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       applied: true,
       preview: null,
       message:
-        coupon.discount_type === "credits"
-          ? `Added ${coupon.discount_value} credits to your account.`
-          : `Activated ${coupon.applies_to_plan_slug ?? "starter"} for ${coupon.free_plan_days ?? 30} days.`,
+        c.discount_type === "credits"
+          ? `Added ${c.discount_value} credits to your account.`
+          : `Activated ${c.applies_to_plan_slug ?? "starter"} for ${c.free_plan_days ?? 30} days.`,
     };
   });
