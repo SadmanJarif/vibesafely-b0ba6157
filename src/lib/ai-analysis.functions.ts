@@ -139,10 +139,22 @@ async function callAnthropic(payload: {
     const errText = await res.text().catch(() => "");
     throw new Error(`AI provider ${res.status}: ${errText.slice(0, 500)}`);
   }
-  const json = (await res.json()) as {
+  const rawText = await res.text();
+  const contentType = res.headers.get("content-type") ?? "";
+  let json: {
     content?: Array<{ type: string; text?: string }>;
     choices?: Array<{ message?: { content?: string } }>;
   };
+  try {
+    json = JSON.parse(rawText);
+  } catch {
+    const preview = rawText.trim().slice(0, 300);
+    throw new Error(
+      `AI provider returned non-JSON response (content-type: ${contentType || "unknown"}). ` +
+        `This usually means ANTHROPIC_BASE_URL is wrong or the endpoint returned an HTML error page. ` +
+        `First bytes: ${preview}`,
+    );
+  }
   // Anthropic shape
   const anthropicText = json.content
     ?.filter((c) => c.type === "text")
