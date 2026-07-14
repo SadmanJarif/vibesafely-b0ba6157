@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit: {
+        Row: {
+          action: string
+          admin_id: string | null
+          created_at: string
+          id: string
+          payload: Json
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          payload?: Json
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          payload?: Json
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       api_keys: {
         Row: {
           created_at: string
@@ -124,6 +151,95 @@ export type Database = {
           scheduled_scans?: boolean
           slug?: string
           sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coupon_redemptions: {
+        Row: {
+          amount_cents: number
+          coupon_id: string
+          id: string
+          order_id: string | null
+          redeemed_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents?: number
+          coupon_id: string
+          id?: string
+          order_id?: string | null
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          coupon_id?: string
+          id?: string
+          order_id?: string | null
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          active: boolean
+          applies_to_plan_slug: string | null
+          assigned_user_id: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          free_plan_days: number | null
+          id: string
+          max_per_user: number
+          max_redemptions: number | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          applies_to_plan_slug?: string | null
+          assigned_user_id?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          discount_type: string
+          discount_value?: number
+          expires_at?: string | null
+          free_plan_days?: number | null
+          id?: string
+          max_per_user?: number
+          max_redemptions?: number | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          applies_to_plan_slug?: string | null
+          assigned_user_id?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          free_plan_days?: number | null
+          id?: string
+          max_per_user?: number
+          max_redemptions?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -242,6 +358,72 @@ export type Database = {
           title?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      ip_blocks: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          ip: string
+          reason: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          ip: string
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          ip?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      ip_events: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          event_type: string
+          id: string
+          ip: string
+          meta: Json
+          region: string | null
+          ua: string | null
+          user_id: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          ip: string
+          meta?: Json
+          region?: string | null
+          ua?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          ip?: string
+          meta?: Json
+          region?: string | null
+          ua?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -406,6 +588,83 @@ export type Database = {
           email?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      purchases: {
+        Row: {
+          amount_cents: number
+          coupon_id: string | null
+          created_at: string
+          creem_order_id: string | null
+          currency: string
+          id: string
+          meta: Json
+          plan_slug: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents?: number
+          coupon_id?: string | null
+          created_at?: string
+          creem_order_id?: string | null
+          currency?: string
+          id?: string
+          meta?: Json
+          plan_slug?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          coupon_id?: string | null
+          created_at?: string
+          creem_order_id?: string | null
+          currency?: string
+          id?: string
+          meta?: Json
+          plan_slug?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scan_audit: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          scan_id: string | null
+          type: string
+          url: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          scan_id?: string | null
+          type: string
+          url: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          scan_id?: string | null
+          type?: string
+          url?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -688,7 +947,21 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      admin_mrr_v: {
+        Row: {
+          active_subs: number | null
+          mrr_cents: number | null
+        }
+        Relationships: []
+      }
+      admin_revenue_daily_v: {
+        Row: {
+          day: string | null
+          orders: number | null
+          revenue_cents: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       consume_scan_quota: { Args: { _user_id: string }; Returns: Json }
