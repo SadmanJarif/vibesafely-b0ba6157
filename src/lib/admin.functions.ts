@@ -87,7 +87,13 @@ export const setUserRole = createServerFn({ method: "POST" })
 export const setUserBanned = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({ user_id: z.string().uuid(), banned: z.boolean() }).parse(input),
+    z
+      .object({
+        user_id: z.string().uuid(),
+        banned: z.boolean(),
+        reason: z.string().max(500).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -97,6 +103,12 @@ export const setUserBanned = createServerFn({ method: "POST" })
       .update({ banned: data.banned })
       .eq("user_id", data.user_id);
     if (error) throw new Error(error.message);
+    await supabase.from("admin_audit").insert({
+      admin_id: userId,
+      action: data.banned ? "ban_user" : "unban_user",
+      target_user_id: data.user_id,
+      payload: { reason: data.reason ?? null },
+    });
     return { ok: true };
   });
 
