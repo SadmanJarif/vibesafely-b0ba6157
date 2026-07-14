@@ -29,18 +29,19 @@ export const redeemCoupon = createServerFn({ method: "POST" })
       .maybeSingle();
     const baseErr = checkCouponBase(coupon as any, userId);
     if (baseErr) throw new Error(baseErr);
+    const c = coupon!;
 
     // Redemption caps
     const { count: globalCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
-      .eq("coupon_id", coupon.id);
+      .eq("coupon_id", c.id);
     const { count: userCount } = await supabaseAdmin
       .from("coupon_redemptions")
       .select("id", { count: "exact", head: true })
-      .eq("coupon_id", coupon.id)
+      .eq("coupon_id", c.id)
       .eq("user_id", userId);
-    const capsErr = checkCouponCaps(coupon as any, {
+    const capsErr = checkCouponCaps(c as any, {
       global: globalCount ?? 0,
       user: userCount ?? 0,
     });
