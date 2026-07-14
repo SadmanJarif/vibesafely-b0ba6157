@@ -103,6 +103,9 @@ function AdminIps() {
                   <tr key={r.id}>
                     <td className="px-4 py-2.5 font-mono text-xs">{r.ip}</td>
                     <td className="px-4 py-2.5 text-xs">
+                      <span className="mr-1.5" aria-hidden>
+                        {flagFromCode(r.meta?.country_code)}
+                      </span>
                       {[r.city, r.region, r.country].filter(Boolean).join(", ") || "—"}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-xs">
