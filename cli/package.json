@@ -1,0 +1,32 @@
+{
+  "name": "vibesafely",
+  "version": "0.1.0",
+  "description": "VibeSafely CLI — run outside-in security scans of your deployed app from the terminal.",
+  "bin": {
+    "vibesafely": "./bin/vibesafely.mjs"
+  },
+  "type": "module",
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "security",
+    "scanner",
+    "vibesafely",
+    "lovable",
+    "bolt",
+    "cursor",
+    "ci",
+    "cli"
+  ],
+  "license": "MIT",
+  "homepage": "https://vibesafely.lovable.app",
+  "repository": {
+    "type": "git",
+    "url": "https://vibesafely.lovable.app"
+  }
+}
