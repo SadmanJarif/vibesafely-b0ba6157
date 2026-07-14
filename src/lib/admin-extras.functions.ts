@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -411,14 +412,12 @@ export const logSession = createServerFn({ method: "POST" })
     let ua = "";
     let geo: any = {};
     try {
-      const { getRequest } = await import("@tanstack/react-start/server");
-      const req = (getRequest as any)?.();
       ip =
-        req?.headers.get("cf-connecting-ip") ??
-        req?.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-        req?.headers.get("x-real-ip") ??
+        getRequestHeader("cf-connecting-ip") ??
+        getRequestHeader("x-forwarded-for")?.split(",")[0].trim() ??
+        getRequestHeader("x-real-ip") ??
         "";
-      ua = req?.headers.get("user-agent") ?? "";
+      ua = getRequestHeader("user-agent") ?? "";
     } catch {
       /* noop */
     }
