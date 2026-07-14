@@ -383,6 +383,20 @@ function BillingPage() {
           as merchant of record. Taxes and invoices are handled on their side.
         </p>
       </section>
+      {appliedCoupon ? (
+        <div className="mt-6 flex items-center justify-between border border-primary/50 bg-primary/5 p-3 font-mono text-xs">
+          <span>
+            Coupon <span className="font-semibold">{appliedCoupon}</span> will be applied at checkout.
+          </span>
+          <button
+            type="button"
+            onClick={() => setAppliedCoupon(null)}
+            className="text-primary underline"
+          >
+            Remove
+          </button>
+        </div>
+      ) : null}
 
       <section className="mt-12 border border-border bg-card/60 p-8">
         <h2 className="font-display text-2xl tracking-tight">Redeem a coupon</h2>
