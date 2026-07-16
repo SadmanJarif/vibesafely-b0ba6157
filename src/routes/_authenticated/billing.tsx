@@ -202,6 +202,73 @@ function BillingPage() {
   const checkoutFailed = checkout.isError;
   const checkoutFailedMsg = checkoutFailed ? (checkout.error as Error).message : null;
 
+  type FailKind =
+    | "canceled"
+    | "not_configured"
+    | "coupon"
+    | "no_email"
+    | "unknown_tier"
+    | "network"
+    | "generic";
+  const failKind: FailKind | null = (() => {
+    if (checkoutCanceled && !checkoutFailed) return "canceled";
+    if (!checkoutFailed || !checkoutFailedMsg) return null;
+    const m = checkoutFailedMsg.toLowerCase();
+    if (m.includes("not connected to a creem product")) return "not_configured";
+    if (m.includes("coupon") || m.includes("code")) return "coupon";
+    if (m.includes("no email on session")) return "no_email";
+    if (m.includes("unknown tier")) return "unknown_tier";
+    if (
+      m.includes("network") ||
+      m.includes("failed to fetch") ||
+      m.includes("timeout") ||
+      m.includes("fetch")
+    )
+      return "network";
+    return "generic";
+  })();
+  const failCopy: Record<FailKind, {
+    title: string;
+    body: string;
+    primary: "retry" | "coupon" | "portal" | "pricing" | "none";
+  }> = {
+    canceled: {
+      title: "Checkout canceled",
+      body: "You closed the Creem payment page before finishing. No charge was made — pick the Starter card again whenever you're ready.",
+      primary: "retry",
+    },
+    not_configured: {
+      title: "This plan isn't ready to sell yet",
+      body: "The Starter product isn't wired up on our side. This is on us, not you — please try a different plan or check back in a few minutes.",
+      primary: "pricing",
+    },
+    coupon: {
+      title: "Your coupon didn't apply",
+      body: `${checkoutFailedMsg ?? "The coupon was rejected"}. Remove the coupon below or enter a different code, then try again.`,
+      primary: "coupon",
+    },
+    no_email: {
+      title: "We need an email on your account",
+      body: "Creem requires an email to build a receipt, and your session doesn't have one. Sign out and back in with an email-based provider, then retry.",
+      primary: "none",
+    },
+    unknown_tier: {
+      title: "That plan no longer exists",
+      body: "The plan you tried to buy has been retired. Pick one of the current plans below and try again.",
+      primary: "pricing",
+    },
+    network: {
+      title: "We couldn't reach Creem",
+      body: "Your card was not charged. This is usually a temporary network hiccup — retry in a few seconds.",
+      primary: "retry",
+    },
+    generic: {
+      title: "Checkout couldn't start",
+      body: `${checkoutFailedMsg ?? "Something went wrong"}. Your card was not charged. Retry, or contact support if it keeps happening.`,
+      primary: "retry",
+    },
+  };
+
   return (
     <main id="main-content" className="mx-auto max-w-5xl px-8 py-12">
       <h1 className="font-display text-4xl tracking-tight">Billing</h1>
@@ -263,36 +330,56 @@ function BillingPage() {
         )
       ) : null}
 
-      {checkoutCanceled || checkoutFailed ? (
+      {failKind ? (
         <div className="mt-6 flex items-start gap-3 border border-destructive/60 bg-destructive/5 p-4">
           <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" aria-hidden />
           <div className="flex-1 font-mono text-xs">
             <div className="font-semibold uppercase tracking-widest text-destructive">
-              {checkoutFailed ? "Checkout couldn't start" : "Checkout canceled"}
+              {failCopy[failKind].title}
             </div>
-            <p className="mt-1 text-destructive/90">
-              {checkoutFailed
-                ? `Something went wrong before we could hand you to Creem: ${checkoutFailedMsg}. Your card was not charged.`
-                : "You backed out of the payment page. No charge was made — you can try again whenever you're ready."}
-            </p>
+            <p className="mt-1 text-destructive/90">{failCopy[failKind].body}</p>
             <div className="mt-3 flex flex-wrap gap-2">
+              {failCopy[failKind].primary === "retry" ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    checkout.reset();
+                    checkout.mutate("starter");
+                  }}
+                  disabled={checkout.isPending}
+                >
+                  {checkout.isPending ? (
+                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden />
+                  )}
+                  Retry Starter checkout
+                </Button>
+              ) : null}
+              {failCopy[failKind].primary === "coupon" && appliedCoupon ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setAppliedCoupon(null);
+                    checkout.reset();
+                  }}
+                >
+                  Remove coupon & retry
+                </Button>
+              ) : null}
+              {failCopy[failKind].primary === "pricing" ? (
+                <Button asChild size="sm">
+                  <Link to="/pricing">See current plans</Link>
+                </Button>
+              ) : null}
               <Button
                 size="sm"
-                onClick={() => {
-                  checkout.reset();
-                  checkout.mutate("starter");
-                }}
-                disabled={checkout.isPending}
+                variant="ghost"
+                onClick={() => checkout.reset()}
+                disabled={!checkoutFailed}
               >
-                {checkout.isPending ? (
-                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden />
-                ) : (
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden />
-                )}
-                Retry Starter checkout
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/pricing">See other plans</Link>
+                Dismiss
               </Button>
             </div>
           </div>
