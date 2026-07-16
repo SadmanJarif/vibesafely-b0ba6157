@@ -50,6 +50,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as ApiPublicCspReportRouteImport } from './routes/api/public/csp-report'
+import { Route as AuthenticatedSettingsScannerPresetsRouteImport } from './routes/_authenticated/settings.scanner-presets'
 import { Route as AuthenticatedScansNewRouteImport } from './routes/_authenticated/scans.new'
 import { Route as AuthenticatedScansIdRouteImport } from './routes/_authenticated/scans.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
@@ -283,6 +284,12 @@ const ApiPublicCspReportRoute = ApiPublicCspReportRouteImport.update({
   path: '/api/public/csp-report',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSettingsScannerPresetsRoute =
+  AuthenticatedSettingsScannerPresetsRouteImport.update({
+    id: '/scanner-presets',
+    path: '/scanner-presets',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedScansNewRoute = AuthenticatedScansNewRouteImport.update({
   id: '/scans/new',
   path: '/scans/new',
@@ -440,7 +447,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
-  '/settings': typeof AuthenticatedSettingsRoute
+  '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
@@ -475,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
+  '/settings/scanner-presets': typeof AuthenticatedSettingsScannerPresetsRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
@@ -506,7 +514,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
-  '/settings': typeof AuthenticatedSettingsRoute
+  '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
@@ -541,6 +549,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/scans/$id': typeof AuthenticatedScansIdRoute
   '/scans/new': typeof AuthenticatedScansNewRoute
+  '/settings/scanner-presets': typeof AuthenticatedSettingsScannerPresetsRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
@@ -575,7 +584,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/protect': typeof AuthenticatedProtectRoute
   '/_authenticated/refer': typeof AuthenticatedReferRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/report/$token': typeof ReportTokenRoute
@@ -610,6 +619,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRouteWithChildren
   '/_authenticated/scans/$id': typeof AuthenticatedScansIdRoute
   '/_authenticated/scans/new': typeof AuthenticatedScansNewRoute
+  '/_authenticated/settings/scanner-presets': typeof AuthenticatedSettingsScannerPresetsRoute
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
@@ -679,6 +689,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
+    | '/settings/scanner-presets'
     | '/api/public/csp-report'
     | '/admin/'
     | '/admin/users/$id'
@@ -745,6 +756,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/scans/$id'
     | '/scans/new'
+    | '/settings/scanner-presets'
     | '/api/public/csp-report'
     | '/admin'
     | '/admin/users/$id'
@@ -813,6 +825,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users'
     | '/_authenticated/scans/$id'
     | '/_authenticated/scans/new'
+    | '/_authenticated/settings/scanner-presets'
     | '/api/public/csp-report'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/users/$id'
@@ -1157,6 +1170,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCspReportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/settings/scanner-presets': {
+      id: '/_authenticated/settings/scanner-presets'
+      path: '/scanner-presets'
+      fullPath: '/settings/scanner-presets'
+      preLoaderRoute: typeof AuthenticatedSettingsScannerPresetsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/scans/new': {
       id: '/_authenticated/scans/new'
       path: '/scans/new'
@@ -1384,6 +1404,20 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
+interface AuthenticatedSettingsRouteChildren {
+  AuthenticatedSettingsScannerPresetsRoute: typeof AuthenticatedSettingsScannerPresetsRoute
+}
+
+const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
+  AuthenticatedSettingsScannerPresetsRoute:
+    AuthenticatedSettingsScannerPresetsRoute,
+}
+
+const AuthenticatedSettingsRouteWithChildren =
+  AuthenticatedSettingsRoute._addFileChildren(
+    AuthenticatedSettingsRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
@@ -1392,7 +1426,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProtectRoute: typeof AuthenticatedProtectRoute
   AuthenticatedReferRoute: typeof AuthenticatedReferRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
   AuthenticatedStatusRoute: typeof AuthenticatedStatusRoute
   AuthenticatedScansIdRoute: typeof AuthenticatedScansIdRoute
   AuthenticatedScansNewRoute: typeof AuthenticatedScansNewRoute
@@ -1406,7 +1440,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProtectRoute: AuthenticatedProtectRoute,
   AuthenticatedReferRoute: AuthenticatedReferRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
   AuthenticatedStatusRoute: AuthenticatedStatusRoute,
   AuthenticatedScansIdRoute: AuthenticatedScansIdRoute,
   AuthenticatedScansNewRoute: AuthenticatedScansNewRoute,
