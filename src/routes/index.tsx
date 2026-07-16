@@ -543,49 +543,98 @@ function Landing() {
 
         <LandingBelowFold hasStats={hasStats} stats={stats} />
       </main>
-      <footer className="relative border-t border-white/10">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-5">
-          <div className="md:col-span-2">
-            <Link to="/" className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg border border-blue-400/40 bg-blue-400/10 text-blue-400">
-                <ShieldCheck className="h-4 w-4" />
-              </span>
-              <span className="text-sm font-semibold tracking-tight">vibesafely<span className="text-blue-400">.</span></span>
-            </Link>
-            <p className="mt-4 max-w-sm text-sm text-white/60">
-              Security scans for AI-built apps. From the outside, fixes you can paste.
-            </p>
-            <div className="mt-6 flex gap-3">
-              {[Twitter, Github, Linkedin].map((I, i) => (
-                <a key={i} href="#" aria-label="social" className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-white/60 ring-1 ring-white/10 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:text-white">
-                  <I className="h-4 w-4" />
-                </a>
-              ))}
+      <footer className="relative px-4 pb-6 pt-10 md:px-8">
+        <div className="mx-auto max-w-7xl">
+          {/* Floating card with corner brackets */}
+          <div className="relative">
+            {/* Corner brackets */}
+            {[
+              "left-0 top-0 border-l border-t rounded-tl-md",
+              "right-0 top-0 border-r border-t rounded-tr-md",
+              "left-0 bottom-0 border-l border-b rounded-bl-md",
+              "right-0 bottom-0 border-r border-b rounded-br-md",
+            ].map((pos) => (
+              <span
+                key={pos}
+                aria-hidden
+                className={`pointer-events-none absolute h-5 w-5 border-white/25 ${pos}`}
+              />
+            ))}
+
+            <div className="rounded-2xl bg-white/[0.03] p-8 ring-1 ring-white/10 backdrop-blur-xl md:p-10">
+              <div className="grid gap-10 md:grid-cols-3">
+                {/* Brand block */}
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-white/5 text-[11px] font-semibold tracking-wider text-white/85 ring-1 ring-white/10">
+                      VS
+                    </span>
+                    <div>
+                      <div className="text-sm font-semibold tracking-tight">Vibesafely</div>
+                      <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+                        Security console
+                      </div>
+                    </div>
+                  </div>
+                  <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/60">
+                    Vibesafely turns AI-built apps into shipped-safe ones: read-only
+                    scans, evidence-backed findings, and copy-paste fixes rendered in
+                    one workspace.
+                  </p>
+                </div>
+
+                {/* Platform column */}
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85">
+                    Platform
+                  </div>
+                  <ul className="mt-5 space-y-3 text-[14px] text-white/55">
+                    <li><Link to="/pricing" className="transition-colors hover:text-white">Pricing</Link></li>
+                    <li><Link to="/tools" className="transition-colors hover:text-white">Tools</Link></li>
+                    <li><Link to="/auth" search={{ mode: "signup" }} className="transition-colors hover:text-white">Free scan</Link></li>
+                    <li><Link to="/auth" className="transition-colors hover:text-white">Sign in</Link></li>
+                  </ul>
+                </div>
+
+                {/* Company column */}
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85">
+                    Company
+                  </div>
+                  <ul className="mt-5 space-y-3 text-[14px] text-white/55">
+                    <li><Link to="/guides/is-lovable-secure" className="transition-colors hover:text-white">Guides</Link></li>
+                    <li><Link to="/responsible-use" className="transition-colors hover:text-white">Responsible use</Link></li>
+                    <li><a href="mailto:hello@vibesafely.app" className="transition-colors hover:text-white">Contact</a></li>
+                    <li>
+                      <div className="mt-1 flex gap-2">
+                        {[Twitter, Github, Linkedin].map((I, i) => (
+                          <a
+                            key={i}
+                            href="#"
+                            aria-label="social"
+                            className="grid h-8 w-8 place-items-center rounded-full bg-white/5 text-white/55 ring-1 ring-white/10 transition-all hover:-translate-y-0.5 hover:text-white"
+                          >
+                            <I className="h-3.5 w-3.5" />
+                          </a>
+                        ))}
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
-          <div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">product</div>
-            <ul className="mt-4 space-y-2 text-[13px] text-white/75">
-              <li><Link to="/pricing" className="hover:text-white">pricing</Link></li>
-              <li><Link to="/auth" className="hover:text-white">sign in</Link></li>
-              <li><Link to="/auth" search={{ mode: "signup" }} className="hover:text-white">free scan</Link></li>
-            </ul>
-          </div>
-          <div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">about</div>
-            <ul className="mt-4 space-y-2 text-[13px] text-white/60">
-              <li>built for solo founders</li>
-              <li>not a pentest replacement</li>
-              <li>© {new Date().getFullYear()} vibesafely</li>
-            </ul>
-          </div>
-          <div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">legal</div>
-            <ul className="mt-4 space-y-2 text-[13px] text-white/75">
-              <li><Link to="/privacy" className="hover:text-white">privacy</Link></li>
-              <li><Link to="/terms" className="hover:text-white">terms</Link></li>
-              <li><Link to="/cookies" className="hover:text-white">cookies</Link></li>
-            </ul>
+
+          {/* Bottom bar */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/[0.02] px-6 py-4 ring-1 ring-white/10 backdrop-blur-xl">
+            <div className="text-[12px] text-white/45">
+              © {new Date().getFullYear()} Vibesafely — All rights reserved.
+            </div>
+            <div className="flex items-center gap-6 text-[12px] text-white/55">
+              <Link to="/privacy" className="transition-colors hover:text-white">Privacy Policy</Link>
+              <Link to="/terms" className="transition-colors hover:text-white">Terms of Service</Link>
+              <Link to="/cookies" className="transition-colors hover:text-white">Cookies</Link>
+            </div>
           </div>
         </div>
       </footer>
