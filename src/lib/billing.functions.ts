@@ -17,7 +17,7 @@ export const getMyBilling = createServerFn({ method: "GET" })
 
     const { data: sub } = await supabase
       .from("user_subscriptions")
-      .select("tier_slug, status, current_period_start, current_period_end, cancel_at_period_end, grace_used_this_period, creem_customer_id")
+      .select("tier_slug, status, current_period_start, current_period_end, cancel_at_period_end, grace_used_this_period, legacy_free, creem_customer_id")
       .eq("user_id", userId)
       .maybeSingle();
 

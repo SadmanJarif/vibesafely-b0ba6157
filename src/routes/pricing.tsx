@@ -25,7 +25,7 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — VibeSafely" },
-      { name: "description", content: "Free Starter Scan, $15 one-time Deep Scan, $50/mo Continuous Protection." },
+      { name: "description", content: "$5 one-time Starter Scan, $15 Deep Scan, $50/mo Continuous Protection." },
       { property: "og:title", content: "VibeSafely Pricing" },
       { property: "og:description", content: "Affordable security scans for AI-built apps." },
       { property: "og:type", content: "website" },
@@ -52,8 +52,8 @@ function billingModelFor(slug: string): { label: string; detail: string } {
   switch (slug) {
     case "starter":
       return {
-        label: "Recurring free",
-        detail: "1 scan per month, forever. No card required.",
+        label: "One-time payment",
+        detail: "Pay once. Full report + Verify Fix included. Not a subscription.",
       };
     case "deep":
       return {
@@ -92,8 +92,8 @@ function PricingPage() {
           Honest pricing for <em className="text-primary">honest scans.</em>
         </h1>
         <p className="mt-4 max-w-xl text-muted-foreground">
-          Built for solo founders and small teams shipping AI-built apps. One free scan a month, $15
-          when you need the deep pass, $50/mo when you want it always on.
+          Built for solo founders and small teams shipping AI-built apps. $5 for your first full
+          report, $15 when you want the deeper pass, $50/mo when you want it always on.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           <a
@@ -164,17 +164,17 @@ function PricingPage() {
                   {p.slug === "starter" ? (
                     <Button asChild className="w-full font-mono" variant={highlight ? "default" : "outline"}>
                       <a
-                        href="/auth?mode=signup"
+                        href={signedIn ? "/billing?first=1" : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1"}
                         onClick={() =>
                           track("pricing_tier_click", {
                             tier: p.slug,
                             plan_name: p.name,
                             price_cents: p.price_cents,
-                            destination: "signup",
+                            destination: signedIn ? "billing" : "signup",
                           })
                         }
                       >
-                        start free <ArrowRight className="h-4 w-4" />
+                        buy starter scan <ArrowRight className="h-4 w-4" />
                       </a>
                     </Button>
                   ) : (
@@ -208,13 +208,12 @@ function PricingPage() {
               faq · 01
             </div>
             <h3 className="mt-2 font-display text-xl tracking-tight">
-              What if I need more than one free scan?
+              Is Starter really one-time — no subscription?
             </h3>
             <p className="mt-3 text-sm text-muted-foreground">
-              The Starter quota resets on the first of every month. If you're shipping fast and
-              want to re-scan the same day, buy a <strong className="text-foreground">Deep Scan</strong>{" "}
-              ($15, one-time) — it also runs a wider set of checks. Only upgrade to Continuous once
-              you actually want daily automated re-scans.
+              Yes. <strong className="text-foreground">$5 charged once</strong> — no auto-renew, no
+              monthly bill. You get one full scan credit with copy-paste fixes, Verify Fix, and a
+              public Trust badge. Buy another whenever you need one, or upgrade to Continuous.
             </p>
           </div>
           <div className="bg-background p-6">

@@ -20,7 +20,10 @@ export const Route = createFileRoute("/_authenticated/billing")({
   }),
   validateSearch: (s) =>
     z
-      .object({ checkout: z.enum(["success", "cancel"]).optional() })
+      .object({
+        checkout: z.enum(["success", "cancel"]).optional(),
+        first: z.union([z.literal("1"), z.literal(1)]).optional(),
+      })
       .parse(s),
   component: BillingPage,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
@@ -191,6 +194,8 @@ function BillingPage() {
     status === "trialing" && periodEnd ? daysBetween(new Date(), periodEnd) : null;
   const graceUsed = Boolean(subscription?.grace_used_this_period);
   const atLimit = quota > 0 && used >= quota;
+  const legacyFree = Boolean((subscription as { legacy_free?: boolean } | null)?.legacy_free);
+  const firstRun = search.first === 1 || (search as { first?: string }).first === "1";
 
   return (
     <main id="main-content" className="mx-auto max-w-5xl px-8 py-12">
@@ -203,6 +208,30 @@ function BillingPage() {
         <div className="mt-6 flex items-center gap-2 border border-primary/40 bg-primary/5 p-3 font-mono text-xs">
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
           Waiting for Creem to confirm your subscription…
+        </div>
+      ) : null}
+
+      {legacyFree && tier.slug === "free" ? (
+        <div className="mt-6 border border-primary/40 bg-primary/5 p-4 font-mono text-xs">
+          <div className="font-semibold uppercase tracking-widest text-primary">
+            You're on legacy free
+          </div>
+          <p className="mt-1 text-muted-foreground">
+            Starter is now a one-time $5 scan for new users, but your grandfathered
+            free-tier quota still resets every month. Nothing to do.
+          </p>
+        </div>
+      ) : null}
+
+      {firstRun && !legacyFree ? (
+        <div className="mt-6 border border-primary/60 bg-primary/10 p-4 font-mono text-xs">
+          <div className="font-semibold uppercase tracking-widest text-primary">
+            Welcome — start with the $5 Starter Scan
+          </div>
+          <p className="mt-1 text-muted-foreground">
+            One-time $5, full report, Verify Fix per finding, and the Trust badge.
+            Pick the Starter card below to check out.
+          </p>
         </div>
       ) : null}
 

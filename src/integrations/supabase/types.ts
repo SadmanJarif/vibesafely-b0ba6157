@@ -904,6 +904,7 @@ export type Database = {
           current_period_end: string | null
           current_period_start: string | null
           grace_used_this_period: boolean
+          legacy_free: boolean
           status: string
           tier_slug: string
           updated_at: string
@@ -917,6 +918,7 @@ export type Database = {
           current_period_end?: string | null
           current_period_start?: string | null
           grace_used_this_period?: boolean
+          legacy_free?: boolean
           status?: string
           tier_slug?: string
           updated_at?: string
@@ -930,6 +932,7 @@ export type Database = {
           current_period_end?: string | null
           current_period_start?: string | null
           grace_used_this_period?: boolean
+          legacy_free?: boolean
           status?: string
           tier_slug?: string
           updated_at?: string
