@@ -183,41 +183,51 @@ function Landing() {
             Otherwise we swap in an honest "how we handle your data" trust
             card so the section carries its weight without inventing metrics. */}
         {hasStats ? (
-          <section className="border-b border-border bg-card/40" aria-label="Live platform stats">
-            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden bg-border md:grid-cols-4">
-              {[
-                { k: "scans run", v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : null },
-                { k: "secrets found", v: stats.secrets_found !== null ? stats.secrets_found.toLocaleString() : null },
-                { k: "exposed tables found", v: stats.exposed_tables_found !== null ? stats.exposed_tables_found.toLocaleString() : null },
-                { k: "median scan time", v: stats.median_scan_seconds !== null ? `${stats.median_scan_seconds}s` : null },
-              ]
-                .filter((s) => s.v !== null)
-                .map((s) => (
-                  <div key={s.k} className="bg-background px-6 py-7">
-                    <div className="font-display text-4xl tracking-tight text-foreground">{s.v}</div>
-                    <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
-                  </div>
-                ))}
+          <section className="border-b border-border" aria-label="Live platform stats">
+            <div className="mx-auto max-w-6xl px-6 py-14 md:py-16">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+                {[
+                  { k: "scans run", v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : null },
+                  { k: "secrets found", v: stats.secrets_found !== null ? stats.secrets_found.toLocaleString() : null },
+                  { k: "exposed tables found", v: stats.exposed_tables_found !== null ? stats.exposed_tables_found.toLocaleString() : null },
+                  { k: "median scan time", v: stats.median_scan_seconds !== null ? `${stats.median_scan_seconds}s` : null },
+                ]
+                  .filter((s) => s.v !== null)
+                  .map((s) => (
+                    <div
+                      key={s.k}
+                      className="rounded-2xl border border-border bg-card/50 p-5 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_50px_-20px_var(--primary)] sm:p-6"
+                    >
+                      <div className="font-display text-3xl tracking-tight text-foreground sm:text-4xl">{s.v}</div>
+                      <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:text-[11px]">{s.k}</div>
+                    </div>
+                  ))}
+              </div>
             </div>
           </section>
         ) : (
-          <section className="border-b border-border bg-card/40" aria-label="How we handle your data">
-            <div className="mx-auto max-w-6xl px-6 py-12">
-              <div className="mb-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <section className="border-b border-border" aria-label="How we handle your data">
+            <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+              <div className="mb-8 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
                 how we handle your data
               </div>
-              <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
                 {[
                   { icon: Lock, t: "Secrets truncated", b: "Detected keys stored as last-4 only. Never the full value." },
                   { icon: ShieldCheck, t: "Encrypted at rest", b: "TLS in transit. AES at rest. No plaintext credentials." },
                   { icon: Eye, t: "Read-only probes", b: "No writes. No brute force. No destructive payloads." },
                   { icon: FileText, t: "Delete anytime", b: "Every scan is one click to remove. Account deletion cascades." },
                 ].map((c) => (
-                  <div key={c.t} className="bg-background p-6">
-                    <c.icon className="h-4 w-4 text-primary" strokeWidth={2.5} aria-hidden />
-                    <div className="mt-4 font-display text-lg tracking-tight">{c.t}</div>
-                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.b}</p>
+                  <div
+                    key={c.t}
+                    className="group rounded-2xl border border-border bg-card/50 p-6 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_50px_-20px_var(--primary)]"
+                  >
+                    <div className="icon-tile mb-4 transition-transform group-hover:scale-105">
+                      <c.icon className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+                    </div>
+                    <div className="font-display text-base tracking-tight">{c.t}</div>
+                    <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{c.b}</p>
                   </div>
                 ))}
               </div>
