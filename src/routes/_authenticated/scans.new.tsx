@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, Globe, Lock, Sparkles, Zap, ShieldCheck,
@@ -112,7 +112,7 @@ function NewScanPage() {
   });
 
   // Auto-pick the user's default preset the first time the list loads.
-  useMemo(() => {
+  useEffect(() => {
     if (presetId !== null || presets.length === 0) return;
     const def = presets.find((p) => p.is_default);
     if (def) setPresetId(def.id);
