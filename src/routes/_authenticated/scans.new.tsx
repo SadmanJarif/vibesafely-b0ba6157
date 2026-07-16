@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import {
   ArrowLeft, Globe, Lock, Sparkles, Zap, ShieldCheck,
   Radar, CheckCircle2, XCircle, ArrowRight, RotateCcw,
@@ -36,8 +35,6 @@ type ScanResults = {
 
 export const Route = createFileRoute("/_authenticated/scans/new")({
   head: () => ({ meta: [{ title: "New Scan — VibeSafely" }] }),
-  validateSearch: (s) =>
-    z.object({ u: z.string().max(500).optional() }).parse(s),
   component: NewScanPage,
   errorComponent: ({ error, reset }) => (
     <RouteError error={error} reset={reset} title="We couldn't open the scan launcher" />
@@ -99,19 +96,12 @@ const TIERS: Array<{
 function NewScanPage() {
   const router = useRouter();
   const qc = useQueryClient();
-  const search = Route.useSearch();
   const createFn = useServerFn(createScan);
   const getFn = useServerFn(getScan);
   const [tier, setTier] = useState<Tier>("deep");
-  const [url, setUrl] = useState(search.u ?? "");
+  const [url, setUrl] = useState("");
   const [ack, setAck] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
-
-  // Prefill from ?u= on first mount if provided from the landing hero.
-  useEffect(() => {
-    if (search.u && !url) setUrl(search.u);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.u]);
 
   const create = useMutation({
     mutationFn: (input: { url: string; type: Tier; authorization_ack: true }) =>
