@@ -225,3 +225,35 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+
+@utility hero-aurora {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 40% at 20% 30%, color-mix(in oklch, var(--color-primary) 45%, transparent) 0%, transparent 70%),
+    radial-gradient(35% 35% at 80% 20%, color-mix(in oklch, var(--color-accent, var(--color-primary)) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(45% 45% at 60% 80%, color-mix(in oklch, var(--color-primary) 35%, transparent) 0%, transparent 70%),
+    radial-gradient(30% 30% at 15% 85%, color-mix(in oklch, var(--color-primary) 30%, transparent) 0%, transparent 70%);
+  filter: blur(60px);
+  animation: hero-aurora-drift 18s ease-in-out infinite alternate;
+  will-change: transform, background-position;
+}
+
+@keyframes hero-aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    background-position: 0% 0%, 100% 0%, 50% 100%, 0% 100%;
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.08);
+    background-position: 10% 20%, 80% 10%, 40% 90%, 15% 70%;
+  }
+  100% {
+    transform: translate3d(-2%, 1.5%, 0) scale(1.02);
+    background-position: 20% 10%, 90% 30%, 55% 80%, 5% 95%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aurora { animation: none; }
+}
