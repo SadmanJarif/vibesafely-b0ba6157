@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { getMyBilling, startCheckout, openBillingPortal } from "@/lib/billing.functions";
 import { redeemCoupon } from "@/lib/coupons.functions";
 import { Input } from "@/components/ui/input";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({
@@ -84,9 +85,11 @@ function BillingPage() {
       };
       setIsPolling(true);
       toast.success("Checkout complete — waiting for confirmation from Creem…");
+      track("checkout_success_return", { starting_slug: data?.tier?.slug ?? null });
     }
     if (search.checkout === "cancel") {
       toast.info("Checkout canceled — you can pick a plan any time.");
+      track("checkout_canceled_return", {});
     }
   }, [search.checkout, data?.tier?.slug]);
 
@@ -121,12 +124,22 @@ function BillingPage() {
           ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
         },
       }),
-    onMutate: (slug) => setPendingSlug(slug),
-    onSuccess: (res) => {
+    onMutate: (slug) => {
+      setPendingSlug(slug);
+      track("checkout_initiated", {
+        tier_slug: slug,
+        coupon_applied: Boolean(appliedCoupon),
+        location: "billing",
+      });
+    },
+    onSuccess: (res, slug) => {
+      track("checkout_redirected", { tier_slug: slug });
       window.location.href = res.url;
     },
-    onError: (err) => {
-      toast.error((err as Error).message);
+    onError: (err, slug) => {
+      const msg = (err as Error).message;
+      toast.error(msg);
+      track("checkout_failed", { tier_slug: slug, message: msg });
       setPendingSlug(null);
     },
   });
@@ -134,9 +147,14 @@ function BillingPage() {
   const portal = useMutation({
     mutationFn: () => openPortal({ data: { return_path: "/billing" } }),
     onSuccess: (res) => {
+      track("billing_portal_opened", {});
       window.location.href = res.url;
     },
-    onError: (err) => toast.error((err as Error).message),
+    onError: (err) => {
+      const msg = (err as Error).message;
+      toast.error(msg);
+      track("billing_portal_failed", { message: msg });
+    },
   });
 
   const redeem = useServerFn(redeemCoupon);
@@ -227,6 +245,23 @@ function BillingPage() {
       return "network";
     return "generic";
   })();
+
+  // Emit a single view event per failure/banner surface (deduped on kind).
+  const bannerViewRef = useRef<string | null>(null);
+  useEffect(() => {
+    let key: string | null = null;
+    if (failKind) key = `fail:${failKind}`;
+    else if (firstRun && !legacyFree && alreadyPurchased) key = "banner:already_purchased";
+    else if (firstRun && !legacyFree) key = "banner:first_run_welcome";
+    if (key && bannerViewRef.current !== key) {
+      bannerViewRef.current = key;
+      track("billing_banner_view", {
+        surface: key,
+        message: failKind ? checkoutFailedMsg : null,
+      });
+    }
+    if (!key) bannerViewRef.current = null;
+  }, [failKind, firstRun, legacyFree, alreadyPurchased, checkoutFailedMsg]);
   const failCopy: Record<FailKind, {
     title: string;
     body: string;
@@ -309,10 +344,24 @@ function BillingPage() {
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm">
-                  <Link to="/scans/new">Start a scan</Link>
+                  <Link
+                    to="/scans/new"
+                    onClick={() =>
+                      track("already_purchased_cta", { action: "start_scan" })
+                    }
+                  >
+                    Start a scan
+                  </Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link to="/dashboard">Back to dashboard</Link>
+                  <Link
+                    to="/dashboard"
+                    onClick={() =>
+                      track("already_purchased_cta", { action: "dashboard" })
+                    }
+                  >
+                    Back to dashboard
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -343,6 +392,7 @@ function BillingPage() {
                 <Button
                   size="sm"
                   onClick={() => {
+                    track("checkout_retry_clicked", { fail_kind: failKind });
                     checkout.reset();
                     checkout.mutate("starter");
                   }}
@@ -361,6 +411,10 @@ function BillingPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
+                    track("checkout_remove_coupon_clicked", {
+                      fail_kind: failKind,
+                      coupon: appliedCoupon,
+                    });
                     setAppliedCoupon(null);
                     checkout.reset();
                   }}
@@ -370,13 +424,23 @@ function BillingPage() {
               ) : null}
               {failCopy[failKind].primary === "pricing" ? (
                 <Button asChild size="sm">
-                  <Link to="/pricing">See current plans</Link>
+                  <Link
+                    to="/pricing"
+                    onClick={() =>
+                      track("checkout_see_plans_clicked", { fail_kind: failKind })
+                    }
+                  >
+                    See current plans
+                  </Link>
                 </Button>
               ) : null}
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => checkout.reset()}
+                onClick={() => {
+                  track("checkout_banner_dismissed", { fail_kind: failKind });
+                  checkout.reset();
+                }}
                 disabled={!checkoutFailed}
               >
                 Dismiss
