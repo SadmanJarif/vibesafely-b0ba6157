@@ -227,7 +227,7 @@ function Landing() {
                 </p>
               ) : null}
 
-              <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
+              <label className="mt-4 flex cursor-pointer select-none items-center justify-center gap-2 font-mono text-xs text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={authorized}
