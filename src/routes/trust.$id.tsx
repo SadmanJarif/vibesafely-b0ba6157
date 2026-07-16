@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ShieldCheck, ShieldAlert, Copy, Download, Radar } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Copy, Download, Radar, Code2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/trust/$id")({
 function TrustPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(summaryQuery(id));
-  const [copied, setCopied] = useState<"link" | null>(null);
+  const [copied, setCopied] = useState<"link" | "html" | "markdown" | "react" | null>(null);
 
   if (!data) {
     return (
@@ -71,12 +71,31 @@ function TrustPage() {
 
   const pageUrl = typeof window !== "undefined" ? window.location.href : "";
 
-  async function copy(text: string, kind: "link") {
+  async function copy(text: string, kind: "link" | "html" | "markdown" | "react") {
     await navigator.clipboard.writeText(text);
     setCopied(kind);
     toast.success("Copied");
     setTimeout(() => setCopied(null), 1500);
   }
+
+  // The badge only exists for slug-mapped scans. If the report is anonymous
+  // (UUID-only), we suppress the embed panel — hotlinking a raw scan id is
+  // brittle and we don't mint badges for it.
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://vibesafely.lovable.app";
+  const slug = data.slug;
+  const badgeUrl = slug ? `${origin}/api/public/badge/${slug}` : null;
+  const trustUrl = slug ? `${origin}/trust/${slug}` : pageUrl;
+
+  const embedHtml = badgeUrl
+    ? `<a href="${trustUrl}" target="_blank" rel="noopener noreferrer">\n  <img src="${badgeUrl}.svg" alt="Secured by VibeSafely" width="196" height="28" />\n</a>`
+    : "";
+  const embedMarkdown = badgeUrl
+    ? `[![Secured by VibeSafely](${badgeUrl}.svg)](${trustUrl})`
+    : "";
+  const embedReact = badgeUrl
+    ? `<a href="${trustUrl}" target="_blank" rel="noopener noreferrer">\n  <img src="${badgeUrl}.svg" alt="Secured by VibeSafely" width={196} height={28} />\n</a>`
+    : "";
 
   const passed = data.passed;
   const Icon = passed ? ShieldCheck : ShieldAlert;
@@ -197,10 +216,89 @@ function TrustPage() {
           </div>
         </section>
 
+        {badgeUrl && (
+          <section className="no-print mt-6 border border-border bg-card">
+            <div className="flex items-center gap-2 border-b border-border px-5 py-2.5">
+              <Code2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                embed the trust badge
+              </span>
+            </div>
+            <div className="space-y-6 p-6">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Show customers you take security seriously. Paste the snippet into your site footer.
+                </p>
+                <div className="mt-4 flex items-center gap-4 rounded border border-border bg-background p-4">
+                  <img
+                    src={`${badgeUrl}.svg`}
+                    alt="Secured by VibeSafely"
+                    width={196}
+                    height={28}
+                  />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    live preview
+                  </span>
+                </div>
+              </div>
+
+              <EmbedSnippet
+                label="html"
+                code={embedHtml}
+                copied={copied === "html"}
+                onCopy={() => copy(embedHtml, "html")}
+              />
+              <EmbedSnippet
+                label="markdown"
+                code={embedMarkdown}
+                copied={copied === "markdown"}
+                onCopy={() => copy(embedMarkdown, "markdown")}
+              />
+              <EmbedSnippet
+                label="react / jsx"
+                code={embedReact}
+                copied={copied === "react"}
+                onCopy={() => copy(embedReact, "react")}
+              />
+            </div>
+          </section>
+        )}
+
         <p className="mt-12 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
           want your own scan? <Link to="/" className="text-primary hover:underline">vibesafely.app</Link>
         </p>
       </main>
+    </div>
+  );
+}
+
+function EmbedSnippet({
+  label,
+  code,
+  copied,
+  onCopy,
+}: {
+  label: string;
+  code: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          {label}
+        </span>
+        <button
+          onClick={onCopy}
+          className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
+        >
+          <Copy className="h-3 w-3" /> {copied ? "copied" : "copy"}
+        </button>
+      </div>
+      <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-foreground">
+        {code}
+      </pre>
     </div>
   );
 }
