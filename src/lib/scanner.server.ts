@@ -652,6 +652,49 @@ export async function runStarterScan(
     }
   });
 
+  // Insecure form actions — a form on an HTTPS page posting to http:// leaks
+  // credentials in plain text. Cheap regex over the root HTML.
+  if (root && url.protocol === "https:") {
+    await safeCheck(c, "insecure form action", async () => {
+      const forms = root!.text.match(/<form[^>]+action=["']http:\/\/[^"']+["'][^>]*>/gi) ?? [];
+      if (forms.length > 0) {
+        add(c, {
+          title: "Form posts credentials over plain HTTP",
+          severity: "high",
+          description:
+            "An HTTPS page contains a <form> whose action is http://. Anything the user submits (passwords, tokens, PII) is sent unencrypted. Change every form action to https:// or a relative path.",
+          evidence: forms[0].slice(0, 200),
+        });
+      }
+    });
+  }
+
+  // HTTP TRACE method — legacy, enables Cross-Site Tracing (XST). Should be
+  // disabled at the server or edge. Some misconfigured Apache/Nginx installs
+  // still reflect request headers back.
+  await safeCheck(c, "http trace method", async () => {
+    try {
+      const controller = new AbortController();
+      const to = setTimeout(() => controller.abort(), boundedTimeout(c, 2_000));
+      const r = await fetch(url.toString(), {
+        method: "TRACE",
+        signal: controller.signal,
+        redirect: "manual",
+      });
+      clearTimeout(to);
+      if (r.status === 200) {
+        add(c, {
+          title: "HTTP TRACE method enabled",
+          severity: "medium",
+          description:
+            "The server responds 200 to TRACE requests. TRACE echoes the request back and enables Cross-Site Tracing (XST). Disable TRACE at your web server or CDN (e.g. `TraceEnable Off` in Apache).",
+        });
+      }
+    } catch {
+      /* ignored — most edges just refuse */
+    }
+  });
+
   return { findings: c.findings, diag: c.diag };
 }
 
