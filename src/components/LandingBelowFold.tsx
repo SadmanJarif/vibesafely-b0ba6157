@@ -35,7 +35,7 @@ export default function LandingBelowFold({
     <>
       {/* TWO-UP CONTEXT — who's watching / what we won't do */}
       <section className="border-b border-border">
-        <div className="mx-auto grid max-w-6xl gap-px overflow-hidden border-x border-border bg-border md:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl gap-5 px-6 py-14 md:grid-cols-2">
           {[
             {
               icon: Eye,
@@ -50,7 +50,11 @@ export default function LandingBelowFold({
               body: "Safe probes at low rate. Secrets stored as last-4 only. Every scan requires you to authorize the target — see /responsible-use.",
             },
           ].map((c) => (
-            <div key={c.title} className="bg-background p-8">
+            <div
+              key={c.title}
+              className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-8 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
+            >
+              <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 <c.icon className="h-3.5 w-3.5 text-primary" />
                 {c.label}
@@ -69,14 +73,19 @@ export default function LandingBelowFold({
           <h2 className="mt-6 font-display text-4xl tracking-tight md:text-5xl">
             Who is <em className="text-primary">VibeSafely</em> for?
           </h2>
-          <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               { icon: Rocket, t: "Solo founders", b: "Shipping AI-built MVPs solo. You need a security net, not a $8k engagement." },
               { icon: Users, t: "Dev studios", b: "Client work in Lovable/Bolt. Ship a trust page with every handoff." },
               { icon: Building2, t: "Agencies at scale", b: "Bulk scanning across a portfolio. Diff-aware alerts, weekly rollups." },
             ].map((a) => (
-              <div key={a.t} className="bg-background p-8 text-left">
-                <a.icon className="h-5 w-5 text-primary" strokeWidth={2} />
+              <div
+                key={a.t}
+                className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-8 text-left backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
+              >
+                <div className="inline-grid h-10 w-10 place-items-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+                  <a.icon className="h-5 w-5" strokeWidth={2} />
+                </div>
                 <h3 className="mt-5 font-display text-2xl tracking-tight">{a.t}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a.b}</p>
               </div>
@@ -98,7 +107,7 @@ export default function LandingBelowFold({
               the failure modes specific to AI-builder stacks — and proves them.
             </p>
           </div>
-          <div className="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-3">
+          <div className="mt-14 grid gap-5 md:grid-cols-3">
             {[
               {
                 icon: Eye,
@@ -131,8 +140,11 @@ export default function LandingBelowFold({
                 b: "Scope is enforced in the tool, not left to a checkbox. VibeSafely scans the host you point it at and nothing else — ethical by construction.",
               },
             ].map((c) => (
-              <div key={c.t}>
-                <div className="inline-grid h-10 w-10 place-items-center border border-primary/40 bg-primary/10">
+              <div
+                key={c.t}
+                className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-7 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
+              >
+                <div className="inline-grid h-10 w-10 place-items-center rounded-lg border border-primary/40 bg-primary/10">
                   <c.icon className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden />
                 </div>
                 <h3 className="mt-5 font-display text-lg tracking-tight">{c.t}</h3>
@@ -150,14 +162,17 @@ export default function LandingBelowFold({
           <h2 className="mt-6 font-display text-4xl tracking-tight md:text-5xl">
             From URL to <em className="text-primary">fix prompt</em> in ~2 min.
           </h2>
-          <div className="mt-14 grid gap-10 text-left md:grid-cols-3">
+          <div className="mt-14 grid gap-5 text-left md:grid-cols-3">
             {[
               { n: "01", icon: ScanSearch, t: "Paste your URL", b: "Starter scan: 10 checks. No install, no SDK." },
               { n: "02", icon: Zap, t: "Get findings", b: "Severity-ranked, deduped, with reproduction steps." },
               { n: "03", icon: Bot, t: "Paste the fix", b: "Tailored to Lovable / Bolt / Cursor. Closes on next deploy." },
             ].map((s) => (
-              <div key={s.n} className="border-l border-border pl-6">
-                <div className="grid h-10 w-10 place-items-center border border-primary/60 bg-primary/10 font-mono text-sm font-bold text-primary">
+              <div
+                key={s.n}
+                className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-7 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
+              >
+                <div className="grid h-10 w-10 place-items-center rounded-lg border border-primary/60 bg-primary/10 font-mono text-sm font-bold text-primary">
                   {s.n}
                 </div>
                 <s.icon className="mt-5 h-5 w-5 text-foreground" />
@@ -170,7 +185,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* NUMBERS */}
-      <section className="border-b border-border bg-card/40">
+      <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20 text-center md:py-24">
           <SectionLabel n="03">the numbers</SectionLabel>
           <h2 className="mt-6 font-display text-4xl tracking-tight md:text-5xl">
@@ -179,7 +194,7 @@ export default function LandingBelowFold({
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Aggregated across anonymized scans on the VibeSafely platform.
           </p>
-          <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-4">
+          <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-4 md:grid-cols-4">
             {(hasStats && stats
               ? [
                   { v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : "—", k: "scans run" },
@@ -194,7 +209,10 @@ export default function LandingBelowFold({
                   { v: "<2m", k: "to first finding" },
                 ]
             ).map((s) => (
-              <div key={s.k} className="bg-background px-5 py-8">
+              <div
+                key={s.k}
+                className="rounded-2xl border border-border/60 bg-card/50 px-5 py-8 backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-card/70"
+              >
                 <div className="font-display text-4xl tracking-tight text-primary md:text-5xl">{s.v}</div>
                 <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
               </div>
@@ -210,7 +228,7 @@ export default function LandingBelowFold({
           <h2 className="mt-6 max-w-3xl font-display text-4xl tracking-tight md:text-5xl">
             Every failure mode <em className="text-primary">AI codegen</em> ships to prod.
           </h2>
-          <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               { icon: Key, t: "Exposed API keys", b: "Stripe, OpenAI, Supabase service_role — anywhere they land in the bundle or /.env." },
               { icon: Database, t: "Open databases", b: "Anon-readable tables, missing RLS, public buckets full of customer files." },
@@ -225,9 +243,11 @@ export default function LandingBelowFold({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.3 }}
-                className="bg-background p-7"
+                className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-7 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
               >
-                <f.icon className="h-5 w-5 text-primary" strokeWidth={2} />
+                <div className="inline-grid h-10 w-10 place-items-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+                  <f.icon className="h-5 w-5" strokeWidth={2} />
+                </div>
                 <h3 className="mt-5 font-display text-xl tracking-tight">{f.t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.b}</p>
               </motion.div>
@@ -237,12 +257,13 @@ export default function LandingBelowFold({
       </section>
 
       {/* TRUST BADGE CALLOUT */}
-      <section className="border-b border-border bg-card/40">
+      <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-          <div className="relative overflow-hidden border border-border bg-background p-8 md:p-12">
-            <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
+          <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card/50 p-8 backdrop-blur-sm md:p-12">
+            <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/20 blur-3xl" />
+            <div aria-hidden className="absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
             <div className="relative grid gap-8 md:grid-cols-[auto_1fr_auto] md:items-center">
-              <div className="grid h-20 w-20 place-items-center border border-primary/50 bg-primary/10 text-primary">
+              <div className="grid h-20 w-20 place-items-center rounded-2xl border border-primary/50 bg-primary/10 text-primary shadow-[0_0_40px_-10px_var(--primary)]">
                 <Award className="h-8 w-8" strokeWidth={1.5} />
               </div>
               <div className="min-w-0">
@@ -274,15 +295,22 @@ export default function LandingBelowFold({
               <Link to="/pricing">full pricing →</Link>
             </Button>
           </div>
-          <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               { tier: "starter", price: "free", note: "10 checks, one URL, one scan." },
               { tier: "deep", price: "$15", note: "70+ checks, crawl, RLS probe, CSRF heuristics.", hot: true },
               { tier: "continuous", price: "$50/mo", note: "Daily re-scans, alerts, diffs." },
             ].map((p) => (
-              <div key={p.tier} className={`relative bg-background p-8 ${p.hot ? "bg-card" : ""}`}>
+              <div
+                key={p.tier}
+                className={`group relative overflow-hidden rounded-2xl border p-8 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_60px_-30px_var(--primary)] ${
+                  p.hot
+                    ? "border-primary/50 bg-card/80 shadow-[0_20px_60px_-30px_var(--primary)]"
+                    : "border-border/60 bg-card/50 hover:border-primary/40 hover:bg-card/70"
+                }`}
+              >
                 {p.hot && (
-                  <span className="absolute right-4 top-4 border border-primary bg-primary/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                  <span className="absolute right-4 top-4 rounded-full border border-primary bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
                     most useful
                   </span>
                 )}
@@ -309,7 +337,7 @@ export default function LandingBelowFold({
               <Link to="/tools">all 13 tools →</Link>
             </Button>
           </div>
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 md:grid-cols-4">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 md:grid-cols-4">
             {[
               { to: "/tools/jwt", n: "01", name: "JWT Debugger", icon: KeyRound, b: "Decode & verify tokens client-side." },
               { to: "/tools/csp", n: "02", name: "CSP Evaluator", icon: ShieldCheck, b: "Grade your CSP A–F with fixes." },
@@ -319,7 +347,7 @@ export default function LandingBelowFold({
               <Link
                 key={t.to}
                 to={t.to as "/tools/jwt"}
-                className="group flex flex-col gap-3 bg-background p-6 transition-colors hover:bg-card"
+                className="group flex flex-col gap-3 rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">{t.n}</span>
@@ -381,7 +409,7 @@ export default function LandingBelowFold({
           <h2 className="mt-6 max-w-2xl font-display text-4xl tracking-tight md:text-5xl">
             Security guides & <em className="text-primary">resources.</em>
           </h2>
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
             {[
               { to: "/guides/is-lovable-secure", icon: BookOpen, t: "Is Lovable secure?", b: "The honest answer plus the 5 checks every Lovable app needs before launch." },
               { to: "/responsible-use", icon: ShieldCheck, t: "Responsible use policy", b: "Who you can scan, how to prove authorization, and what we log." },
@@ -390,9 +418,11 @@ export default function LandingBelowFold({
               <Link
                 key={g.to}
                 to={g.to as "/privacy"}
-                className="group flex flex-col gap-4 bg-background p-7 transition-colors hover:bg-card"
+                className="group flex flex-col gap-4 rounded-2xl border border-border/60 bg-card/50 p-7 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
               >
-                <g.icon className="h-5 w-5 text-primary" strokeWidth={2} />
+                <div className="inline-grid h-10 w-10 place-items-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+                  <g.icon className="h-5 w-5" strokeWidth={2} />
+                </div>
                 <h3 className="font-display text-xl tracking-tight">{g.t}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">{g.b}</p>
                 <span className="mt-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary opacity-0 transition-opacity group-hover:opacity-100">
