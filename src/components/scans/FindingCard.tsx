@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
-  Copy, MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2,
+  Copy, MoreHorizontal, EyeOff, AlertOctagon, Check, Undo2, ShieldCheck, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SeverityPill } from "@/components/SeverityPill";
 import { setOverride, clearOverride } from "@/lib/triage.functions";
+import { verifyFinding } from "@/lib/verify-fix.functions";
 import { notifyError } from "@/lib/errors";
 import type { Finding, OverrideRow } from "./types";
 import type { Evidence } from "@/lib/engines/types";
@@ -54,7 +55,7 @@ const IDE_META: Record<FixIde, { label: string; preamble: string }> = {
 const IDE_ORDER: FixIde[] = ["lovable", "cursor", "bolt", "plain"];
 
 export const FindingCard = memo(function FindingCard({
-  f, host, isNew, override, evidenceV2, confidence, preferredIde,
+  f, host, scanId, isNew, override, evidenceV2, confidence, preferredIde,
 }: {
   f: Finding;
   host: string;
@@ -76,6 +77,10 @@ export const FindingCard = memo(function FindingCard({
   const qc = useQueryClient();
   const setOv = useServerFn(setOverride);
   const clearOv = useServerFn(clearOverride);
+  const verifyFn = useServerFn(verifyFinding);
+  const [verifyResult, setVerifyResult] = useState<
+    { resolved: boolean; reason: string } | null
+  >(null);
 
   const mut = useMutation({
     mutationFn: async (action: "ignored" | "false_positive" | "resolved" | "clear") => {
@@ -89,6 +94,23 @@ export const FindingCard = memo(function FindingCard({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["overrides", host] });
       toast.success("Updated");
+    },
+    onError: (e) => notifyError(e),
+  });
+
+  const verifyMut = useMutation({
+    mutationFn: async () => {
+      if (!f.id || !scanId) throw new Error("Missing scan/finding id");
+      return await verifyFn({ data: { scan_id: scanId, finding_key: f.id } });
+    },
+    onSuccess: (r) => {
+      setVerifyResult({ resolved: r.resolved, reason: r.reason });
+      if (r.resolved) {
+        qc.invalidateQueries({ queryKey: ["overrides", host] });
+        toast.success("Fix verified — marked resolved");
+      } else {
+        toast.error(`Not yet fixed: ${r.reason}`);
+      }
     },
     onError: (e) => notifyError(e),
   });
