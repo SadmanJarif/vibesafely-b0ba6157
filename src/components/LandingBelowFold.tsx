@@ -85,6 +85,64 @@ export default function LandingBelowFold({
         </div>
       </section>
 
+      {/* WHY VIBESAFELY — differentiators */}
+      <section className="border-b border-border">
+        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
+          <div className="text-center">
+            <SectionLabel n="02">why vibesafely</SectionLabel>
+            <h2 className="mt-6 font-display text-4xl tracking-tight md:text-5xl">
+              Built for the way <em className="text-primary">AI builders</em> break.
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground">
+              Generic scanners run the same checklist on everything. VibeSafely knows
+              the failure modes specific to AI-builder stacks — and proves them.
+            </p>
+          </div>
+          <div className="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-3">
+            {[
+              {
+                icon: Eye,
+                t: "Active data-accessibility probing",
+                b: "Most scanners check that an RLS policy exists. We confirm whether your anon key can actually read protected rows — the difference between a checkbox and an answer.",
+              },
+              {
+                icon: Layers,
+                t: "Cross-stack in one pass",
+                b: "Supabase, Firebase, Vercel, raw REST and GraphQL — one scan, one report. No stitching together five tools that each see half the picture.",
+              },
+              {
+                icon: Flame,
+                t: "BaaS-aware by design",
+                b: "VibeSafely understands Supabase, Firebase and Clerk natively — so it knows when an exposed key is expected and when it's a five-alarm fire.",
+              },
+              {
+                icon: Sparkles,
+                t: "AI-ready fixes",
+                b: "Every finding ships with a remediation prompt engineered for Cursor, Claude Code and Windsurf. Paste it in, ship the fix, re-scan to confirm.",
+              },
+              {
+                icon: ShieldCheck,
+                t: "Non-destructive by design",
+                b: "Read-only GETs and introspection only. VibeSafely never writes, never deletes, never submits credentials. Your data is exactly as you left it.",
+              },
+              {
+                icon: Crosshair,
+                t: "Authorized targets only",
+                b: "Scope is enforced in the tool, not left to a checkbox. VibeSafely scans the host you point it at and nothing else — ethical by construction.",
+              },
+            ].map((c) => (
+              <div key={c.t}>
+                <div className="inline-grid h-10 w-10 place-items-center border border-primary/40 bg-primary/10">
+                  <c.icon className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden />
+                </div>
+                <h3 className="mt-5 font-display text-lg tracking-tight">{c.t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.b}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* HOW IT WORKS */}
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20 text-center md:py-24">
