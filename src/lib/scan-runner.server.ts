@@ -12,6 +12,11 @@ import {
   enginesForTier,
   engineForLabel,
 } from "@/lib/engines/registry.server";
+import {
+  coerceScannerConfig,
+  budgetMultipliers,
+  type ScannerConfig,
+} from "@/lib/scanner-config.server";
 import type {
   EngineFailure,
   EngineName,
@@ -108,9 +113,23 @@ export async function runScanJob(
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  const attemptBudgetMs = type === "deep" ? 35_000 : 20_000;
-  const timeoutMs = attemptBudgetMs + 4_000;
-  const maxAttempts = 2;
+  // Load global scanner config (admin-tuneable). Failures fall back to defaults.
+  let scannerConfig: ScannerConfig;
+  try {
+    const { data: cfgRow } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .eq("key", "scanner_config")
+      .maybeSingle();
+    scannerConfig = coerceScannerConfig(cfgRow?.value ?? null);
+  } catch {
+    scannerConfig = coerceScannerConfig(null);
+  }
+  const { depth: depthMul, sens: sensMul } = budgetMultipliers(scannerConfig);
+  const baseBudget = type === "deep" ? 35_000 : 20_000;
+  const attemptBudgetMs = Math.round(baseBudget * depthMul);
+  const timeoutMs = Math.round(attemptBudgetMs + 4_000 * sensMul);
+  const maxAttempts = scannerConfig.sensitivity === "high" ? 3 : scannerConfig.sensitivity === "low" ? 1 : 2;
   const attemptErrors: string[] = [];
   let probeCount = 0;
   let result: Awaited<ReturnType<typeof runStarterScan>> | null = null;
@@ -126,7 +145,12 @@ export async function runScanJob(
 
   const startedAt = new Date().toISOString();
   const runnerStart = Date.now();
-  const tierEngines = enginesForTier(type);
+  // Filter out engines the admin has disabled. `ai-reviewer` always runs
+  // even when disabled, but the AI stage skips summary generation below.
+  const allTierEngines = enginesForTier(type);
+  const tierEngines = allTierEngines.filter(
+    (e) => scannerConfig.enabled_engines[e] || e === "ai-reviewer",
+  );
   const engineState = new Map<EngineName, EngineProgressEntry>();
   for (const name of tierEngines) {
     engineState.set(name, {
@@ -376,10 +400,17 @@ export async function runScanJob(
     // the UI has the complete list to render even if AI is slow.
     await flushFindings(true);
 
-    await writeProgress("generating fix guidance");
-    const withPrompts = await addFixPrompts(result.findings);
-    await writeProgress("writing final report");
-    const aiSummary = await generateScanSummary(url, withPrompts);
+    const aiReviewerOn = scannerConfig.enabled_engines["ai-reviewer"];
+    let withPrompts = result.findings;
+    let aiSummary: string | null = null;
+    if (aiReviewerOn) {
+      await writeProgress("generating fix guidance");
+      withPrompts = await addFixPrompts(result.findings);
+      await writeProgress("writing final report");
+      aiSummary = await generateScanSummary(url, withPrompts);
+    } else {
+      await writeProgress("ai reviewer disabled — skipping fix guidance");
+    }
     transitionEngine("ai-reviewer", "done");
 
     // Any engines that never got a label are marked done (they had nothing to do)
