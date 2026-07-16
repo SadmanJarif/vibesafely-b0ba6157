@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
+import { useAuth } from "@/hooks/useAuth";
 
 const STATS = [
   { v: "10", k: "checks in starter scan" },
@@ -15,6 +16,11 @@ const STATS = [
  * Responsive: 2×2 on mobile, 4-across on md+. Uses only design tokens.
  */
 export function FinalCTAStats() {
+  const { session } = useAuth();
+  const signedIn = !!session;
+  const starterHref = signedIn
+    ? "/billing?first=1"
+    : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
   return (
     <section className="relative overflow-hidden border-b border-border">
       <div aria-hidden className="absolute inset-0 grid-bg opacity-30" />
@@ -30,13 +36,14 @@ export function FinalCTAStats() {
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Button asChild size="lg" className="font-mono">
-            <Link
-              to="/auth"
-              search={{ mode: "signup" }}
-              onClick={() => track("cta_run_free_scan", { location: "final_cta" })}
+            <a
+              href={starterHref}
+              onClick={() =>
+                track("cta_buy_starter", { location: "final_cta", signed_in: signedIn })
+              }
             >
-              run free scan <ArrowRight className="h-4 w-4" />
-            </Link>
+              get starter scan — $5 <ArrowRight className="h-4 w-4" />
+            </a>
           </Button>
           <Button asChild size="lg" variant="ghost" className="font-mono">
             <Link to="/pricing" onClick={() => track("cta_view_pricing", { location: "final_cta" })}>
@@ -45,7 +52,7 @@ export function FinalCTAStats() {
           </Button>
         </div>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          10 checks · ~2 min · free forever
+          one-time $5 · ~2 min · no subscription
         </p>
       </div>
 
