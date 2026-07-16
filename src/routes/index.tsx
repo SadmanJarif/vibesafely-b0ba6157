@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText, Twitter, Github, Linkedin } from "lucide-react";
+import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
@@ -219,64 +219,50 @@ function Landing() {
 
         <LandingBelowFold hasStats={hasStats} stats={stats} />
       </main>
-      <footer className="px-4 pt-10 pb-4 sm:px-6">
-        <div className="mx-auto max-w-6xl rounded-3xl border border-border bg-card/60 p-8 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur md:p-12">
-          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-            <div>
-              <Link to="/" className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-primary/50 bg-primary/10 font-mono text-[13px] font-bold text-primary">vs</span>
-                <span className="flex flex-col leading-tight">
-                  <span className="font-display text-base font-semibold text-foreground">Vibesafely</span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">security console</span>
-                </span>
-              </Link>
-              <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                Vibesafely turns AI-built apps into shipped-safe ones: read-only scans, evidence-backed findings, and copy-paste fixes rendered in one workspace.
-              </p>
-            </div>
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">platform</div>
-              <ul className="mt-5 space-y-3 text-sm">
-                <li><Link to="/pricing" className="text-foreground/80 hover:text-foreground">Pricing</Link></li>
-                <li><Link to="/tools" className="text-foreground/80 hover:text-foreground">Tools</Link></li>
-                <li><Link to="/auth" search={{ mode: "signup" }} className="text-foreground/80 hover:text-foreground">Free scan</Link></li>
-                <li><Link to="/auth" className="text-foreground/80 hover:text-foreground">Sign in</Link></li>
-              </ul>
-            </div>
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">company</div>
-              <ul className="mt-5 space-y-3 text-sm">
-                <li><Link to="/guides/is-lovable-secure" className="text-foreground/80 hover:text-foreground">Guides</Link></li>
-                <li><Link to="/responsible-use" className="text-foreground/80 hover:text-foreground">Responsible use</Link></li>
-                <li><a href="mailto:hello@vibesafely.app" className="text-foreground/80 hover:text-foreground">Contact</a></li>
-              </ul>
-              <div className="mt-6 flex items-center gap-2">
-                {[
-                  { Icon: Twitter, href: "https://twitter.com", label: "Twitter" },
-                  { Icon: Github, href: "https://github.com", label: "GitHub" },
-                  { Icon: Linkedin, href: "https://linkedin.com", label: "LinkedIn" },
-                ].map(({ Icon, href, label }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    aria-label={label}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background/40 text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
-                  >
-                    <Icon className="h-4 w-4" aria-hidden />
-                  </a>
-                ))}
+      <footer>
+        <div className="px-4 pt-16 pb-6 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-2xl border border-border bg-card/50 p-8 backdrop-blur md:p-12">
+            <div className="grid gap-12 md:grid-cols-3">
+              <div>
+                <Link to="/" className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-background/60 font-mono text-[12px] font-bold text-foreground">vs</span>
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-display text-base font-semibold text-foreground">Vibesafely</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">security console</span>
+                  </span>
+                </Link>
+                <p className="mt-6 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                  Vibesafely turns AI-built apps into shipped-safe ones: read-only scans, evidence-backed findings, and copy-paste fixes rendered in one workspace.
+                </p>
+              </div>
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Platform</div>
+                <ul className="mt-6 space-y-4 text-sm">
+                  <li><Link to="/pricing" className="text-foreground/80 hover:text-foreground">Pricing</Link></li>
+                  <li><Link to="/tools" className="text-foreground/80 hover:text-foreground">Tools</Link></li>
+                  <li><Link to="/auth" search={{ mode: "signup" }} className="text-foreground/80 hover:text-foreground">Free scan</Link></li>
+                  <li><Link to="/auth" className="text-foreground/80 hover:text-foreground">Sign in</Link></li>
+                </ul>
+              </div>
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-muted-foreground">Company</div>
+                <ul className="mt-6 space-y-4 text-sm">
+                  <li><Link to="/guides/is-lovable-secure" className="text-foreground/80 hover:text-foreground">Guides</Link></li>
+                  <li><Link to="/responsible-use" className="text-foreground/80 hover:text-foreground">Responsible use</Link></li>
+                  <li><a href="mailto:hello@vibesafely.app" className="text-foreground/80 hover:text-foreground">Contact</a></li>
+                </ul>
               </div>
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card/40 px-6 py-4 text-xs text-muted-foreground backdrop-blur">
-          <div>© {new Date().getFullYear()} Vibesafely — All rights reserved.</div>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-foreground">Terms of Service</Link>
-            <Link to="/cookies" className="hover:text-foreground">Cookies</Link>
+        <div className="border-t border-border bg-card/30">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-muted-foreground">
+            <div>© {new Date().getFullYear()} Vibesafely — All rights reserved.</div>
+            <div className="flex flex-wrap items-center gap-6">
+              <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+              <Link to="/terms" className="hover:text-foreground">Terms of Service</Link>
+              <Link to="/cookies" className="hover:text-foreground">Cookies</Link>
+            </div>
           </div>
         </div>
       </footer>
