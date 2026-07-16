@@ -76,7 +76,11 @@ export const resetScannerConfig = createServerFn({ method: "POST" })
     await assertAdmin(supabase, userId);
     const { error } = await supabase
       .from("app_settings")
-      .upsert({ key: SETTING_KEY, value: DEFAULT_SCANNER_CONFIG, updated_by: userId });
+      .upsert({
+        key: SETTING_KEY,
+        value: DEFAULT_SCANNER_CONFIG as unknown as Record<string, unknown>,
+        updated_by: userId,
+      });
     if (error) throw new Error(error.message);
     return { ok: true, config: DEFAULT_SCANNER_CONFIG };
   });
