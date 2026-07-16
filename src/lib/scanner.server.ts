@@ -590,6 +590,21 @@ export async function runStarterScan(
     ".env", ".env.local", ".env.production", ".env.development",
     ".git/config", ".git/HEAD",
     "config.json", "wp-config.php.bak", "backup.sql", "dump.sql", "database.sqlite",
+    // Editor / IDE leaks
+    ".DS_Store", ".idea/workspace.xml", ".vscode/settings.json", ".vscode/sftp.json",
+    // Dependency manifests (often reveal internal package names / versions)
+    "composer.json", "composer.lock", "package.json", "yarn.lock", "pnpm-lock.yaml",
+    "Gemfile", "Gemfile.lock", "requirements.txt", "Pipfile", "Pipfile.lock",
+    // Server / infra config
+    ".htaccess", "web.config", "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
+    // CI / secret files
+    ".npmrc", ".pypirc", ".travis.yml", ".circleci/config.yml", ".gitlab-ci.yml",
+    "id_rsa", "id_rsa.pub", ".aws/credentials", ".aws/config",
+    // Common PHP info leaks
+    "phpinfo.php", "info.php", "test.php",
+    // Archive backups people forget on the webroot
+    "backup.zip", "backup.tar.gz", "site.zip", "www.zip", "public.zip",
+    "db.sqlite", "db.sqlite3", "error_log",
   ];
   await Promise.all(
     sensitivePaths.map((p) =>
