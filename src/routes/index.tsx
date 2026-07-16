@@ -184,52 +184,6 @@ function Landing() {
                 view pricing →
               </Link>
             </div>
-
-            {/* SCAN APPS BUILT WITH — brand logo strip */}
-            <div className="mt-14" aria-label="Scan apps built with">
-              <div className="text-center font-mono text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-                scan apps built with
-              </div>
-              <ul
-                role="list"
-                className="mx-auto mt-6 grid max-w-3xl grid-cols-4 gap-3 sm:grid-cols-6 sm:gap-4 md:grid-cols-8"
-              >
-                {[
-                  { name: "Lovable", mark: "♥", tone: "text-rose-500" },
-                  { name: "Bolt", mark: "⚡", tone: "text-amber-500" },
-                  { name: "v0", mark: "v0", tone: "text-foreground" },
-                  { name: "Cursor", mark: "✦", tone: "text-foreground" },
-                  { name: "Replit", mark: "▮", tone: "text-orange-500" },
-                  { name: "Windsurf", mark: "w", tone: "text-teal-500" },
-                  { name: "Vercel", mark: "▲", tone: "text-foreground" },
-                  { name: "Bolt.new", mark: "b", tone: "text-foreground" },
-                  { name: "GitHub", mark: "⌥", tone: "text-foreground" },
-                  { name: "Supabase", mark: "⚡", tone: "text-emerald-500" },
-                  { name: "Firebase", mark: "🔥", tone: "text-orange-500" },
-                  { name: "Netlify", mark: "◆", tone: "text-teal-500" },
-                  { name: "Claude", mark: "✳", tone: "text-primary" },
-                  { name: "Cloudflare", mark: "☁", tone: "text-orange-500" },
-                  { name: "Render", mark: "◐", tone: "text-foreground" },
-                  { name: "Stripe", mark: "S", tone: "text-indigo-500" },
-                ].map((b) => (
-                  <li key={b.name}>
-                    <div
-                      title={b.name}
-                      aria-label={b.name}
-                      className="group relative grid aspect-square place-items-center rounded-2xl border border-border bg-card/70 shadow-[0_10px_30px_-18px_var(--primary)] backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card"
-                    >
-                      <span
-                        className={`font-display text-2xl leading-none ${b.tone} transition-transform group-hover:scale-110`}
-                        aria-hidden
-                      >
-                        {b.mark}
-                      </span>
-                      <span className="sr-only">{b.name}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </section>
 
