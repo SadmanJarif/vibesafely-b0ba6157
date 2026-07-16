@@ -103,7 +103,7 @@ function JwtTool() {
       {result && !("error" in result) && (
         <div className="mt-6 space-y-4">
           <ResultCard tone={result.issues.some((i) => i.severity === "critical") ? "bad" : result.issues.length ? "warn" : "good"}>
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Findings</div>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Findings</h2>
             {result.issues.length === 0 ? (
               <div className="mt-2 flex items-center gap-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -129,13 +129,13 @@ function JwtTool() {
             )}
           </ResultCard>
           <ResultCard>
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Header</div>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Header</h2>
             <pre className="mt-2 overflow-x-auto rounded-sm bg-background/50 p-3 font-mono text-xs text-foreground">
               {JSON.stringify(result.header, null, 2)}
             </pre>
           </ResultCard>
           <ResultCard>
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Payload</div>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Payload</h2>
             <pre className="mt-2 overflow-x-auto rounded-sm bg-background/50 p-3 font-mono text-xs text-foreground">
               {JSON.stringify(result.payload, null, 2)}
             </pre>
