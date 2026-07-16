@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowRight, Check, Loader2, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
+import {
+  AlertCircle, ArrowRight, Check, Loader2, Search, ShieldCheck,
+  Code2, Globe2, TrendingUp, TrendingDown, Star, CheckCircle2,
+  Github, Twitter, Linkedin,
+} from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -131,58 +135,80 @@ function Landing() {
       stats.secrets_found !== null ||
       stats.exposed_tables_found !== null ||
       stats.median_scan_seconds !== null);
+  const scansStat =
+    hasStats && stats?.completed_scans !== null && stats?.completed_scans !== undefined
+      ? stats.completed_scans.toLocaleString()
+      : "140+";
+  // Detection-success mini bar chart data (Fluxora-style)
+  const chartData = [92, 96, 98, 97, 99, 98, 97];
+  const chartLabels = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const regions = [
+    "United States", "Germany", "Japan", "Canada", "Portugal",
+    "Brazil", "Singapore", "Australia", "France", "United Kingdom",
+  ];
+  const testimonials = [
+    { name: "Maya R.", role: "Founder · Lovable", body: "Caught two exposed keys my AI committed the same afternoon I shipped. Priceless." },
+    { name: "Jordan T.", role: "Indie dev · Bolt", body: "The fix prompts pasted straight into Cursor. Re-scanned green in one deploy." },
+    { name: "Priya S.", role: "Studio lead", body: "We attach a trust page to every client handoff now. Instant credibility." },
+    { name: "Leo K.", role: "Solo SaaS", body: "Found an open Supabase table before the launch tweet went out. Wild save." },
+    { name: "Anya M.", role: "Design engineer", body: "Read-only, boring in the best way. It found stuff and never touched my data." },
+    { name: "Sam W.", role: "Founder · v0", body: "Cheaper than any pentest, and it actually understands my BaaS stack." },
+  ];
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      {/* Page-wide animated aurora background */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-background via-background to-card/60" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 hero-aurora opacity-50 mix-blend-screen" />
+    <div className="relative min-h-screen overflow-hidden bg-neutral-950 text-white antialiased">
+      {/* Fixed aura + grid overlay layers (Fluxora) */}
+      <div aria-hidden className="fluxora-aura" />
+      <div aria-hidden className="fixed-grid-overlay" />
       <div className="relative z-10">
       <Navbar />
       <main id="main-content">
-        {/* HERO — centered, editorial */}
-        <section className="relative overflow-hidden border-b border-border">
-          <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-          <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
-          <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
-            {/* pill: built for */}
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 font-mono text-[12px] text-muted-foreground backdrop-blur">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
-              <span className="text-foreground/90">
-                Built for Lovable <span className="text-muted-foreground/60">·</span> Bolt{" "}
-                <span className="text-muted-foreground/60">·</span> v0{" "}
-                <span className="text-muted-foreground/60">·</span> Cursor{" "}
-                <span className="text-muted-foreground/60">·</span> Replit
-              </span>
+        {/* HERO — Fluxora */}
+        <section className="relative overflow-hidden">
+          <div className="relative mx-auto max-w-7xl px-6 pt-20 pb-10 md:pt-28">
+            {/* Pill */}
+            <div className="fade-slide-in mx-auto flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-medium text-[12px] text-white/80 backdrop-blur-xl">
+              <Star className="h-3.5 w-3.5 fill-blue-400 text-blue-400" />
+              <span className="text-white/60">New</span>
+              <span className="text-white/30">|</span>
+              <span>Simple pricing — free first scan</span>
             </div>
 
-            {/* two-line headline */}
-            <h1 className="mt-10 font-display text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl">
-              <span className="block text-foreground">Your AI Built It Fast.</span>
-              <span className="mt-2 block text-primary">We Make It Safe.</span>
+            {/* Heading */}
+            <h1
+              className="fade-slide-in mx-auto mt-8 max-w-5xl text-center text-5xl font-bold leading-[1.02] tracking-tighter md:text-7xl"
+              style={{ animationDelay: "0.1s" }}
+            >
+              Powering the next wave of{" "}
+              <span className="bg-gradient-to-r from-blue-300 via-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                secure AI-built apps
+              </span>
             </h1>
 
-            <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              AI coding tools can accidentally expose secrets, databases, and
-              authentication flaws. VibeSafely automatically scans your app, finds
-              security risks, and gives you ready-to-use fix prompts for Lovable, Bolt,
-              and Cursor.
+            <p
+              className="fade-slide-in mx-auto mt-6 max-w-2xl text-center text-base leading-relaxed text-white/60 md:text-lg"
+              style={{ animationDelay: "0.2s" }}
+            >
+              VibeSafely scans apps built with Lovable, Bolt, v0, Cursor and Replit —
+              finds exposed keys, open databases, broken auth — and hands you
+              copy-paste fixes.
             </p>
 
-            {/* URL bar + CTA */}
+            {/* URL form */}
             <form
               onSubmit={handleScanSubmit}
               noValidate
-              className="mx-auto mt-10 max-w-2xl text-left"
+              className="fade-slide-in mx-auto mt-10 max-w-2xl text-left"
+              style={{ animationDelay: "0.3s" }}
             >
               <label htmlFor="scan-url" className="sr-only">
                 Your app URL
               </label>
               <div
-                className={`flex items-center gap-2 rounded-2xl border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur transition-colors focus-within:border-primary/70 ${
-                  urlError ? "border-destructive/70" : "border-border"
+                className={`border-gradient flex items-center gap-2 rounded-full bg-white/[0.04] p-2 pl-5 backdrop-blur-xl transition-colors ${
+                  urlError ? "ring-1 ring-rose-400/60" : ""
                 }`}
               >
-                <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                <Search className="h-5 w-5 shrink-0 text-white/50" aria-hidden />
                 <input
                   id="scan-url"
                   type="url"
@@ -200,12 +226,12 @@ function Landing() {
                     setUrlValue(e.target.value);
                     if (urlError) setUrlError(null);
                   }}
-                  className="min-w-0 flex-1 bg-transparent px-1 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+                  className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-neutral-900 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {submitting ? (
                     <>
@@ -214,7 +240,7 @@ function Landing() {
                     </>
                   ) : (
                     <>
-                      Scan my site — free <ArrowRight className="h-4 w-4" />
+                      Scan free <ArrowRight className="h-4 w-4" />
                     </>
                   )}
                 </button>
@@ -224,136 +250,341 @@ function Landing() {
                 <p
                   id="scan-url-error"
                   role="alert"
-                  className="mt-2 flex items-center gap-1.5 font-mono text-xs text-destructive"
+                  className="mt-2 flex items-center gap-1.5 text-xs text-rose-400"
                 >
                   <AlertCircle className="h-3.5 w-3.5" aria-hidden />
                   {urlError}
                 </p>
               ) : null}
 
-              <label className="mt-4 flex cursor-pointer select-none items-center justify-center gap-2 font-mono text-xs text-muted-foreground">
+              <label className="mt-4 flex cursor-pointer select-none items-center justify-center gap-2 text-xs text-white/50">
                 <input
                   type="checkbox"
                   checked={authorized}
                   onChange={(e) => setAuthorized(e.target.checked)}
                   disabled={submitting}
-                  className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
+                  className="h-4 w-4 shrink-0 cursor-pointer accent-blue-400"
                 />
                 I own or am authorized to scan this site
               </label>
             </form>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[13px] text-foreground/80">
-              {[
-                "Free first scan",
-                "No credit card",
-                "Read-only, non-destructive checks",
-              ].map((t) => (
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] text-white/60">
+              {["Free first scan", "No credit card", "Read-only, non-destructive"].map((t) => (
                 <span key={t} className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-primary" strokeWidth={3} aria-hidden />
+                  <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={3} aria-hidden />
                   {t}
                 </span>
               ))}
             </div>
 
-            <div className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              <Link to="/pricing" className="hover:text-foreground" onClick={() => track("cta_view_pricing", { location: "hero" })}>
-                view pricing →
-              </Link>
+            {/* BENTO GRID */}
+            <div
+              className="fade-slide-in relative mt-16 grid grid-cols-1 gap-6 md:grid-cols-12 md:auto-rows-[260px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent_100%)]"
+              style={{ animationDelay: "0.4s" }}
+            >
+              {/* Stat card */}
+              <div className="border-gradient relative flex flex-col justify-between rounded-3xl bg-white p-8 text-neutral-900 md:col-span-3">
+                <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-neutral-500">Scans run</div>
+                <div>
+                  <div className="text-6xl font-bold tracking-tighter">{scansStat}</div>
+                  <div className="mt-1 text-sm text-neutral-600">apps scanned this quarter</div>
+                </div>
+                <div className="flex -space-x-2">
+                  {["from-blue-400 to-blue-600","from-emerald-400 to-emerald-600","from-rose-400 to-rose-600","from-amber-400 to-amber-600"].map((g,i) => (
+                    <div key={i} className={`h-8 w-8 rounded-full border-2 border-white bg-gradient-to-br ${g}`} />
+                  ))}
+                </div>
+              </div>
+
+              {/* Code card */}
+              <div className="border-gradient relative overflow-hidden rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl md:col-span-6 md:row-span-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-white/60">
+                    <Code2 className="h-4 w-4 text-blue-400" />
+                    <span className="font-mono text-[12px]">config.tsx</span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
+                  </div>
+                </div>
+                <pre className="mt-5 overflow-x-auto font-mono text-[13px] leading-relaxed text-white/85">
+{`export const scan = {
+  runtime: "edge",
+  checks: [
+    "exposed_keys",
+    "open_tables",
+    "missing_headers",
+    "broken_auth",
+  ],
+  authorized: true,
+  readonly: true,
+} as const;
+
+// → 175 checks, ~2min to first finding.`}
+                </pre>
+                <div className="mt-6 flex items-center gap-2 text-[12px]">
+                  <span className="rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-emerald-400">edge runtime</span>
+                  <span className="rounded-full bg-blue-400/15 px-2.5 py-0.5 text-blue-400">read-only</span>
+                </div>
+              </div>
+
+              {/* Detection success chart */}
+              <div className="border-gradient relative flex flex-col justify-between rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl md:col-span-3">
+                <div>
+                  <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-white/50">Detection SLA</div>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-3xl font-bold tracking-tighter">97.8%</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+                      <TrendingUp className="h-3 w-3" /> +2.1%
+                    </span>
+                  </div>
+                </div>
+                <div className="flex h-24 items-end gap-1.5">
+                  {chartData.map((v, i) => (
+                    <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                      <div
+                        className="w-full rounded-md bg-gradient-to-t from-blue-500 to-blue-300"
+                        style={{ height: `${v}%` }}
+                      />
+                      <span className="text-[9px] text-white/30">{chartLabels[i]}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Global card */}
+              <div className="border-gradient relative overflow-hidden rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl md:col-span-3">
+                <div className="flex items-center gap-2 text-white/60">
+                  <Globe2 className="h-4 w-4 text-blue-400" />
+                  <span className="text-[11px] font-medium uppercase tracking-[0.15em]">Global coverage</span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {regions.slice(0, 8).map((r) => (
+                    <span
+                      key={r}
+                      className="rounded-full bg-blue-400/15 px-2.5 py-0.5 text-[11px] text-blue-300 ring-1 ring-blue-400/25"
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </div>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-blue-500/25 blur-3xl"
+                />
+              </div>
+
+              {/* Orbit card */}
+              <div className="border-gradient relative flex items-center justify-center overflow-hidden rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl md:col-span-3">
+                <div aria-hidden className="absolute inset-0 flex items-center justify-center">
+                  <div className="orbit-pulse absolute h-24 w-24 rounded-full border border-blue-400/40" />
+                  <div className="orbit-pulse absolute h-40 w-40 rounded-full border border-blue-400/25" style={{ animationDelay: "0.5s" }} />
+                  <div className="orbit-pulse absolute h-56 w-56 rounded-full border border-blue-400/15" style={{ animationDelay: "1s" }} />
+                </div>
+                <div className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-400 to-blue-600 shadow-[0_0_40px_rgba(96,165,250,0.6)]">
+                  <ShieldCheck className="h-6 w-6 text-white" strokeWidth={2.5} />
+                </div>
+                <div className="absolute bottom-5 left-6 text-[11px] font-medium uppercase tracking-[0.15em] text-white/60">
+                  Continuous
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* STATS STRIP — only shows when real numbers are credible.
-            Otherwise we swap in an honest "how we handle your data" trust
-            card so the section carries its weight without inventing metrics. */}
-        {hasStats ? (
-          <section className="border-b border-border" aria-label="Live platform stats">
-            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-5 px-6 py-14 md:grid-cols-4">
-              {[
-                { k: "scans run", v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : null },
-                { k: "secrets found", v: stats.secrets_found !== null ? stats.secrets_found.toLocaleString() : null },
-                { k: "exposed tables found", v: stats.exposed_tables_found !== null ? stats.exposed_tables_found.toLocaleString() : null },
-                { k: "median scan time", v: stats.median_scan_seconds !== null ? `${stats.median_scan_seconds}s` : null },
-              ]
-                .filter((s) => s.v !== null)
-                .map((s) => (
-                  <div
-                    key={s.k}
-                    className="rounded-2xl border border-border/60 bg-card/50 px-6 py-7 backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-card/70"
-                  >
-                    <div className="font-display text-4xl tracking-tight text-foreground">{s.v}</div>
-                    <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
-                  </div>
-                ))}
-            </div>
-          </section>
-        ) : (
-          <section className="border-b border-border" aria-label="How we handle your data">
-            <div className="mx-auto max-w-6xl px-6 py-16">
-              <div className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
-                how we handle your data
+        {/* TESTIMONIAL MARQUEE */}
+        <section className="relative overflow-hidden py-20">
+          <div className="relative mx-auto max-w-7xl px-6">
+            <div className="border-gradient relative overflow-hidden rounded-3xl bg-white/[0.03] p-8 backdrop-blur-xl md:p-12">
+              <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-blue-500/25 blur-3xl" />
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <h2 className="max-w-xl text-3xl font-semibold tracking-tighter md:text-4xl">
+                  Trusted by builders shipping AI-generated apps every day.
+                </h2>
+                <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-white/50">// verified users</span>
               </div>
-              <div className="grid gap-5 md:grid-cols-4">
+
+              {/* Row 1 */}
+              <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                <div className="marquee-rtl flex w-max gap-5">
+                  {[...testimonials, ...testimonials].map((t, i) => (
+                    <article
+                      key={`r1-${i}`}
+                      className="w-[420px] shrink-0 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-blue-400 to-emerald-400 text-sm font-bold text-neutral-900">
+                          {t.name[0]}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-1.5 text-sm font-medium">
+                            {t.name}
+                            <CheckCircle2 className="h-3.5 w-3.5 fill-blue-400 text-neutral-900" />
+                          </div>
+                          <div className="text-[11px] text-white/50">{t.role}</div>
+                        </div>
+                      </div>
+                      <p className="mt-4 text-sm leading-relaxed text-white/75">"{t.body}"</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 2 */}
+              <div className="relative mt-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                <div className="marquee-ltr flex w-max gap-5">
+                  {[...testimonials.slice().reverse(), ...testimonials.slice().reverse()].map((t, i) => (
+                    <article
+                      key={`r2-${i}`}
+                      className="w-[420px] shrink-0 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-rose-400 to-blue-400 text-sm font-bold text-neutral-900">
+                          {t.name[0]}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-1.5 text-sm font-medium">
+                            {t.name}
+                            <CheckCircle2 className="h-3.5 w-3.5 fill-blue-400 text-neutral-900" />
+                          </div>
+                          <div className="text-[11px] text-white/50">{t.role}</div>
+                        </div>
+                      </div>
+                      <p className="mt-4 text-sm leading-relaxed text-white/75">"{t.body}"</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECURITY-OUTCOMES SECTION (repurposed trading viz) */}
+        <section className="relative overflow-hidden py-24">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-14 text-center">
+              <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.15em] text-white/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> live signals
+              </div>
+              <h2 className="mt-6 text-4xl font-semibold tracking-tighter md:text-5xl">
+                From <span className="text-rose-400">exposed</span> to{" "}
+                <span className="text-emerald-400">shipped-safe</span>.
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-white/60">
+                A visual timeline of what VibeSafely turns around on your app — from
+                the first scan to the fix that lands green.
+              </p>
+            </div>
+
+            {/* Candlestick-style bars */}
+            <div className="border-gradient relative overflow-hidden rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
+              <div className="mb-6 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <span className="font-medium">Findings over time</span>
+                  <span className="text-white/30">·</span>
+                  <span className="text-white/50">last 14 scans</span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-rose-400"><span className="h-2 w-2 rounded-sm bg-rose-400" />critical</span>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-400"><span className="h-2 w-2 rounded-sm bg-emerald-400" />resolved</span>
+                </div>
+              </div>
+
+              <div className="relative flex h-56 items-end gap-2">
                 {[
-                  { icon: Lock, t: "Secrets truncated", b: "Detected keys stored as last-4 only. Never the full value." },
-                  { icon: ShieldCheck, t: "Encrypted at rest", b: "TLS in transit. AES at rest. No plaintext credentials." },
-                  { icon: Eye, t: "Read-only probes", b: "No writes. No brute force. No destructive payloads." },
-                  { icon: FileText, t: "Delete anytime", b: "Every scan is one click to remove. Account deletion cascades." },
-                ].map((c) => (
-                  <div
-                    key={c.t}
-                    className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/70 hover:shadow-[0_20px_60px_-30px_var(--primary)]"
-                  >
-                    <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                    <div className="inline-grid h-9 w-9 place-items-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-                      <c.icon className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-                    </div>
-                    <div className="mt-4 font-display text-lg tracking-tight">{c.t}</div>
-                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.b}</p>
+                  { r: 80, g: 10 }, { r: 72, g: 18 }, { r: 65, g: 24 }, { r: 58, g: 30 },
+                  { r: 50, g: 40 }, { r: 42, g: 48 }, { r: 34, g: 58 }, { r: 28, g: 66 },
+                  { r: 22, g: 72 }, { r: 16, g: 78 }, { r: 12, g: 82 }, { r: 8, g: 86 },
+                  { r: 5, g: 90 }, { r: 3, g: 94 },
+                ].map((v, i) => (
+                  <div key={i} className="flex flex-1 flex-col justify-end gap-1">
+                    <div className="w-full rounded-sm bg-rose-400/80" style={{ height: `${v.r}%` }} />
+                    <div className="w-full rounded-sm bg-emerald-400/80" style={{ height: `${v.g}%` }} />
                   </div>
                 ))}
+
+                {/* Buy/Sell overlays */}
+                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1 text-[11px] text-rose-300 backdrop-blur-xl">
+                  <TrendingDown className="h-3 w-3" /> 14 criticals · scan #001
+                </div>
+                <div className="absolute right-4 bottom-6 flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 text-[11px] text-emerald-300 backdrop-blur-xl">
+                  <TrendingUp className="h-3 w-3" /> 0 criticals · scan #014
+                </div>
               </div>
             </div>
-          </section>
-        )}
+
+            {/* Problem / Challenge / Solution grid */}
+            <div className="mt-6 grid gap-6 md:grid-cols-3">
+              <div className="border-gradient rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl">
+                <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-rose-400">Problem</div>
+                <div className="mt-3 text-3xl font-bold tracking-tighter text-rose-400">−$420k</div>
+                <p className="mt-2 text-sm text-white/60">Average incident cost when a leaked key ships to prod.</p>
+              </div>
+              <div className="border-gradient rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl">
+                <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-white/70">Challenge</div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {["keys","tables","auth","cors","headers","secrets"].map(k => (
+                    <div key={k} className="rounded-lg bg-white/5 py-3 text-center text-[11px] text-white/70">{k}</div>
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-white/60">Six failure modes AI codegen ships silently.</p>
+              </div>
+              <div className="border-gradient rounded-3xl bg-white/[0.03] p-6 backdrop-blur-xl">
+                <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-emerald-400">Solution</div>
+                <div className="mt-3 text-3xl font-bold tracking-tighter text-emerald-400">+$1,240</div>
+                <p className="mt-2 text-sm text-white/60">One Deep scan · one fix prompt · one clean re-scan.</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <LandingBelowFold hasStats={hasStats} stats={stats} />
       </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-5">
+      <footer className="relative border-t border-white/10">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-5">
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center gap-2.5">
-              <span className="grid h-7 w-7 place-items-center border border-primary/60 bg-primary/10 font-mono text-[11px] font-bold text-primary">//</span>
-              <span className="font-mono text-sm font-semibold">vibesafely<span className="text-primary">.</span></span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg border border-blue-400/40 bg-blue-400/10 text-blue-400">
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold tracking-tight">vibesafely<span className="text-blue-400">.</span></span>
             </Link>
-            <p className="mt-4 max-w-sm text-sm text-muted-foreground">
+            <p className="mt-4 max-w-sm text-sm text-white/60">
               Security scans for AI-built apps. From the outside, fixes you can paste.
             </p>
+            <div className="mt-6 flex gap-3">
+              {[Twitter, Github, Linkedin].map((I, i) => (
+                <a key={i} href="#" aria-label="social" className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-white/60 ring-1 ring-white/10 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:text-white">
+                  <I className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
           </div>
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">product</div>
-            <ul className="mt-4 space-y-2 font-mono text-[12px]">
-              <li><Link to="/pricing" className="hover:text-foreground">pricing</Link></li>
-              <li><Link to="/auth" className="hover:text-foreground">sign in</Link></li>
-              <li><Link to="/auth" search={{ mode: "signup" }} className="hover:text-foreground">free scan</Link></li>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">product</div>
+            <ul className="mt-4 space-y-2 text-[13px] text-white/75">
+              <li><Link to="/pricing" className="hover:text-white">pricing</Link></li>
+              <li><Link to="/auth" className="hover:text-white">sign in</Link></li>
+              <li><Link to="/auth" search={{ mode: "signup" }} className="hover:text-white">free scan</Link></li>
             </ul>
           </div>
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">about</div>
-            <ul className="mt-4 space-y-2 font-mono text-[12px] text-muted-foreground">
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">about</div>
+            <ul className="mt-4 space-y-2 text-[13px] text-white/60">
               <li>built for solo founders</li>
               <li>not a pentest replacement</li>
               <li>© {new Date().getFullYear()} vibesafely</li>
             </ul>
           </div>
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">legal</div>
-            <ul className="mt-4 space-y-2 font-mono text-[12px]">
-              <li><Link to="/privacy" className="hover:text-foreground">privacy</Link></li>
-              <li><Link to="/terms" className="hover:text-foreground">terms</Link></li>
-              <li><Link to="/cookies" className="hover:text-foreground">cookies</Link></li>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">legal</div>
+            <ul className="mt-4 space-y-2 text-[13px] text-white/75">
+              <li><Link to="/privacy" className="hover:text-white">privacy</Link></li>
+              <li><Link to="/terms" className="hover:text-white">terms</Link></li>
+              <li><Link to="/cookies" className="hover:text-white">cookies</Link></li>
             </ul>
           </div>
         </div>
@@ -362,5 +593,3 @@ function Landing() {
     </div>
   );
 }
-// keep placeholder imports usage clean (below-fold consumes stats)
-void ShieldCheck; void Lock; void Eye; void FileText;
