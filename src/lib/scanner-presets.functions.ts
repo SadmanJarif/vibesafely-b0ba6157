@@ -60,7 +60,14 @@ export const listMyScannerPresets = createServerFn({ method: "GET" })
       .order("name", { ascending: true });
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => ({
-      ...(row as ScannerPresetRow),
+      id: row.id,
+      user_id: row.user_id,
+      name: row.name,
+      description: row.description,
+      config: row.config as unknown as ScannerConfig,
+      is_default: row.is_default,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
       shared: row.user_id === null,
     }));
   });
