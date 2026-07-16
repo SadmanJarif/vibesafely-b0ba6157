@@ -207,7 +207,26 @@ export const FindingCard = memo(function FindingCard({
           ) : null}
         </div>
         <div className="no-print">
-          <DropdownMenu>
+          <div className="flex items-center gap-1">
+            {f.id && scanId && !override && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em]"
+                onClick={() => verifyMut.mutate()}
+                disabled={verifyMut.isPending}
+                aria-label="Verify fix"
+                title="Re-check just this finding"
+              >
+                {verifyMut.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                verify fix
+              </Button>
+            )}
+            <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="ghost" aria-label="Triage actions" className="h-8 w-8" disabled={mut.isPending}>
                 <MoreHorizontal className="h-4 w-4" />
@@ -233,9 +252,15 @@ export const FindingCard = memo(function FindingCard({
                 </>
               )}
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
+      {verifyResult && !verifyResult.resolved && (
+        <div className="border-b border-border bg-background/60 px-5 py-2 font-mono text-[11px] text-muted-foreground">
+          <span className="text-orange-500">not verified:</span> {verifyResult.reason}
+        </div>
+      )}
       {activePrompt && (
         <div className="p-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
