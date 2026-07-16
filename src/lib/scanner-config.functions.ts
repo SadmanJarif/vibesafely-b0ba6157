@@ -78,7 +78,7 @@ export const resetScannerConfig = createServerFn({ method: "POST" })
       .from("app_settings")
       .upsert({
         key: SETTING_KEY,
-        value: DEFAULT_SCANNER_CONFIG as unknown as Record<string, unknown>,
+        value: JSON.parse(JSON.stringify(DEFAULT_SCANNER_CONFIG)),
         updated_by: userId,
       });
     if (error) throw new Error(error.message);
