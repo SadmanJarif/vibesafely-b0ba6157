@@ -57,6 +57,7 @@ import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSecurityAuditRouteImport } from './routes/_authenticated/admin.security-audit'
 import { Route as AuthenticatedAdminScansRouteImport } from './routes/_authenticated/admin.scans'
+import { Route as AuthenticatedAdminScannerRouteImport } from './routes/_authenticated/admin.scanner'
 import { Route as AuthenticatedAdminRevenueRouteImport } from './routes/_authenticated/admin.revenue'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
 import { Route as AuthenticatedAdminIpsRouteImport } from './routes/_authenticated/admin.ips'
@@ -320,6 +321,12 @@ const AuthenticatedAdminScansRoute = AuthenticatedAdminScansRouteImport.update({
   path: '/scans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminScannerRoute =
+  AuthenticatedAdminScannerRouteImport.update({
+    id: '/scanner',
+    path: '/scanner',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminRevenueRoute =
   AuthenticatedAdminRevenueRouteImport.update({
     id: '/revenue',
@@ -460,6 +467,7 @@ export interface FileRoutesByFullPath {
   '/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/revenue': typeof AuthenticatedAdminRevenueRoute
+  '/admin/scanner': typeof AuthenticatedAdminScannerRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -525,6 +533,7 @@ export interface FileRoutesByTo {
   '/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/revenue': typeof AuthenticatedAdminRevenueRoute
+  '/admin/scanner': typeof AuthenticatedAdminScannerRoute
   '/admin/scans': typeof AuthenticatedAdminScansRoute
   '/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -593,6 +602,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/ips': typeof AuthenticatedAdminIpsRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/revenue': typeof AuthenticatedAdminRevenueRoute
+  '/_authenticated/admin/scanner': typeof AuthenticatedAdminScannerRoute
   '/_authenticated/admin/scans': typeof AuthenticatedAdminScansRoute
   '/_authenticated/admin/security-audit': typeof AuthenticatedAdminSecurityAuditRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -661,6 +671,7 @@ export interface FileRouteTypes {
     | '/admin/ips'
     | '/admin/plans'
     | '/admin/revenue'
+    | '/admin/scanner'
     | '/admin/scans'
     | '/admin/security-audit'
     | '/admin/settings'
@@ -726,6 +737,7 @@ export interface FileRouteTypes {
     | '/admin/ips'
     | '/admin/plans'
     | '/admin/revenue'
+    | '/admin/scanner'
     | '/admin/scans'
     | '/admin/security-audit'
     | '/admin/settings'
@@ -793,6 +805,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/ips'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/revenue'
+    | '/_authenticated/admin/scanner'
     | '/_authenticated/admin/scans'
     | '/_authenticated/admin/security-audit'
     | '/_authenticated/admin/settings'
@@ -1193,6 +1206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminScansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/scanner': {
+      id: '/_authenticated/admin/scanner'
+      path: '/scanner'
+      fullPath: '/admin/scanner'
+      preLoaderRoute: typeof AuthenticatedAdminScannerRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/revenue': {
       id: '/_authenticated/admin/revenue'
       path: '/revenue'
@@ -1336,6 +1356,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminIpsRoute: typeof AuthenticatedAdminIpsRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminRevenueRoute: typeof AuthenticatedAdminRevenueRoute
+  AuthenticatedAdminScannerRoute: typeof AuthenticatedAdminScannerRoute
   AuthenticatedAdminScansRoute: typeof AuthenticatedAdminScansRoute
   AuthenticatedAdminSecurityAuditRoute: typeof AuthenticatedAdminSecurityAuditRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
@@ -1351,6 +1372,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminIpsRoute: AuthenticatedAdminIpsRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminRevenueRoute: AuthenticatedAdminRevenueRoute,
+  AuthenticatedAdminScannerRoute: AuthenticatedAdminScannerRoute,
   AuthenticatedAdminScansRoute: AuthenticatedAdminScansRoute,
   AuthenticatedAdminSecurityAuditRoute: AuthenticatedAdminSecurityAuditRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
