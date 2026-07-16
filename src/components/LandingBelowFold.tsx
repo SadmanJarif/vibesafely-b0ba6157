@@ -1,15 +1,53 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { useQuery, queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 import {
   ArrowRight, ScanSearch, Bot, AlertTriangle, Lock, Zap,
   Database, Key, ShieldCheck, Eye, FileText, Users, Rocket, Building2,
-  KeyRound, Globe, EyeOff, Hash, BookOpen,
+  Globe, EyeOff, Check,
   Layers, Flame, Sparkles, Crosshair,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";
 import { NewsletterCTA } from "@/components/NewsletterCTA";
 import { FinalCTAStats } from "@/components/FinalCTAStats";
+
+const plansLandingQuery = queryOptions({
+  queryKey: ["plans", "public"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("plans")
+      .select("id, slug, name, description, price_cents, interval, features, sort_order")
+      .eq("active", true)
+      .order("sort_order");
+    if (error) throw error;
+    return data;
+  },
+  staleTime: 5 * 60_000,
+});
+
+function formatPlanPrice(cents: number, interval: string) {
+  if (cents === 0) return "Free";
+  const dollars = (cents / 100).toFixed(0);
+  if (interval === "month") return `$${dollars}/mo`;
+  return `$${dollars}`;
+}
+
+function billingModelForSlug(slug: string): { label: string; detail: string } {
+  switch (slug) {
+    case "starter":
+      return { label: "One-time payment", detail: "Pay once. Full report + Verify Fix included." };
+    case "deep":
+      return { label: "One-time payment", detail: "Pay once per scan. No recurring charge." };
+    case "continuous":
+      return { label: "Monthly subscription", detail: "Billed monthly. Cancel any time." };
+    default:
+      return { label: "", detail: "" };
+  }
+}
 
 type LandingStats = {
   completed_scans: number | null;
