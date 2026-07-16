@@ -113,15 +113,36 @@ export async function runScanJob(
   url: string,
   type: "starter" | "deep" | "continuous",
 ) {
-  // Load global scanner config (admin-tuneable). Failures fall back to defaults.
+  // Resolve scanner config in order:
+  //   1. Preset attached to this scan row (per-scan choice)
+  //   2. Global admin config in app_settings.scanner_config
+  //   3. Hard-coded defaults
   let scannerConfig: ScannerConfig;
   try {
-    const { data: cfgRow } = await supabaseAdmin
-      .from("app_settings")
-      .select("value")
-      .eq("key", "scanner_config")
+    const { data: scanCfgRow } = await supabaseAdmin
+      .from("scans")
+      .select("preset_id")
+      .eq("id", scanId)
       .maybeSingle();
-    scannerConfig = coerceScannerConfig(cfgRow?.value ?? null);
+    let presetConfig: unknown = null;
+    if (scanCfgRow?.preset_id) {
+      const { data: preset } = await supabaseAdmin
+        .from("scanner_presets")
+        .select("config")
+        .eq("id", scanCfgRow.preset_id)
+        .maybeSingle();
+      presetConfig = preset?.config ?? null;
+    }
+    if (presetConfig) {
+      scannerConfig = coerceScannerConfig(presetConfig);
+    } else {
+      const { data: cfgRow } = await supabaseAdmin
+        .from("app_settings")
+        .select("value")
+        .eq("key", "scanner_config")
+        .maybeSingle();
+      scannerConfig = coerceScannerConfig(cfgRow?.value ?? null);
+    }
   } catch {
     scannerConfig = coerceScannerConfig(null);
   }
