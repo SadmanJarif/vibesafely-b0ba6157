@@ -135,7 +135,7 @@ function Landing() {
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
       {/* Page-wide animated aurora background */}
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-background via-background to-card/60" />
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 hero-aurora opacity-25 mix-blend-screen" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 hero-aurora opacity-50 mix-blend-screen" />
       <div className="relative z-10">
       <Navbar />
       <main id="main-content">
@@ -143,7 +143,7 @@ function Landing() {
         <section className="relative overflow-hidden border-b border-border">
           <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
-          <div className="relative mx-auto max-w-5xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
+          <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
             {/* pill: built for */}
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 font-mono text-[12px] text-muted-foreground backdrop-blur">
               <span className="h-2 w-2 animate-pulse rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
@@ -178,7 +178,7 @@ function Landing() {
                 Your app URL
               </label>
               <div
-                className={`flex items-center gap-2 rounded-full border bg-card/80 p-2 pl-5 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur transition-colors focus-within:border-primary/70 ${
+                className={`flex items-center gap-2 rounded-2xl border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur transition-colors focus-within:border-primary/70 ${
                   urlError ? "border-destructive/70" : "border-border"
                 }`}
               >
@@ -205,7 +205,7 @@ function Landing() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-6 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {submitting ? (
                     <>
