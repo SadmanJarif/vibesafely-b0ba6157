@@ -22,7 +22,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — VibeSafely" },
-      { name: "description", content: "Sign in or create your VibeSafely account." },
+      { name: "description", content: "Sign in or create your VibeSafely account to run free security scans on your AI-built apps and share trust reports." },
       { property: "og:title", content: "Sign in — VibeSafely" },
       { property: "og:description", content: "Sign in to VibeSafely to run security scans on your AI-built apps." },
       { property: "og:type", content: "website" },
