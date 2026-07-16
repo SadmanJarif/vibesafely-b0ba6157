@@ -330,40 +330,137 @@ export default function LandingBelowFold({
       {/* FINAL CTA + OUTCOME STATS */}
       <FinalCTAStats />
 
-      {/* SECURITY GUIDES */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <SectionLabel n="08">guides</SectionLabel>
-          <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-            Security guides & <em className="grad-text not-italic">resources.</em>
-          </h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
-            {[
-              { to: "/guides/is-lovable-secure", icon: BookOpen, t: "Is Lovable secure?", b: "The honest answer plus the 5 checks every Lovable app needs before launch." },
-              { to: "/responsible-use", icon: ShieldCheck, t: "Responsible use policy", b: "Who you can scan, how to prove authorization, and what we log." },
-              { to: "/privacy", icon: FileText, t: "Privacy & data handling", b: "What we store, how long, and how to delete everything in one click." },
-            ].map((g) => (
-              <Link
-                key={g.to}
-                to={g.to as "/privacy"}
-                className={`${cardBase} flex flex-col gap-4 p-7`}
-              >
-                <div className="icon-tile transition-transform group-hover:scale-105">
-                  <g.icon className="h-4 w-4" strokeWidth={2} />
-                </div>
-                <h3 className="font-display text-xl tracking-tight">{g.t}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{g.b}</p>
-                <span className="mt-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary transition-transform group-hover:translate-x-1">
-                  read <ArrowRight className="h-3 w-3" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* NEWSLETTER */}
       <NewsletterCTA />
     </>
+  );
+}
+
+function PricingCards() {
+  const { data: plans, isLoading, error } = useQuery(plansLandingQuery);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setSignedIn(!!data.session);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-[560px] animate-pulse rounded-2xl border border-border bg-card/40"
+          />
+        ))}
+      </div>
+    );
+  }
+  if (error || !plans || plans.length === 0) {
+    return (
+      <div className="mt-10 rounded-2xl border border-border bg-card/40 p-6 text-sm text-muted-foreground">
+        Pricing is temporarily unavailable.{" "}
+        <Link to="/pricing" className="text-primary underline-offset-4 hover:underline">
+          View full pricing →
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+      {plans.map((p, i) => {
+        const features = (Array.isArray(p.features) ? p.features : []) as string[];
+        const highlight = i === 1;
+        const bm = billingModelForSlug(p.slug);
+        const ctaHref =
+          p.slug === "starter"
+            ? signedIn
+              ? "/billing?first=1"
+              : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1"
+            : "/billing";
+        const ctaLabel =
+          p.slug === "starter"
+            ? "buy starter scan"
+            : p.slug === "deep"
+              ? "buy deep scan"
+              : "start subscription";
+        return (
+          <div
+            key={p.id}
+            className={
+              highlight
+                ? "relative flex flex-col overflow-hidden rounded-2xl border border-primary/40 bg-primary/[0.06] p-8 shadow-[0_30px_80px_-30px_var(--primary),0_0_0_1px_color-mix(in_oklch,var(--primary)_18%,transparent)_inset] hover-lift-primary hover:-translate-y-1.5 card-sheen"
+                : "group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card/50 p-8 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_24px_60px_-24px_var(--primary)]"
+            }
+          >
+            {highlight && (
+              <span className="absolute right-4 top-4 rounded-full border border-primary/60 bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                most useful
+              </span>
+            )}
+            <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              plan · 0{i + 1}
+            </div>
+            <h3 className="mt-3 font-display text-2xl tracking-tight sm:text-3xl">{p.name}</h3>
+            <div className="mt-6 flex items-baseline gap-2">
+              <span
+                className={`font-display text-4xl tracking-tight sm:text-5xl ${highlight ? "grad-text" : ""}`}
+              >
+                {formatPlanPrice(p.price_cents, p.interval)}
+              </span>
+              {p.interval === "once" && p.price_cents > 0 && (
+                <span className="font-mono text-xs text-muted-foreground">/ one-time</span>
+              )}
+            </div>
+            {bm.label && (
+              <div className="mt-3 border-l-2 border-primary/40 pl-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                  {bm.label}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">{bm.detail}</div>
+              </div>
+            )}
+            {p.description && (
+              <p className="mt-4 text-sm text-muted-foreground">{p.description}</p>
+            )}
+            <ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
+              {features.map((f) => (
+                <li key={f} className="flex items-start gap-3">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={3} aria-hidden />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex-1" />
+            <Button
+              asChild
+              className="w-full font-mono"
+              variant={highlight ? "default" : "outline"}
+            >
+              <a
+                href={ctaHref}
+                onClick={() =>
+                  track("pricing_tier_click", {
+                    tier: p.slug,
+                    plan_name: p.name,
+                    price_cents: p.price_cents,
+                    location: "landing",
+                    destination: p.slug === "starter" && !signedIn ? "signup" : "billing",
+                  })
+                }
+              >
+                {ctaLabel} <ArrowRight className="h-4 w-4" />
+              </a>
+            </Button>
+          </div>
+        );
+      })}
+    </div>
   );
 }
