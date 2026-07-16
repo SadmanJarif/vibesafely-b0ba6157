@@ -137,6 +137,8 @@ function Landing() {
       <main id="main-content">
         {/* HERO — centered, editorial */}
         <section className="relative overflow-hidden border-b border-border">
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-background via-background to-card/60" />
+          <div aria-hidden className="hero-aurora opacity-60 mix-blend-screen" />
           <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
           <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
