@@ -20,6 +20,7 @@ import type { Evidence } from "@/lib/engines/types";
 import { CATEGORY_LABEL } from "@/lib/engines/types";
 import { EvidenceTabs } from "./EvidenceTabs";
 import type { PreferredIde } from "@/lib/ide-detect.functions";
+import { FixSandbox } from "./FixSandbox";
 
 const SEV_ACCENT: Record<string, string> = {
   critical: "before:bg-destructive",
