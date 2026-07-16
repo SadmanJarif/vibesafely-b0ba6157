@@ -87,7 +87,7 @@ function Landing() {
       <Navbar />
       <main id="main-content">
         {/* HERO — centered, editorial with floating orbs */}
-        <section className="relative overflow-hidden border-b border-border">
+        <section className="relative overflow-hidden">
           <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
           <div aria-hidden className="orbs">
@@ -191,7 +191,7 @@ function Landing() {
             Otherwise we swap in an honest "how we handle your data" trust
             card so the section carries its weight without inventing metrics. */}
         {hasStats ? (
-          <section className="border-b border-border" aria-label="Live platform stats">
+          <section aria-label="Live platform stats">
             <div className="mx-auto max-w-6xl px-6 py-14 md:py-16">
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
                 {[
@@ -214,7 +214,7 @@ function Landing() {
             </div>
           </section>
         ) : (
-          <section className="border-b border-border" aria-label="How we handle your data">
+          <section aria-label="How we handle your data">
             <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
               <div className="mb-8 flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
