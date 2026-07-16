@@ -20,6 +20,7 @@ import type { Evidence } from "@/lib/engines/types";
 import { CATEGORY_LABEL } from "@/lib/engines/types";
 import { EvidenceTabs } from "./EvidenceTabs";
 import type { PreferredIde } from "@/lib/ide-detect.functions";
+import { FixSandbox } from "./FixSandbox";
 
 const SEV_ACCENT: Record<string, string> = {
   critical: "before:bg-destructive",
@@ -327,6 +328,11 @@ export const FindingCard = memo(function FindingCard({
           <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{activePrompt}</pre>
         </div>
       )}
+      <FixSandbox
+        evidence={f.evidence}
+        prompt={f.fix_prompts?.plain ?? f.fix_prompt}
+        defaultOpen={f.severity === "critical" || f.severity === "high"}
+      />
     </div>
   );
 });
