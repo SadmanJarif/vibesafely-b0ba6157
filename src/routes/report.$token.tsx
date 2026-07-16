@@ -20,13 +20,23 @@ export const Route = createFileRoute("/report/$token")({
     if (!deps.sig) return null;
     return context.queryClient.ensureQueryData(reportQuery(params.token, deps.sig));
   },
-  head: () => ({
-    meta: [
-      { title: "Private security report — VibeSafely" },
-      { name: "description", content: "Time-limited shared VibeSafely report." },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
-  }),
+  head: ({ params }) => {
+    const url = `https://vibesafely.lovable.app/report/${params.token}`;
+    const title = "Private security report — VibeSafely";
+    const desc = "View a time-limited, privately shared VibeSafely security scan report with findings, severity, and copy-paste fixes.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
+        { name: "robots", content: "noindex,nofollow" },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: SharedReportPage,
   errorComponent: ({ error }) => (
     <div className="min-h-screen bg-background">

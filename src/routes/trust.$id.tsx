@@ -35,6 +35,10 @@ export const Route = createFileRoute("/trust/$id")({
         ? `${d.host} passed VibeSafely's ${d.type} scan with no critical or high issues.`
         : `VibeSafely scan of ${d.host}: ${d.counts.critical} critical, ${d.counts.high} high, ${d.counts.medium} medium, ${d.counts.low} low.`
       : "Independent security scan report by VibeSafely.";
+    const slug = d?.slug ?? d?.id;
+    const url = slug
+      ? `https://vibesafely.lovable.app/trust/${slug}`
+      : undefined;
     return {
       meta: [
         { title },
@@ -42,7 +46,9 @@ export const Route = createFileRoute("/trust/$id")({
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "article" },
+        ...(url ? [{ property: "og:url", content: url }] : []),
       ],
+      ...(url ? { links: [{ rel: "canonical", href: url }] } : {}),
     };
   },
   component: TrustPage,

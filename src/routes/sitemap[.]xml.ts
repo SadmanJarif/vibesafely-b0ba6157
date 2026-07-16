@@ -6,6 +6,8 @@ const BASE_URL = "https://vibesafely.lovable.app";
 const paths = [
   "/",
   "/pricing",
+  "/auth",
+  "/responsible-use",
   "/tools",
   "/tools/base64",
   "/tools/breach",
