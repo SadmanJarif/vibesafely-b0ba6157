@@ -344,10 +344,24 @@ function BillingPage() {
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm">
-                  <Link to="/scans/new">Start a scan</Link>
+                  <Link
+                    to="/scans/new"
+                    onClick={() =>
+                      track("already_purchased_cta", { action: "start_scan" })
+                    }
+                  >
+                    Start a scan
+                  </Link>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link to="/dashboard">Back to dashboard</Link>
+                  <Link
+                    to="/dashboard"
+                    onClick={() =>
+                      track("already_purchased_cta", { action: "dashboard" })
+                    }
+                  >
+                    Back to dashboard
+                  </Link>
                 </Button>
               </div>
             </div>
