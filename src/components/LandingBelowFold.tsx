@@ -232,6 +232,58 @@ export default function LandingBelowFold({
         </div>
       </section>
 
+      {/* THE PATTERN — research-backed stats with citations */}
+      <section>
+        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <SectionLabel n="05">the pattern</SectionLabel>
+            <h2 className="mt-6 font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
+              Builders move fast.
+              <br />
+              <em className="grad-text not-italic">The same holes ship every time.</em>
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+              AI code generators reproduce a predictable set of security defects. That&apos;s
+              exactly what makes them findable.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 md:grid-cols-4 md:gap-5">
+            {[
+              {
+                v: "10.3%",
+                l: "of sampled Lovable apps exposed real user data through missing Row-Level Security",
+                src: "vibe-eval.com",
+              },
+              {
+                v: "98%",
+                l: "of apps behind a public Supabase URL had at least one exploitable issue",
+                src: "CVE-2025-48757",
+              },
+              {
+                v: "37.6%",
+                l: "more critical vulnerabilities after just five AI build iterations",
+                src: "symbioticsec.ai",
+              },
+              {
+                v: "5x",
+                l: "more vulnerabilities creep in per build loop — caught only when you scan deliberately",
+                src: "VibeSafely research",
+              },
+            ].map((s) => (
+              <div key={s.src} className={`${cardBase} flex h-full flex-col p-6 md:p-7`}>
+                <div className="font-display text-4xl tracking-tight grad-text sm:text-5xl">
+                  {s.v}
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{s.l}</p>
+                <div className="mt-auto pt-5 font-mono text-[10px] uppercase tracking-[0.22em] text-primary/80">
+                  src · {s.src}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* WHAT WE SCAN FOR */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
