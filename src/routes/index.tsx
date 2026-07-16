@@ -268,8 +268,8 @@ function Landing() {
             Otherwise we swap in an honest "how we handle your data" trust
             card so the section carries its weight without inventing metrics. */}
         {hasStats ? (
-          <section className="border-b border-border bg-card/40" aria-label="Live platform stats">
-            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden bg-border md:grid-cols-4">
+          <section className="border-b border-border" aria-label="Live platform stats">
+            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-5 px-6 py-14 md:grid-cols-4">
               {[
                 { k: "scans run", v: stats.completed_scans !== null ? stats.completed_scans.toLocaleString() : null },
                 { k: "secrets found", v: stats.secrets_found !== null ? stats.secrets_found.toLocaleString() : null },
@@ -278,7 +278,10 @@ function Landing() {
               ]
                 .filter((s) => s.v !== null)
                 .map((s) => (
-                  <div key={s.k} className="bg-background px-6 py-7">
+                  <div
+                    key={s.k}
+                    className="rounded-2xl border border-border/60 bg-card/50 px-6 py-7 backdrop-blur-sm transition-all hover:border-primary/40 hover:bg-card/70"
+                  >
                     <div className="font-display text-4xl tracking-tight text-foreground">{s.v}</div>
                     <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{s.k}</div>
                   </div>
