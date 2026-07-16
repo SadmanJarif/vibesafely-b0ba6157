@@ -4,7 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";
 
-const TITLE = "Is Lovable secure? A hardening guide for AI-built apps";
+const TITLE = "Is Lovable secure? Hardening guide for AI apps";
 const DESC =
   "Lovable ships apps fast — but AI-generated code often leaks keys, skips RLS, and opens CORS. Here's how to audit and harden a Lovable app in an afternoon.";
 const URL = "https://vibesafely.lovable.app/guides/is-lovable-secure";
