@@ -216,6 +216,85 @@
   );
 }
 
+/* Floating glow orbs for hero / section backdrops. */
+@utility orbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+@utility orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  animation: orb-float 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes orb-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(30px, -20px) scale(1.08); }
+  66%      { transform: translate(-20px, 30px) scale(0.94); }
+}
+
+/* Gradient headline text using our indigo palette. */
+@utility grad-text {
+  background-image: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    var(--primary-glow) 55%,
+    var(--color-primary) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-size: 200% 200%;
+  animation: grad-shift 8s ease infinite;
+}
+
+@keyframes grad-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+/* Card with subtle inner top-sheen; use with border + bg-card/xx. */
+@utility card-sheen {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--color-foreground) 3%, transparent),
+    transparent 60%
+  );
+}
+
+/* Lift + primary-glow shadow on hover. */
+@utility hover-lift {
+  transition: transform 0.3s var(--ease, cubic-bezier(.22,1,.36,1)),
+              border-color 0.3s ease,
+              box-shadow 0.3s ease,
+              background-color 0.3s ease;
+}
+
+@utility hover-lift-primary {
+  transition: transform 0.3s cubic-bezier(.22,1,.36,1),
+              border-color 0.3s ease,
+              box-shadow 0.3s ease,
+              background-color 0.3s ease;
+}
+
+@utility icon-tile {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-primary) 32%, transparent);
+  color: var(--color-primary);
+}
+
 @utility ticker-track {
   animation: ticker-scroll 50s linear infinite;
   will-change: transform;
