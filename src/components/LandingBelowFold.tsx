@@ -1,15 +1,53 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { useQuery, queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 import {
   ArrowRight, ScanSearch, Bot, AlertTriangle, Lock, Zap,
   Database, Key, ShieldCheck, Eye, FileText, Users, Rocket, Building2,
-  KeyRound, Globe, EyeOff, Hash, BookOpen,
+  Globe, EyeOff, Check,
   Layers, Flame, Sparkles, Crosshair,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";
 import { NewsletterCTA } from "@/components/NewsletterCTA";
 import { FinalCTAStats } from "@/components/FinalCTAStats";
+
+const plansLandingQuery = queryOptions({
+  queryKey: ["plans", "public"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("plans")
+      .select("id, slug, name, description, price_cents, interval, features, sort_order")
+      .eq("active", true)
+      .order("sort_order");
+    if (error) throw error;
+    return data;
+  },
+  staleTime: 5 * 60_000,
+});
+
+function formatPlanPrice(cents: number, interval: string) {
+  if (cents === 0) return "Free";
+  const dollars = (cents / 100).toFixed(0);
+  if (interval === "month") return `$${dollars}/mo`;
+  return `$${dollars}`;
+}
+
+function billingModelForSlug(slug: string): { label: string; detail: string } {
+  switch (slug) {
+    case "starter":
+      return { label: "One-time payment", detail: "Pay once. Full report + Verify Fix included." };
+    case "deep":
+      return { label: "One-time payment", detail: "Pay once per scan. No recurring charge." };
+    case "continuous":
+      return { label: "Monthly subscription", detail: "Billed monthly. Cancel any time." };
+    default:
+      return { label: "", detail: "" };
+  }
+}
 
 type LandingStats = {
   completed_scans: number | null;
@@ -233,77 +271,16 @@ export default function LandingBelowFold({
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="06">pricing</SectionLabel>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            <h2 className="max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-              Free to start. <em className="grad-text not-italic">Cheaper than one breach.</em>
+          <div className="mt-6 max-w-3xl">
+            <h2 className="font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
+              Honest pricing for <em className="grad-text not-italic">honest scans.</em>
             </h2>
-            <Button asChild variant="ghost" className="font-mono">
-              <Link to="/pricing">full pricing →</Link>
-            </Button>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+              Free to start. $15 for the deep pass. $50/mo when you want it always on. No hidden
+              fees, no surprise renewals — cancel or delete any scan in one click.
+            </p>
           </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
-            {[
-              { tier: "starter", price: "free", note: "10 checks, one URL, one scan." },
-              { tier: "deep", price: "$15", note: "70+ checks, crawl, RLS probe, CSRF heuristics.", hot: true },
-              { tier: "continuous", price: "$50/mo", note: "Daily re-scans, alerts, diffs." },
-            ].map((p) => (
-              <div
-                key={p.tier}
-                className={
-                  p.hot
-                    ? "relative overflow-hidden rounded-2xl border border-primary/40 bg-primary/[0.06] p-8 shadow-[0_30px_80px_-30px_var(--primary),0_0_0_1px_color-mix(in_oklch,var(--primary)_18%,transparent)_inset] hover-lift-primary hover:-translate-y-1.5 card-sheen"
-                    : `${cardBase} p-8`
-                }
-              >
-                {p.hot && (
-                  <span className="absolute right-4 top-4 rounded-full border border-primary/60 bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
-                    most useful
-                  </span>
-                )}
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{p.tier}</div>
-                <div className={`mt-4 font-display text-4xl tracking-tight sm:text-5xl ${p.hot ? "grad-text" : ""}`}>{p.price}</div>
-                <p className="mt-3 text-sm text-muted-foreground">{p.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FREE SECURITY TOOLS */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <SectionLabel n="07">free tools</SectionLabel>
-              <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-                Free security tools <em className="grad-text not-italic">for developers.</em>
-              </h2>
-            </div>
-            <Button asChild variant="ghost" className="font-mono">
-              <Link to="/tools">all 13 tools →</Link>
-            </Button>
-          </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-            {[
-              { to: "/tools/jwt", n: "01", name: "JWT Debugger", icon: KeyRound, b: "Decode & verify tokens client-side." },
-              { to: "/tools/csp", n: "02", name: "CSP Evaluator", icon: ShieldCheck, b: "Grade your CSP A–F with fixes." },
-              { to: "/tools/secrets", n: "03", name: "Secret Scanner", icon: EyeOff, b: "30+ patterns for keys in .env / code." },
-              { to: "/tools/hash", n: "04", name: "Hash Generator", icon: Hash, b: "MD5 → SHA-512, all client-side." },
-            ].map((t) => (
-              <Link
-                key={t.to}
-                to={t.to as "/tools/jwt"}
-                className={`${cardBase} block p-6`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">{t.n}</span>
-                  <t.icon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
-                </div>
-                <h3 className="mt-4 font-display text-lg tracking-tight">{t.name}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t.b}</p>
-              </Link>
-            ))}
-          </div>
+          <PricingCards />
         </div>
       </section>
 
@@ -353,40 +330,137 @@ export default function LandingBelowFold({
       {/* FINAL CTA + OUTCOME STATS */}
       <FinalCTAStats />
 
-      {/* SECURITY GUIDES */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <SectionLabel n="08">guides</SectionLabel>
-          <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-            Security guides & <em className="grad-text not-italic">resources.</em>
-          </h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
-            {[
-              { to: "/guides/is-lovable-secure", icon: BookOpen, t: "Is Lovable secure?", b: "The honest answer plus the 5 checks every Lovable app needs before launch." },
-              { to: "/responsible-use", icon: ShieldCheck, t: "Responsible use policy", b: "Who you can scan, how to prove authorization, and what we log." },
-              { to: "/privacy", icon: FileText, t: "Privacy & data handling", b: "What we store, how long, and how to delete everything in one click." },
-            ].map((g) => (
-              <Link
-                key={g.to}
-                to={g.to as "/privacy"}
-                className={`${cardBase} flex flex-col gap-4 p-7`}
-              >
-                <div className="icon-tile transition-transform group-hover:scale-105">
-                  <g.icon className="h-4 w-4" strokeWidth={2} />
-                </div>
-                <h3 className="font-display text-xl tracking-tight">{g.t}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{g.b}</p>
-                <span className="mt-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary transition-transform group-hover:translate-x-1">
-                  read <ArrowRight className="h-3 w-3" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* NEWSLETTER */}
       <NewsletterCTA />
     </>
+  );
+}
+
+function PricingCards() {
+  const { data: plans, isLoading, error } = useQuery(plansLandingQuery);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setSignedIn(!!data.session);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-[560px] animate-pulse rounded-2xl border border-border bg-card/40"
+          />
+        ))}
+      </div>
+    );
+  }
+  if (error || !plans || plans.length === 0) {
+    return (
+      <div className="mt-10 rounded-2xl border border-border bg-card/40 p-6 text-sm text-muted-foreground">
+        Pricing is temporarily unavailable.{" "}
+        <Link to="/pricing" className="text-primary underline-offset-4 hover:underline">
+          View full pricing →
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+      {plans.map((p, i) => {
+        const features = (Array.isArray(p.features) ? p.features : []) as string[];
+        const highlight = i === 1;
+        const bm = billingModelForSlug(p.slug);
+        const ctaHref =
+          p.slug === "starter"
+            ? signedIn
+              ? "/billing?first=1"
+              : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1"
+            : "/billing";
+        const ctaLabel =
+          p.slug === "starter"
+            ? "buy starter scan"
+            : p.slug === "deep"
+              ? "buy deep scan"
+              : "start subscription";
+        return (
+          <div
+            key={p.id}
+            className={
+              highlight
+                ? "relative flex flex-col overflow-hidden rounded-2xl border border-primary/40 bg-primary/[0.06] p-8 shadow-[0_30px_80px_-30px_var(--primary),0_0_0_1px_color-mix(in_oklch,var(--primary)_18%,transparent)_inset] hover-lift-primary hover:-translate-y-1.5 card-sheen"
+                : "group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card/50 p-8 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_24px_60px_-24px_var(--primary)]"
+            }
+          >
+            {highlight && (
+              <span className="absolute right-4 top-4 rounded-full border border-primary/60 bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                most useful
+              </span>
+            )}
+            <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              plan · 0{i + 1}
+            </div>
+            <h3 className="mt-3 font-display text-2xl tracking-tight sm:text-3xl">{p.name}</h3>
+            <div className="mt-6 flex items-baseline gap-2">
+              <span
+                className={`font-display text-4xl tracking-tight sm:text-5xl ${highlight ? "grad-text" : ""}`}
+              >
+                {formatPlanPrice(p.price_cents, p.interval)}
+              </span>
+              {p.interval === "once" && p.price_cents > 0 && (
+                <span className="font-mono text-xs text-muted-foreground">/ one-time</span>
+              )}
+            </div>
+            {bm.label && (
+              <div className="mt-3 border-l-2 border-primary/40 pl-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                  {bm.label}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">{bm.detail}</div>
+              </div>
+            )}
+            {p.description && (
+              <p className="mt-4 text-sm text-muted-foreground">{p.description}</p>
+            )}
+            <ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
+              {features.map((f) => (
+                <li key={f} className="flex items-start gap-3">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={3} aria-hidden />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex-1" />
+            <Button
+              asChild
+              className="w-full font-mono"
+              variant={highlight ? "default" : "outline"}
+            >
+              <a
+                href={ctaHref}
+                onClick={() =>
+                  track("pricing_tier_click", {
+                    tier: p.slug,
+                    plan_name: p.name,
+                    price_cents: p.price_cents,
+                    location: "landing",
+                    destination: p.slug === "starter" && !signedIn ? "signup" : "billing",
+                  })
+                }
+              >
+                {ctaLabel} <ArrowRight className="h-4 w-4" />
+              </a>
+            </Button>
+          </div>
+        );
+      })}
+    </div>
   );
 }
