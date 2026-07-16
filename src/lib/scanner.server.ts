@@ -590,6 +590,21 @@ export async function runStarterScan(
     ".env", ".env.local", ".env.production", ".env.development",
     ".git/config", ".git/HEAD",
     "config.json", "wp-config.php.bak", "backup.sql", "dump.sql", "database.sqlite",
+    // Editor / IDE leaks
+    ".DS_Store", ".idea/workspace.xml", ".vscode/settings.json", ".vscode/sftp.json",
+    // Dependency manifests (often reveal internal package names / versions)
+    "composer.json", "composer.lock", "package.json", "yarn.lock", "pnpm-lock.yaml",
+    "Gemfile", "Gemfile.lock", "requirements.txt", "Pipfile", "Pipfile.lock",
+    // Server / infra config
+    ".htaccess", "web.config", "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
+    // CI / secret files
+    ".npmrc", ".pypirc", ".travis.yml", ".circleci/config.yml", ".gitlab-ci.yml",
+    "id_rsa", "id_rsa.pub", ".aws/credentials", ".aws/config",
+    // Common PHP info leaks
+    "phpinfo.php", "info.php", "test.php",
+    // Archive backups people forget on the webroot
+    "backup.zip", "backup.tar.gz", "site.zip", "www.zip", "public.zip",
+    "db.sqlite", "db.sqlite3", "error_log",
   ];
   await Promise.all(
     sensitivePaths.map((p) =>
@@ -634,6 +649,49 @@ export async function runStarterScan(
         severity: "low",
         description: "Add a /.well-known/security.txt with a contact address so researchers can responsibly disclose issues.",
       });
+    }
+  });
+
+  // Insecure form actions — a form on an HTTPS page posting to http:// leaks
+  // credentials in plain text. Cheap regex over the root HTML.
+  if (root && url.protocol === "https:") {
+    await safeCheck(c, "insecure form action", async () => {
+      const forms = root!.text.match(/<form[^>]+action=["']http:\/\/[^"']+["'][^>]*>/gi) ?? [];
+      if (forms.length > 0) {
+        add(c, {
+          title: "Form posts credentials over plain HTTP",
+          severity: "high",
+          description:
+            "An HTTPS page contains a <form> whose action is http://. Anything the user submits (passwords, tokens, PII) is sent unencrypted. Change every form action to https:// or a relative path.",
+          evidence: (forms[0] ?? "").slice(0, 200),
+        });
+      }
+    });
+  }
+
+  // HTTP TRACE method — legacy, enables Cross-Site Tracing (XST). Should be
+  // disabled at the server or edge. Some misconfigured Apache/Nginx installs
+  // still reflect request headers back.
+  await safeCheck(c, "http trace method", async () => {
+    try {
+      const controller = new AbortController();
+      const to = setTimeout(() => controller.abort(), boundedTimeout(c, 2_000));
+      const r = await fetch(url.toString(), {
+        method: "TRACE",
+        signal: controller.signal,
+        redirect: "manual",
+      });
+      clearTimeout(to);
+      if (r.status === 200) {
+        add(c, {
+          title: "HTTP TRACE method enabled",
+          severity: "medium",
+          description:
+            "The server responds 200 to TRACE requests. TRACE echoes the request back and enables Cross-Site Tracing (XST). Disable TRACE at your web server or CDN (e.g. `TraceEnable Off` in Apache).",
+        });
+      }
+    } catch {
+      /* ignored — most edges just refuse */
     }
   });
 
