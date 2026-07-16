@@ -225,14 +225,7 @@ function Landing() {
                   <AlertCircle className="h-3.5 w-3.5" aria-hidden />
                   {urlError}
                 </p>
-              ) : (
-                <p
-                  id="scan-url-hint"
-                  className="mt-2 font-mono text-xs text-muted-foreground"
-                >
-                  Paste your live app URL. We'll normalize it to https:// automatically.
-                </p>
-              )}
+              ) : null}
 
               <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
                 <input
