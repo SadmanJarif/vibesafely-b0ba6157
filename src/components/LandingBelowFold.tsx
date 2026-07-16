@@ -32,7 +32,7 @@ export default function LandingBelowFold({
   stats: LandingStats;
 }) {
   const cardBase =
-    "group relative overflow-hidden rounded-2xl border border-border bg-card/50 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_24px_60px_-24px_var(--primary)]";
+    "group relative overflow-hidden rounded-2xl border border-border bg-card/50 card-sheen hover-lift-primary hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_24px_60px_-24px_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
   return (
     <>
       {/* TWO-UP CONTEXT — who's watching / what we won't do */}
@@ -363,7 +363,7 @@ export default function LandingBelowFold({
               >
                 <summary
                   aria-label={`FAQ: ${item.q}`}
-                  className="flex cursor-pointer items-center justify-between gap-4 list-none px-5 py-4 font-mono text-[13.5px] sm:px-6 sm:py-5 sm:text-sm"
+                  className="flex min-h-11 cursor-pointer items-center justify-between gap-4 list-none rounded-2xl px-5 py-4 font-mono text-[13.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6 sm:py-5 sm:text-sm"
                 >
                   <span className="min-w-0 pr-2 leading-snug">{item.q}</span>
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-transform group-open:rotate-45 group-open:border-primary/40 group-open:bg-primary/15 group-open:text-primary">
