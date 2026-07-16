@@ -20,7 +20,10 @@ export const Route = createFileRoute("/_authenticated/billing")({
   }),
   validateSearch: (s) =>
     z
-      .object({ checkout: z.enum(["success", "cancel"]).optional() })
+      .object({
+        checkout: z.enum(["success", "cancel"]).optional(),
+        first: z.union([z.literal("1"), z.literal(1)]).optional(),
+      })
       .parse(s),
   component: BillingPage,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
