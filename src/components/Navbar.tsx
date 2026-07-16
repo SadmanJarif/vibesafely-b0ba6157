@@ -55,7 +55,7 @@ export function Navbar() {
             <Link
               key={l.to}
               to={l.to as "/"}
-              className="lowercase text-muted-foreground transition-colors duration-200 hover:text-primary"
+              className="rounded-sm px-1 py-0.5 lowercase text-muted-foreground transition-colors duration-200 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               activeProps={{ className: "text-primary" }}
             >
               {l.label}
@@ -99,12 +99,15 @@ export function Navbar() {
           {!loading && user ? (
             <Link
               to="/notifications"
-              className="relative rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground"
+              className="relative grid min-h-11 min-w-11 place-items-center rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               aria-label="Notifications"
             >
               <Bell className="h-5 w-5" />
               {unread && unread.count > 0 ? (
-                <span className="absolute right-0.5 top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-primary px-1 font-mono text-[9px] font-bold text-primary-foreground">
+                <span
+                  aria-label={`${unread.count} unread notifications`}
+                  className="absolute right-1 top-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-primary px-1 font-mono text-[9px] font-bold text-primary-foreground"
+                >
                   {unread.count > 99 ? "99+" : unread.count}
                 </span>
               ) : null}
