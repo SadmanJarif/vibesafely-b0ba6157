@@ -245,6 +245,23 @@ function BillingPage() {
       return "network";
     return "generic";
   })();
+
+  // Emit a single view event per failure/banner surface (deduped on kind).
+  const bannerViewRef = useRef<string | null>(null);
+  useEffect(() => {
+    let key: string | null = null;
+    if (failKind) key = `fail:${failKind}`;
+    else if (firstRun && !legacyFree && alreadyPurchased) key = "banner:already_purchased";
+    else if (firstRun && !legacyFree) key = "banner:first_run_welcome";
+    if (key && bannerViewRef.current !== key) {
+      bannerViewRef.current = key;
+      track("billing_banner_view", {
+        surface: key,
+        message: failKind ? checkoutFailedMsg : null,
+      });
+    }
+    if (!key) bannerViewRef.current = null;
+  }, [failKind, firstRun, legacyFree, alreadyPurchased, checkoutFailedMsg]);
   const failCopy: Record<FailKind, {
     title: string;
     body: string;
@@ -361,6 +378,7 @@ function BillingPage() {
                 <Button
                   size="sm"
                   onClick={() => {
+                    track("checkout_retry_clicked", { fail_kind: failKind });
                     checkout.reset();
                     checkout.mutate("starter");
                   }}
@@ -379,6 +397,10 @@ function BillingPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
+                    track("checkout_remove_coupon_clicked", {
+                      fail_kind: failKind,
+                      coupon: appliedCoupon,
+                    });
                     setAppliedCoupon(null);
                     checkout.reset();
                   }}
@@ -388,13 +410,23 @@ function BillingPage() {
               ) : null}
               {failCopy[failKind].primary === "pricing" ? (
                 <Button asChild size="sm">
-                  <Link to="/pricing">See current plans</Link>
+                  <Link
+                    to="/pricing"
+                    onClick={() =>
+                      track("checkout_see_plans_clicked", { fail_kind: failKind })
+                    }
+                  >
+                    See current plans
+                  </Link>
                 </Button>
               ) : null}
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => checkout.reset()}
+                onClick={() => {
+                  track("checkout_banner_dismissed", { fail_kind: failKind });
+                  checkout.reset();
+                }}
                 disabled={!checkoutFailed}
               >
                 Dismiss
