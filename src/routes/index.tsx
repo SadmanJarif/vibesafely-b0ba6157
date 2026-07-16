@@ -104,15 +104,15 @@ function Landing() {
 
             {/* two-line headline */}
             <h1 className="mt-10 font-display text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl">
-              <span className="block text-foreground">Your AI builder shipped fast.</span>
-              <span className="mt-2 block text-primary">Did it ship safely?</span>
+              <span className="block text-foreground">Your AI Built It Fast.</span>
+              <span className="mt-2 block text-primary">We Make It Safe.</span>
             </h1>
 
             <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              Lovable, Bolt, v0, Cursor and Replit generate working apps in minutes — and
-              routinely leak Supabase keys, skip Row-Level Security, and bake secrets into
-              the browser bundle. VibeSafely scans for those exact flaws and hands you the
-              fix, before someone else finds them first.
+              AI coding tools can accidentally expose secrets, databases, and
+              authentication flaws. VibeSafely automatically scans your app, finds
+              security risks, and gives you ready-to-use fix prompts for Lovable, Bolt,
+              and Cursor.
             </p>
 
             {/* URL bar + CTA */}
