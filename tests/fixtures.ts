@@ -108,3 +108,39 @@ export const deepBadSite: FixtureMap = {
     body: '{"data":{"__schema":{"types":[{"name":"Query"}]}}}',
   },
 };
+
+// Deep bundle-leak target: a Next.js-style app whose bundle ships a source
+// map with sourcesContent embedding a service_role JWT — the real-world
+// pattern the deep bundle-leak engine catches.
+export const deepBundleLeakSite: FixtureMap = {
+  "https://leak.test/": {
+    status: 200,
+    headers: {
+      "content-type": "text/html",
+      "content-security-policy": "default-src 'self'",
+      "strict-transport-security": "max-age=31536000",
+    },
+    body: `<!doctype html><html><head>
+      <script src="/_next/static/chunks/app.js"></script>
+      <script id="__NEXT_DATA__">{"props":{}}</script>
+    </head><body><p>ok</p></body></html>`,
+  },
+  "https://leak.test/_next/static/chunks/app.js": {
+    status: 200,
+    headers: { "content-type": "application/javascript" },
+    body: "console.log('bundled');\n//# sourceMappingURL=app.js.map",
+  },
+  "https://leak.test/_next/static/chunks/app.js.map": {
+    status: 200,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      version: 3,
+      sources: ["src/lib/supabase-admin.ts"],
+      sourcesContent: [
+        `// leaked build-time source\nconst SUPABASE_SERVICE_ROLE_KEY = "${SERVICE_ROLE_JWT}";\nexport default SUPABASE_SERVICE_ROLE_KEY;\n`,
+      ],
+      mappings: "AAAA",
+    }),
+  },
+  "https://leak.test/robots.txt": { status: 404 },
+};

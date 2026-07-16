@@ -704,6 +704,48 @@ export async function runDeepScan(
     }
   }
 
+  // ── Deep-Bundle Leak Scanner ──────────────────────────────────────────────
+  // Cracks open every JS bundle referenced from the root HTML, follows its
+  // sourceMappingURL comment (or probes ${url}.map), and rescans the map's
+  // `sourcesContent[]` for secrets. This is where framework users leak
+  // service-role keys — the pre-bundled source string is still in the map.
+  // Also fingerprints the stack so downstream advice can be framework-aware.
+  await safeCheck(c, "deep: bundle-leak", async () => {
+    // Framework fingerprint (stored as diagnostics — never a finding)
+    const rootText = root!.text;
+    const stack: string[] = [];
+    if (/__NEXT_DATA__|\/_next\/static\//i.test(rootText)) stack.push("nextjs");
+    if (/\/@vite\/|\/assets\/index-[A-Za-z0-9]+\.js/i.test(rootText)) stack.push("vite");
+    if (/https?:\/\/[a-z0-9-]+\.supabase\.co/i.test(rootText)) stack.push("supabase");
+    if (/firebaseConfig|firebaseapp\.com/i.test(rootText)) stack.push("firebase");
+    if (/clerk\.accounts\.dev|clerk-frontend-api/i.test(rootText)) stack.push("clerk");
+    for (const s of stack) c.diag.push({ check: `detected_stack: ${s}`, error: "" });
+
+    const scripts = extractScripts(rootText, url).slice(0, 20);
+    const limit = pLimit(3);
+    await Promise.all(
+      scripts.map((src) =>
+        limit(async () => {
+          const js = await fetchText(src, boundedTimeout(c, 3_500));
+          if (!js.ok || js.text.length > 2_000_000) return;
+          // Resolve sourceMappingURL — inline comment wins over sibling .map
+          const mapRef = js.text.match(/\/[/*]#\s*sourceMappingURL=([^\s*'"]+)/i);
+          const mapUrl = mapRef ? new URL(mapRef[1], src).toString() : `${src}.map`;
+          const map = await fetchText(mapUrl, boundedTimeout(c, 3_000));
+          if (!map.ok || map.text.length > 5_000_000) return;
+          let parsed: { sourcesContent?: unknown[]; sources?: unknown[] } | null = null;
+          try { parsed = JSON.parse(map.text); } catch { return; }
+          if (!parsed || !Array.isArray(parsed.sourcesContent)) return;
+          const combined = parsed.sourcesContent
+            .filter((s): s is string => typeof s === "string")
+            .join("\n/* --- next source --- */\n");
+          if (combined.length === 0) return;
+          await scanForSecrets(combined, `${mapUrl} (sourcesContent)`, c);
+        }),
+      ),
+    );
+  });
+
   // CORS reflection: does the origin echo an arbitrary Origin + credentials?
   await safeCheck(c, "cors reflection", async () => {
     const r = await fetchOnce(url.toString(), {
