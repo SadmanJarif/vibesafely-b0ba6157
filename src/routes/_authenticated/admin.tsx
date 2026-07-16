@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useLocation, redirect, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   LayoutDashboard,
   ScanSearch,
@@ -13,6 +15,7 @@ import {
   Settings as SettingsIcon,
   Inbox,
   LogOut,
+  Menu,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -51,6 +54,12 @@ function AdminLayout() {
   const loc = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Auto-close the mobile drawer on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [loc.pathname]);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -59,10 +68,44 @@ function AdminLayout() {
     navigate({ to: "/auth", replace: true });
   }
 
+  const NavItems = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <>
+      {tabs.map((t) => {
+        const active = t.exact
+          ? loc.pathname === t.to
+          : loc.pathname.startsWith(t.to);
+        const Icon = t.icon;
+        return (
+          <Link
+            key={t.to}
+            to={t.to as "/admin"}
+            onClick={onNavigate}
+            className={`flex items-center gap-2.5 rounded-sm border border-transparent px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors ${
+              active
+                ? "border-primary/40 bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden />
+            {t.label}
+          </Link>
+        );
+      })}
+      <button
+        type="button"
+        onClick={handleSignOut}
+        className="mt-1 flex items-center gap-2.5 rounded-sm border border-transparent px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <LogOut className="h-3.5 w-3.5" aria-hidden />
+        Logout
+      </button>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <div className="flex">
-        <aside className="sticky top-0 z-20 flex h-screen w-52 flex-col border-r border-border bg-card/40 py-6">
+        <aside className="sticky top-0 z-20 hidden h-screen w-52 flex-col border-r border-border bg-card/40 py-6 lg:flex">
           <div className="px-5">
             <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
               // root access
@@ -70,37 +113,44 @@ function AdminLayout() {
             <div className="mt-1 font-display text-lg tracking-tight">Admin</div>
           </div>
           <nav className="mt-6 flex flex-col gap-0.5 px-2" aria-label="Admin">
-            {tabs.map((t) => {
-              const active = t.exact
-                ? loc.pathname === t.to
-                : loc.pathname.startsWith(t.to);
-              const Icon = t.icon;
-              return (
-                <Link
-                  key={t.to}
-                  to={t.to as "/admin"}
-                  className={`flex items-center gap-2.5 rounded-sm border border-transparent px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors ${
-                    active
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                  {t.label}
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="mt-1 flex items-center gap-2.5 rounded-sm border border-transparent px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden />
-              Logout
-            </button>
+            <NavItems />
           </nav>
         </aside>
-        <main className="min-w-0 flex-1 px-8 py-10">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+          {/* Mobile top bar */}
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3 lg:hidden">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                // root access
+              </div>
+              <div className="mt-0.5 font-display text-base tracking-tight">Admin</div>
+            </div>
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open admin menu"
+                  className="inline-flex items-center gap-2 border border-border bg-card px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                >
+                  <Menu className="h-4 w-4" aria-hidden />
+                  Menu
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 border-r border-border bg-card/95 p-0">
+                <SheetHeader className="border-b border-border px-5 py-4 text-left">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
+                    // root access
+                  </div>
+                  <SheetTitle className="mt-0.5 font-display text-lg tracking-tight">
+                    Admin
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="flex flex-col gap-0.5 px-2 py-4" aria-label="Admin mobile">
+                  <NavItems onNavigate={() => setMobileOpen(false)} />
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
           <AdminHeader pathname={loc.pathname} />
           <Outlet />
         </main>
