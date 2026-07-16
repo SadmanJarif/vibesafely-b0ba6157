@@ -32,6 +32,48 @@ export const Route = createFileRoute("/pricing")({
       { property: "og:url", content: "https://vibesafely.lovable.app/pricing" },
     ],
     links: [{ rel: "canonical", href: "https://vibesafely.lovable.app/pricing" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "Is Starter really one-time — no subscription?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Yes. $5 charged once — no auto-renew, no monthly bill. You get one full scan credit with copy-paste fixes, Verify Fix, and a public Trust badge. Buy another whenever you need one, or upgrade to Continuous.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "Is $15 per scan or per month?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Per scan. Deep Scan is a one-time charge — no recurring subscription, no auto-renew. Continuous Protection ($50/mo) is the only recurring plan and can be canceled any time from the billing page.",
+              },
+            },
+          ],
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: "VibeSafely security scans",
+          description: "Security scans for AI-built apps: Starter, Deep Scan, and Continuous Protection.",
+          brand: { "@type": "Brand", name: "VibeSafely" },
+          offers: [
+            { "@type": "Offer", name: "Starter Scan", price: "5", priceCurrency: "USD", url: "https://vibesafely.lovable.app/pricing" },
+            { "@type": "Offer", name: "Deep Scan", price: "15", priceCurrency: "USD", url: "https://vibesafely.lovable.app/pricing" },
+            { "@type": "Offer", name: "Continuous Protection", price: "50", priceCurrency: "USD", url: "https://vibesafely.lovable.app/pricing" },
+          ],
+        }),
+      },
+    ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(plansQuery),
   component: PricingPage,
