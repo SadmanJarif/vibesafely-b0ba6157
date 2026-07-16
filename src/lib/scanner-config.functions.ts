@@ -64,7 +64,11 @@ export const setScannerConfig = createServerFn({ method: "POST" })
     await assertAdmin(supabase, userId);
     const { error } = await supabase
       .from("app_settings")
-      .upsert({ key: SETTING_KEY, value: data, updated_by: userId });
+      .upsert({
+        key: SETTING_KEY,
+        value: JSON.parse(JSON.stringify(data)),
+        updated_by: userId,
+      });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
