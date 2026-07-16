@@ -1,9 +1,9 @@
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { AlertTriangle, Check, ExternalLink, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ExternalLink, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { RouteError } from "@/components/RouteError";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -196,6 +196,11 @@ function BillingPage() {
   const atLimit = quota > 0 && used >= quota;
   const legacyFree = Boolean((subscription as { legacy_free?: boolean } | null)?.legacy_free);
   const firstRun = search.first === 1 || (search as { first?: string }).first === "1";
+  const alreadyPurchased =
+    firstRun && (tier.slug !== "free" || Boolean(subscription?.creem_customer_id));
+  const checkoutCanceled = search.checkout === "cancel";
+  const checkoutFailed = checkout.isError;
+  const checkoutFailedMsg = checkoutFailed ? (checkout.error as Error).message : null;
 
   return (
     <main id="main-content" className="mx-auto max-w-5xl px-8 py-12">
@@ -224,6 +229,28 @@ function BillingPage() {
       ) : null}
 
       {firstRun && !legacyFree ? (
+        alreadyPurchased ? (
+          <div className="mt-6 flex items-start gap-3 border border-primary/50 bg-primary/5 p-4">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+            <div className="font-mono text-xs">
+              <div className="font-semibold uppercase tracking-widest text-primary">
+                You're already set up
+              </div>
+              <p className="mt-1 text-muted-foreground">
+                Our records show you've already purchased on VibeSafely. No need to buy
+                the Starter scan again — head over and run a scan.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button asChild size="sm">
+                  <Link to="/scans/new">Start a scan</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/dashboard">Back to dashboard</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="mt-6 border border-primary/60 bg-primary/10 p-4 font-mono text-xs">
           <div className="font-semibold uppercase tracking-widest text-primary">
             Welcome — start with the $5 Starter Scan
@@ -232,6 +259,43 @@ function BillingPage() {
             One-time $5, full report, Verify Fix per finding, and the Trust badge.
             Pick the Starter card below to check out.
           </p>
+        </div>
+        )
+      ) : null}
+
+      {checkoutCanceled || checkoutFailed ? (
+        <div className="mt-6 flex items-start gap-3 border border-destructive/60 bg-destructive/5 p-4">
+          <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" aria-hidden />
+          <div className="flex-1 font-mono text-xs">
+            <div className="font-semibold uppercase tracking-widest text-destructive">
+              {checkoutFailed ? "Checkout couldn't start" : "Checkout canceled"}
+            </div>
+            <p className="mt-1 text-destructive/90">
+              {checkoutFailed
+                ? `Something went wrong before we could hand you to Creem: ${checkoutFailedMsg}. Your card was not charged.`
+                : "You backed out of the payment page. No charge was made — you can try again whenever you're ready."}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  checkout.reset();
+                  checkout.mutate("starter");
+                }}
+                disabled={checkout.isPending}
+              >
+                {checkout.isPending ? (
+                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden />
+                )}
+                Retry Starter checkout
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/pricing">See other plans</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       ) : null}
 
