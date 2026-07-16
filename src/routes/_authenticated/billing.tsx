@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { getMyBilling, startCheckout, openBillingPortal } from "@/lib/billing.functions";
 import { redeemCoupon } from "@/lib/coupons.functions";
 import { Input } from "@/components/ui/input";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({
@@ -84,9 +85,11 @@ function BillingPage() {
       };
       setIsPolling(true);
       toast.success("Checkout complete — waiting for confirmation from Creem…");
+      track("checkout_success_return", { starting_slug: data?.tier?.slug ?? null });
     }
     if (search.checkout === "cancel") {
       toast.info("Checkout canceled — you can pick a plan any time.");
+      track("checkout_canceled_return", {});
     }
   }, [search.checkout, data?.tier?.slug]);
 
@@ -121,12 +124,22 @@ function BillingPage() {
           ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
         },
       }),
-    onMutate: (slug) => setPendingSlug(slug),
-    onSuccess: (res) => {
+    onMutate: (slug) => {
+      setPendingSlug(slug);
+      track("checkout_initiated", {
+        tier_slug: slug,
+        coupon_applied: Boolean(appliedCoupon),
+        location: "billing",
+      });
+    },
+    onSuccess: (res, slug) => {
+      track("checkout_redirected", { tier_slug: slug });
       window.location.href = res.url;
     },
-    onError: (err) => {
-      toast.error((err as Error).message);
+    onError: (err, slug) => {
+      const msg = (err as Error).message;
+      toast.error(msg);
+      track("checkout_failed", { tier_slug: slug, message: msg });
       setPendingSlug(null);
     },
   });
@@ -134,9 +147,14 @@ function BillingPage() {
   const portal = useMutation({
     mutationFn: () => openPortal({ data: { return_path: "/billing" } }),
     onSuccess: (res) => {
+      track("billing_portal_opened", {});
       window.location.href = res.url;
     },
-    onError: (err) => toast.error((err as Error).message),
+    onError: (err) => {
+      const msg = (err as Error).message;
+      toast.error(msg);
+      track("billing_portal_failed", { message: msg });
+    },
   });
 
   const redeem = useServerFn(redeemCoupon);
