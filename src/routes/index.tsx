@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Loader2, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
@@ -72,10 +73,58 @@ function Landing() {
   const { data: stats } = useSuspenseQuery(publicStatsQuery);
   const { session } = useAuth();
   const signedIn = !!session;
-  const starterHref = signedIn
-    ? "/billing?first=1"
-    : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
   const [authorized, setAuthorized] = useState(false);
+  const [urlValue, setUrlValue] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Accept "example.com", "https://example.com/path", strip whitespace,
+  // normalize protocol, then validate with URL + zod.
+  function normalizeAndValidate(raw: string): { ok: true; url: string } | { ok: false; error: string } {
+    const trimmed = raw.trim();
+    if (!trimmed) return { ok: false, error: "Enter your app's URL to scan." };
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const schema = z
+      .string()
+      .max(500, "URL is too long (max 500 characters).")
+      .url("That doesn't look like a valid URL — try https://your-app.com");
+    const parsed = schema.safeParse(withProto);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid URL." };
+    try {
+      const u = new URL(parsed.data);
+      if (u.protocol !== "http:" && u.protocol !== "https:") {
+        return { ok: false, error: "Only http:// and https:// URLs are supported." };
+      }
+      if (!u.hostname.includes(".")) {
+        return { ok: false, error: "URL needs a full domain, like https://your-app.com" };
+      }
+      return { ok: true, url: u.toString() };
+    } catch {
+      return { ok: false, error: "That doesn't look like a valid URL — try https://your-app.com" };
+    }
+  }
+
+  function handleScanSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setUrlError(null);
+    const result = normalizeAndValidate(urlValue);
+    if (!result.ok) {
+      setUrlError(result.error);
+      track("cta_scan_hero_invalid", { reason: result.error });
+      return;
+    }
+    if (!authorized) {
+      setUrlError("Please confirm you're authorized to scan this site.");
+      return;
+    }
+    setSubmitting(true);
+    track("cta_scan_hero", { location: "hero", signed_in: signedIn });
+    const encoded = encodeURIComponent(result.url);
+    const dest = signedIn
+      ? `/scans/new?u=${encoded}`
+      : `/auth?mode=signup&next=${encodeURIComponent(`/scans/new?u=${encoded}`)}`;
+    window.location.href = dest;
+  }
   const hasStats =
     !!stats &&
     (stats.completed_scans !== null ||
@@ -117,38 +166,85 @@ function Landing() {
 
             {/* URL bar + CTA */}
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                track("cta_scan_hero", { location: "hero", signed_in: signedIn, authorized });
-                window.location.href = starterHref;
-              }}
-              className="mx-auto mt-10 flex max-w-2xl items-center gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur"
+              onSubmit={handleScanSubmit}
+              noValidate
+              className="mx-auto mt-10 max-w-2xl text-left"
             >
-              <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-              <input
-                type="text"
-                placeholder="https://your-app.com"
-                aria-label="Your app URL"
-                className="min-w-0 flex-1 bg-transparent px-1 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!authorized}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              <label htmlFor="scan-url" className="sr-only">
+                Your app URL
+              </label>
+              <div
+                className={`flex items-center gap-2 rounded-2xl border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur transition-colors focus-within:border-primary/70 ${
+                  urlError ? "border-destructive/70" : "border-border"
+                }`}
               >
-                Scan my site — free <ArrowRight className="h-4 w-4" />
-              </button>
-            </form>
+                <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                <input
+                  id="scan-url"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  spellCheck={false}
+                  placeholder="https://your-app.com"
+                  aria-label="Your app URL"
+                  aria-invalid={!!urlError}
+                  aria-describedby={urlError ? "scan-url-error" : "scan-url-hint"}
+                  maxLength={500}
+                  disabled={submitting}
+                  value={urlValue}
+                  onChange={(e) => {
+                    setUrlValue(e.target.value);
+                    if (urlError) setUrlError(null);
+                  }}
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      Starting…
+                    </>
+                  ) : (
+                    <>
+                      Scan my site — free <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </div>
 
-            <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={authorized}
-                onChange={(e) => setAuthorized(e.target.checked)}
-                className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
-              />
-              I own or am authorized to scan this site
-            </label>
+              {urlError ? (
+                <p
+                  id="scan-url-error"
+                  role="alert"
+                  className="mt-2 flex items-center gap-1.5 font-mono text-xs text-destructive"
+                >
+                  <AlertCircle className="h-3.5 w-3.5" aria-hidden />
+                  {urlError}
+                </p>
+              ) : (
+                <p
+                  id="scan-url-hint"
+                  className="mt-2 font-mono text-xs text-muted-foreground"
+                >
+                  Paste your live app URL. We'll normalize it to https:// automatically.
+                </p>
+              )}
+
+              <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={authorized}
+                  onChange={(e) => setAuthorized(e.target.checked)}
+                  disabled={submitting}
+                  className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
+                />
+                I own or am authorized to scan this site
+              </label>
+            </form>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[13px] text-foreground/80">
               {[
