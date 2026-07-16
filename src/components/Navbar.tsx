@@ -36,6 +36,7 @@ export function Navbar() {
     { to: "/", label: "home" },
     { to: "/tools", label: "tools" },
     { to: "/pricing", label: "pricing" },
+    { to: "/contact", label: "contact" },
     ...(isAdmin ? [{ to: "/admin", label: "admin" }] : []),
   ];
 

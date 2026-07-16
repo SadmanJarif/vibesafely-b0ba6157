@@ -11,6 +11,7 @@ import {
   Boxes,
   ShieldAlert,
   Settings as SettingsIcon,
+  Inbox,
   LogOut,
 } from "lucide-react";
 
@@ -42,6 +43,7 @@ const tabs: {
   { to: "/admin/ips", label: "IDs", icon: Globe },
   { to: "/admin/plans", label: "Plans", icon: Boxes },
   { to: "/admin/security-audit", label: "Security", icon: ShieldAlert },
+  { to: "/admin/contact", label: "Contact", icon: Inbox },
   { to: "/admin/settings", label: "Audit settings", icon: SettingsIcon },
 ];
 
