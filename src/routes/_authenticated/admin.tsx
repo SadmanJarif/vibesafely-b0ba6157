@@ -1,8 +1,8 @@
-import { createFileRoute, Link, Outlet, useLocation, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation, redirect, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
-  Users,
   ScanSearch,
   CreditCard,
   Ticket,
@@ -10,8 +10,8 @@ import {
   Globe,
   Boxes,
   ShieldAlert,
-  ScrollText,
   Settings as SettingsIcon,
+  LogOut,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -35,20 +35,28 @@ const tabs: {
   exact?: boolean;
 }[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { to: "/admin/users", label: "Users", icon: Users },
-  { to: "/admin/scans", label: "Scans", icon: ScanSearch },
-  { to: "/admin/subscriptions", label: "Subs", icon: CreditCard },
+  { to: "/admin/scans", label: "User scans", icon: ScanSearch },
+  { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
   { to: "/admin/coupons", label: "Coupons", icon: Ticket },
   { to: "/admin/revenue", label: "Revenue", icon: DollarSign },
-  { to: "/admin/ips", label: "IPs", icon: Globe },
+  { to: "/admin/ips", label: "IDs", icon: Globe },
   { to: "/admin/plans", label: "Plans", icon: Boxes },
   { to: "/admin/security-audit", label: "Security", icon: ShieldAlert },
-  { to: "/admin/audit", label: "Audit", icon: ScrollText },
-  { to: "/admin/settings", label: "Settings", icon: SettingsIcon },
+  { to: "/admin/settings", label: "Audit settings", icon: SettingsIcon },
 ];
 
 function AdminLayout() {
   const loc = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="flex">
@@ -80,6 +88,14 @@ function AdminLayout() {
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="mt-1 flex items-center gap-2.5 rounded-sm border border-transparent px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden />
+              Logout
+            </button>
           </nav>
         </aside>
         <main className="min-w-0 flex-1 px-8 py-10">
