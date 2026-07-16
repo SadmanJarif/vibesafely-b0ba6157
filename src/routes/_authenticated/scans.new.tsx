@@ -335,7 +335,7 @@ function NewScanPage() {
               }
             >
               {t.recommended && (
-                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full border border-primary/60 bg-primary/20 px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full border border-primary bg-primary px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary-foreground">
                   Recommended
                 </span>
               )}
