@@ -742,6 +742,39 @@ export type Database = {
           },
         ]
       }
+      scanner_presets: {
+        Row: {
+          config: Json
+          created_at: string
+          description: string | null
+          id: string
+          is_default: boolean
+          name: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          name: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       scans: {
         Row: {
           authorization_ack_at: string | null
@@ -754,6 +787,7 @@ export type Database = {
           grade: string | null
           id: string
           next_run_at: string | null
+          preset_id: string | null
           progress: Json
           results: Json | null
           score: number | null
@@ -775,6 +809,7 @@ export type Database = {
           grade?: string | null
           id?: string
           next_run_at?: string | null
+          preset_id?: string | null
           progress?: Json
           results?: Json | null
           score?: number | null
@@ -796,6 +831,7 @@ export type Database = {
           grade?: string | null
           id?: string
           next_run_at?: string | null
+          preset_id?: string | null
           progress?: Json
           results?: Json | null
           score?: number | null
@@ -806,7 +842,15 @@ export type Database = {
           url?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "scans_preset_id_fkey"
+            columns: ["preset_id"]
+            isOneToOne: false
+            referencedRelation: "scanner_presets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       security_fix_audit: {
         Row: {

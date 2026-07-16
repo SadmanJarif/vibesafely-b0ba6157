@@ -60,6 +60,22 @@ function SettingsPage() {
             manage API keys →
           </Link>
         </div>
+        <div className="mt-8 rounded-sm border border-border bg-card p-6">
+          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            scanner
+          </div>
+          <h2 className="mt-2 text-lg font-semibold text-foreground">Scanner presets</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Save reusable scanner configurations (depth, sensitivity, engines) and
+            pick which one runs each scan.
+          </p>
+          <Link
+            to="/settings/scanner-presets"
+            className="mt-3 inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground hover:border-primary hover:text-foreground"
+          >
+            manage presets →
+          </Link>
+        </div>
       </main>
     </div>
   );

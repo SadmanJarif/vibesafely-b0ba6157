@@ -37,6 +37,7 @@ export const createScan = createServerFn({ method: "POST" })
             message: "You must confirm you are authorized to scan this URL.",
           }),
         }),
+        preset_id: z.string().uuid().nullable().optional(),
       })
       .parse(input),
   )
@@ -44,6 +45,20 @@ export const createScan = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const now = new Date().toISOString();
     const targetUrl = normalizeTargetUrl(data.url);
+
+    // Verify the caller can read the requested preset (own or shared).
+    // RLS will already enforce this, but we surface a clean error.
+    let presetId: string | null = null;
+    if (data.preset_id) {
+      const { data: preset, error: presetErr } = await supabase
+        .from("scanner_presets")
+        .select("id")
+        .eq("id", data.preset_id)
+        .maybeSingle();
+      if (presetErr) throw new Error(presetErr.message);
+      if (!preset) throw new Error("Selected scanner preset not found.");
+      presetId = preset.id;
+    }
 
     await supabase
       .from("scans")
@@ -93,6 +108,7 @@ export const createScan = createServerFn({ method: "POST" })
         started_at: now,
         authorization_ack_at: now,
         error: null,
+        preset_id: presetId,
         results: {
           summary: {
             progress: "launching scanner",
