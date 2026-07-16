@@ -83,7 +83,7 @@ function Landing() {
       stats.exposed_tables_found !== null ||
       stats.median_scan_seconds !== null);
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <Navbar />
       <main id="main-content">
         {/* HERO — centered, editorial with floating orbs */}
@@ -127,7 +127,7 @@ function Landing() {
                 track("cta_scan_hero", { location: "hero", signed_in: signedIn, authorized });
                 window.location.href = starterHref;
               }}
-              className="group relative mx-auto mt-10 flex max-w-2xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-2 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur sm:flex-row sm:items-center sm:pl-4 card-sheen"
+              className="group relative mx-auto mt-10 flex max-w-2xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-2 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/40 sm:flex-row sm:items-center sm:pl-4 card-sheen"
             >
               <div className="flex items-center gap-2 pl-3 sm:pl-0">
                 <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -136,24 +136,28 @@ function Landing() {
                 type="text"
                 placeholder="https://your-app.com"
                 aria-label="Your app URL"
-                className="min-w-0 flex-1 bg-transparent px-1 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-1 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!authorized}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-12px_var(--primary)] transition-all hover:brightness-110 hover:shadow-[0_18px_40px_-12px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                aria-describedby="authorize-hint"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-12px_var(--primary)] transition-all hover:brightness-110 hover:shadow-[0_18px_40px_-12px_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="whitespace-nowrap">Scan my site — free</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
 
-            <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
+            <label
+              id="authorize-hint"
+              className="mt-4 inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1 font-mono text-xs text-muted-foreground focus-within:ring-2 focus-within:ring-ring"
+            >
               <input
                 type="checkbox"
                 checked={authorized}
                 onChange={(e) => setAuthorized(e.target.checked)}
-                className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
+                className="h-4 w-4 shrink-0 cursor-pointer accent-primary focus:outline-none"
               />
               I own or am authorized to scan this site
             </label>
@@ -172,7 +176,11 @@ function Landing() {
             </div>
 
             <div className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              <Link to="/pricing" className="hover:text-foreground" onClick={() => track("cta_view_pricing", { location: "hero" })}>
+              <Link
+                to="/pricing"
+                className="rounded-sm px-1 py-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                onClick={() => track("cta_view_pricing", { location: "hero" })}
+              >
                 view pricing →
               </Link>
             </div>
