@@ -12,6 +12,7 @@ import {
   Globe,
   Boxes,
   ShieldAlert,
+  SlidersHorizontal,
   Settings as SettingsIcon,
   Inbox,
   LogOut,
@@ -46,6 +47,7 @@ const tabs: {
   { to: "/admin/ips", label: "IDs", icon: Globe },
   { to: "/admin/plans", label: "Plans", icon: Boxes },
   { to: "/admin/security-audit", label: "Security", icon: ShieldAlert },
+  { to: "/admin/scanner", label: "Scanner", icon: SlidersHorizontal },
   { to: "/admin/contact", label: "Contact", icon: Inbox },
   { to: "/admin/settings", label: "Audit settings", icon: SettingsIcon },
 ];
