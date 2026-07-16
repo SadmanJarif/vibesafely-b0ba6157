@@ -663,7 +663,7 @@ export async function runStarterScan(
           severity: "high",
           description:
             "An HTTPS page contains a <form> whose action is http://. Anything the user submits (passwords, tokens, PII) is sent unencrypted. Change every form action to https:// or a relative path.",
-          evidence: forms[0].slice(0, 200),
+          evidence: (forms[0] ?? "").slice(0, 200),
         });
       }
     });
