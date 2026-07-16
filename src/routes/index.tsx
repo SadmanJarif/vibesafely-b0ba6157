@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
+import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
@@ -74,6 +75,7 @@ function Landing() {
   const starterHref = signedIn
     ? "/billing?first=1"
     : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
+  const [authorized, setAuthorized] = useState(false);
   const hasStats =
     !!stats &&
     (stats.completed_scans !== null ||
@@ -88,59 +90,83 @@ function Landing() {
         <section className="relative overflow-hidden border-b border-border">
           <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
-          <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-16 text-center md:pt-32 md:pb-20">
-            <div className="mx-auto inline-flex items-center gap-2 border border-border bg-card px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              external attacker view · v1
+          <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
+            {/* pill: built for */}
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 font-mono text-[12px] text-muted-foreground backdrop-blur">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
+              <span className="text-foreground/90">
+                Built for Lovable <span className="text-muted-foreground/60">·</span> Bolt{" "}
+                <span className="text-muted-foreground/60">·</span> v0{" "}
+                <span className="text-muted-foreground/60">·</span> Cursor{" "}
+                <span className="text-muted-foreground/60">·</span> Replit
+              </span>
             </div>
-            <h1 className="mt-8 font-display text-4xl leading-[1.02] tracking-tight md:text-6xl">
-              Stop your vibe-coded app<br />
-              leaking <em className="text-primary">customer data.</em>
+
+            {/* two-line headline */}
+            <h1 className="mt-10 font-display text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl">
+              <span className="block text-foreground">Your AI builder shipped fast.</span>
+              <span className="mt-2 block text-primary">Did it ship safely?</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              VibeSafely scans your AI-built site for exposed keys, open databases and auth holes —
-              then hands you copy-paste fix prompts for Lovable, Bolt and Cursor.
+
+            <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              Lovable, Bolt, v0, Cursor and Replit generate working apps in minutes — and
+              routinely leak Supabase keys, skip Row-Level Security, and bake secrets into
+              the browser bundle. VibeSafely scans for those exact flaws and hands you the
+              fix, before someone else finds them first.
             </p>
-            <div className="mx-auto mt-10 flex max-w-xl flex-col items-stretch gap-2 sm:flex-row">
-              <div className="flex flex-1 items-center gap-2 border border-border bg-card px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
-                <span className="text-primary">https://</span>
-                <span className="truncate">your-app.lovable.app</span>
-              </div>
-              <Button asChild size="lg" className="font-mono">
-                <a
-                  href={starterHref}
-                  onClick={() =>
-                    track("cta_buy_starter", { location: "hero", signed_in: signedIn })
-                  }
-                >
-                  get starter scan — $5 <ArrowRight className="h-4 w-4" />
-                </a>
-              </Button>
+
+            {/* URL bar + CTA */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                track("cta_scan_hero", { location: "hero", signed_in: signedIn, authorized });
+                window.location.href = starterHref;
+              }}
+              className="mx-auto mt-10 flex max-w-2xl items-center gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur"
+            >
+              <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                type="text"
+                placeholder="https://your-app.com"
+                aria-label="Your app URL"
+                className="min-w-0 flex-1 bg-transparent px-1 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!authorized}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Scan my site — free <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+
+            <label className="mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-mono text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={authorized}
+                onChange={(e) => setAuthorized(e.target.checked)}
+                className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
+              />
+              I own or am authorized to scan this site
+            </label>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[13px] text-foreground/80">
+              {[
+                "Free first scan",
+                "No credit card",
+                "Read-only, non-destructive checks",
+              ].map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-primary" strokeWidth={3} aria-hidden />
+                  {t}
+                </span>
+              ))}
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              <span>one-time · ~2 min · no subscription</span>
-              <span aria-hidden>·</span>
+
+            <div className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               <Link to="/pricing" className="hover:text-foreground" onClick={() => track("cta_view_pricing", { location: "hero" })}>
                 view pricing →
               </Link>
-            </div>
-
-            {/* ecosystem strip */}
-            <div className="mt-14">
-              <div className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                // speaks the dialect of
-              </div>
-              <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2">
-                {["Lovable", "Bolt", "Cursor", "Supabase", "Vite", "Next.js", "Astro", "Vercel"].map((n) => (
-                  <span
-                    key={n}
-                    className="inline-flex items-center gap-1.5 border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-foreground/80"
-                  >
-                    <span className="grid h-4 w-4 place-items-center border border-primary/40 bg-primary/10 text-[8px] font-bold text-primary">//</span>
-                    {n}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         </section>
