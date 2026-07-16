@@ -254,8 +254,15 @@ function AuthPage() {
       // Flag so we can detect a silent failure if the browser redirects
       // back to /auth with no session (see effect above).
       try { sessionStorage.setItem("vs.oauth.inflight", "1"); } catch { /* ignore */ }
+      // Preserve the ?redirect= target through the Google round-trip so the
+      // MCP consent flow (and any other deep link) returns the user to the
+      // right page instead of dropping them on `/`.
+      const next =
+        search.redirect && search.redirect.startsWith("/") ? search.redirect : "/dashboard";
+      const returnTo =
+        window.location.origin + "/auth?redirect=" + encodeURIComponent(next);
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: returnTo,
       });
       if (result.error) {
         try { sessionStorage.removeItem("vs.oauth.inflight"); } catch { /* ignore */ }
