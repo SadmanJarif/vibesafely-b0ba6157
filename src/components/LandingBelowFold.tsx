@@ -36,7 +36,7 @@ export default function LandingBelowFold({
   return (
     <>
       {/* TWO-UP CONTEXT — who's watching / what we won't do */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto grid max-w-6xl gap-4 px-6 py-16 md:grid-cols-2 md:gap-6 md:py-20">
           {[
             {
@@ -65,7 +65,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* WHO IT'S FOR */}
-      <section className="relative overflow-hidden border-b border-border">
+      <section className="relative overflow-hidden">
         <div aria-hidden className="orbs">
           <div className="orb left-[8%] top-[15%] h-56 w-56 bg-primary/25" />
           <div className="orb right-[10%] bottom-[10%] h-64 w-64 bg-[color:var(--primary-glow)]/20 [animation-delay:-8s]" />
@@ -95,7 +95,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* WHY VIBESAFELY — differentiators */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <div className="text-center">
             <SectionLabel n="02">why vibesafely</SectionLabel>
@@ -129,7 +129,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 text-center md:py-24">
           <SectionLabel n="03">how it works</SectionLabel>
           <h2 className="mt-6 font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
@@ -158,7 +158,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* NUMBERS */}
-      <section className="relative overflow-hidden border-b border-border">
+      <section className="relative overflow-hidden">
         <div aria-hidden className="orbs">
           <div className="orb left-[45%] top-[10%] h-60 w-60 bg-primary/20" />
         </div>
@@ -195,7 +195,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* WHAT WE SCAN FOR */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="05">what we scan for</SectionLabel>
           <h2 className="mt-6 max-w-3xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
@@ -229,35 +229,8 @@ export default function LandingBelowFold({
         </div>
       </section>
 
-      {/* TRUST BADGE CALLOUT */}
-      <section className="border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-          <div className="relative overflow-hidden rounded-3xl border border-primary/25 bg-card/40 p-8 shadow-[0_30px_80px_-30px_var(--primary)] card-sheen md:p-12">
-            <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-primary/25 blur-3xl" />
-            <div aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 h-56 w-56 rounded-full bg-[color:var(--primary-glow)]/20 blur-3xl" />
-            <div className="relative grid gap-8 md:grid-cols-[auto_1fr_auto] md:items-center">
-              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-primary/50 bg-primary/10 text-primary md:h-20 md:w-20">
-                <Award className="h-7 w-7 md:h-8 md:w-8" strokeWidth={1.5} />
-              </div>
-              <div className="min-w-0">
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-primary">// earn a trust badge</div>
-                <h3 className="mt-3 font-display text-2xl leading-tight tracking-tight md:text-3xl">
-                  Pass a scan. Get a public trust page.
-                </h3>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                  Every scan gets a shareable report at <span className="font-mono text-foreground">/trust/&lt;you&gt;</span>. Drop the badge in your footer or README.
-                </p>
-              </div>
-              <Button asChild variant="outline" className="font-mono">
-                <Link to="/auth" search={{ mode: "signup" }}>see an example →</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* PRICING TEASER */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="06">pricing</SectionLabel>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
@@ -297,7 +270,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* FREE SECURITY TOOLS */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
@@ -335,7 +308,7 @@ export default function LandingBelowFold({
       </section>
 
       {/* FAQ */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-[1fr_2fr] md:py-24">
           <div>
             <SectionLabel n="07">faq</SectionLabel>
@@ -381,7 +354,7 @@ export default function LandingBelowFold({
       <FinalCTAStats />
 
       {/* SECURITY GUIDES */}
-      <section className="border-b border-border">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="08">guides</SectionLabel>
           <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
