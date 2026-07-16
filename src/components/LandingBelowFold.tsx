@@ -4,6 +4,7 @@ import {
   ArrowRight, ScanSearch, Bot, AlertTriangle, Lock, Zap,
   Database, Key, ShieldCheck, Eye, FileText, Users, Rocket, Building2,
   KeyRound, Globe, EyeOff, Hash, BookOpen, Award,
+  Layers, Flame, Sparkles, Crosshair,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/SectionLabel";
