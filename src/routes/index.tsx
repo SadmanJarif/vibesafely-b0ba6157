@@ -86,15 +86,20 @@ function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main id="main-content">
-        {/* HERO — centered, editorial */}
+        {/* HERO — centered, editorial with floating orbs */}
         <section className="relative overflow-hidden border-b border-border">
           <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-64 scanline opacity-30" />
+          <div aria-hidden className="orbs">
+            <div className="orb left-[6%] top-[12%] h-64 w-64 bg-primary/40 sm:h-72 sm:w-72" />
+            <div className="orb right-[8%] top-[55%] h-56 w-56 bg-[color:var(--primary-glow)]/30 [animation-delay:-6s]" />
+            <div className="orb bottom-[6%] left-[38%] h-60 w-60 bg-primary/25 [animation-delay:-12s]" />
+          </div>
           <div className="relative mx-auto max-w-4xl px-6 pt-24 pb-20 text-center md:pt-32 md:pb-28">
             {/* pill: built for */}
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 font-mono text-[12px] text-muted-foreground backdrop-blur">
+            <div className="mx-auto inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-1.5 font-mono text-[11px] text-muted-foreground backdrop-blur sm:text-[12px]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
-              <span className="text-foreground/90">
+              <span className="truncate text-foreground/90">
                 Built for Lovable <span className="text-muted-foreground/60">·</span> Bolt{" "}
                 <span className="text-muted-foreground/60">·</span> v0{" "}
                 <span className="text-muted-foreground/60">·</span> Cursor{" "}
@@ -103,12 +108,12 @@ function Landing() {
             </div>
 
             {/* two-line headline */}
-            <h1 className="mt-10 font-display text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl">
+            <h1 className="mt-10 font-display text-[2.5rem] font-bold leading-[1.03] tracking-tight sm:text-5xl md:text-7xl">
               <span className="block text-foreground">Your AI Built It Fast.</span>
-              <span className="mt-2 block text-primary">We Make It Safe.</span>
+              <span className="mt-2 block grad-text">We Make It Safe.</span>
             </h1>
 
-            <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            <p className="mx-auto mt-8 max-w-2xl text-[15px] leading-relaxed text-muted-foreground md:text-lg">
               AI coding tools can accidentally expose secrets, databases, and
               authentication flaws. VibeSafely automatically scans your app, finds
               security risks, and gives you ready-to-use fix prompts for Lovable, Bolt,
@@ -122,21 +127,24 @@ function Landing() {
                 track("cta_scan_hero", { location: "hero", signed_in: signedIn, authorized });
                 window.location.href = starterHref;
               }}
-              className="mx-auto mt-10 flex max-w-2xl items-center gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-4 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur"
+              className="group relative mx-auto mt-10 flex max-w-2xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-card/80 p-2 pl-2 shadow-[0_20px_60px_-30px_var(--primary)] backdrop-blur sm:flex-row sm:items-center sm:pl-4 card-sheen"
             >
-              <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <div className="flex items-center gap-2 pl-3 sm:pl-0">
+                <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              </div>
               <input
                 type="text"
                 placeholder="https://your-app.com"
                 aria-label="Your app URL"
-                className="min-w-0 flex-1 bg-transparent px-1 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent px-1 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!authorized}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-12px_var(--primary)] transition-all hover:brightness-110 hover:shadow-[0_18px_40px_-12px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Scan my site — free <ArrowRight className="h-4 w-4" />
+                <span className="whitespace-nowrap">Scan my site — free</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
             </form>
 
