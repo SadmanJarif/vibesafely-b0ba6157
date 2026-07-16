@@ -16,7 +16,7 @@ export default defineTool({
       .default(20)
       .describe("Maximum number of scans to return (1-50, default 20)."),
     status: z
-      .enum(["queued", "running", "completed", "failed", "cancelled"])
+      .enum(["pending", "running", "complete", "error", "cancelled"])
       .optional()
       .describe("Filter by scan status."),
   },
