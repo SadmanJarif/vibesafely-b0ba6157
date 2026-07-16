@@ -200,6 +200,16 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
           return new Response("ok (no tier match)", { status: 200 });
         }
 
+        // Starter is a one-time $5 purchase — access is delivered via the
+        // credit_grants row above. Do NOT flip the subscription tier or clobber
+        // legacy_free; just record the Creem customer id and return.
+        if (tierSlug === "starter") {
+          await supabaseAdmin
+            .from("user_subscriptions")
+            .upsert(upsertBase as any, { onConflict: "user_id" });
+          return new Response("ok (starter one-time)", { status: 200 });
+        }
+
         const status: "active" | "trialing" | "past_due" | "paused" | "active" =
           type.includes("payment.failed") || type.includes("past_due")
             ? "past_due"
