@@ -99,9 +99,32 @@ function AdminLayout() {
           </nav>
         </aside>
         <main className="min-w-0 flex-1 px-8 py-10">
+          <AdminHeader pathname={loc.pathname} />
           <Outlet />
         </main>
       </div>
+    </div>
+  );
+}
+
+function AdminHeader({ pathname }: { pathname: string }) {
+  const match =
+    [...tabs].sort((a, b) => b.to.length - a.to.length).find((t) =>
+      t.exact ? pathname === t.to : pathname === t.to || pathname.startsWith(t.to + "/"),
+    ) ?? tabs[0];
+  const isOverview = match.to === "/admin";
+  return (
+    <div className="mb-8 border-b border-border pb-5">
+      <nav aria-label="Breadcrumb" className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+        <Link to="/admin" className="hover:text-foreground">Admin</Link>
+        {!isOverview && (
+          <>
+            <span aria-hidden className="px-2 text-muted-foreground/50">/</span>
+            <span className="text-primary">{match.label}</span>
+          </>
+        )}
+      </nav>
+      <h1 className="mt-2 font-display text-3xl tracking-tight">{match.label}</h1>
     </div>
   );
 }
