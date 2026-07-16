@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
 import LandingBelowFold from "@/components/LandingBelowFold";
 import { track } from "@/lib/analytics";
+import { useAuth } from "@/hooks/useAuth";
 
 const publicStatsQuery = queryOptions({
   queryKey: ["public-stats"],
@@ -68,6 +69,11 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const { data: stats } = useSuspenseQuery(publicStatsQuery);
+  const { session } = useAuth();
+  const signedIn = !!session;
+  const starterHref = signedIn
+    ? "/billing?first=1"
+    : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
   const hasStats =
     !!stats &&
     (stats.completed_scans !== null ||
@@ -101,17 +107,18 @@ function Landing() {
                 <span className="truncate">your-app.lovable.app</span>
               </div>
               <Button asChild size="lg" className="font-mono">
-                <Link
-                  to="/auth"
-                  search={{ mode: "signup" }}
-                  onClick={() => track("cta_run_free_scan", { location: "hero" })}
+                <a
+                  href={starterHref}
+                  onClick={() =>
+                    track("cta_buy_starter", { location: "hero", signed_in: signedIn })
+                  }
                 >
-                  run free scan <ArrowRight className="h-4 w-4" />
-                </Link>
+                  get starter scan — $5 <ArrowRight className="h-4 w-4" />
+                </a>
               </Button>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              <span>10 checks · ~2 min · no card</span>
+              <span>one-time · ~2 min · no subscription</span>
               <span aria-hidden>·</span>
               <Link to="/pricing" className="hover:text-foreground" onClick={() => track("cta_view_pricing", { location: "hero" })}>
                 view pricing →
