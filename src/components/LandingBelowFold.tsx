@@ -271,77 +271,16 @@ export default function LandingBelowFold({
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="06">pricing</SectionLabel>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            <h2 className="max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-              Free to start. <em className="grad-text not-italic">Cheaper than one breach.</em>
+          <div className="mt-6 max-w-3xl">
+            <h2 className="font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
+              Honest pricing for <em className="grad-text not-italic">honest scans.</em>
             </h2>
-            <Button asChild variant="ghost" className="font-mono">
-              <Link to="/pricing">full pricing →</Link>
-            </Button>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+              Free to start. $15 for the deep pass. $50/mo when you want it always on. No hidden
+              fees, no surprise renewals — cancel or delete any scan in one click.
+            </p>
           </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
-            {[
-              { tier: "starter", price: "free", note: "10 checks, one URL, one scan." },
-              { tier: "deep", price: "$15", note: "70+ checks, crawl, RLS probe, CSRF heuristics.", hot: true },
-              { tier: "continuous", price: "$50/mo", note: "Daily re-scans, alerts, diffs." },
-            ].map((p) => (
-              <div
-                key={p.tier}
-                className={
-                  p.hot
-                    ? "relative overflow-hidden rounded-2xl border border-primary/40 bg-primary/[0.06] p-8 shadow-[0_30px_80px_-30px_var(--primary),0_0_0_1px_color-mix(in_oklch,var(--primary)_18%,transparent)_inset] hover-lift-primary hover:-translate-y-1.5 card-sheen"
-                    : `${cardBase} p-8`
-                }
-              >
-                {p.hot && (
-                  <span className="absolute right-4 top-4 rounded-full border border-primary/60 bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
-                    most useful
-                  </span>
-                )}
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">{p.tier}</div>
-                <div className={`mt-4 font-display text-4xl tracking-tight sm:text-5xl ${p.hot ? "grad-text" : ""}`}>{p.price}</div>
-                <p className="mt-3 text-sm text-muted-foreground">{p.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FREE SECURITY TOOLS */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <SectionLabel n="07">free tools</SectionLabel>
-              <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
-                Free security tools <em className="grad-text not-italic">for developers.</em>
-              </h2>
-            </div>
-            <Button asChild variant="ghost" className="font-mono">
-              <Link to="/tools">all 13 tools →</Link>
-            </Button>
-          </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-            {[
-              { to: "/tools/jwt", n: "01", name: "JWT Debugger", icon: KeyRound, b: "Decode & verify tokens client-side." },
-              { to: "/tools/csp", n: "02", name: "CSP Evaluator", icon: ShieldCheck, b: "Grade your CSP A–F with fixes." },
-              { to: "/tools/secrets", n: "03", name: "Secret Scanner", icon: EyeOff, b: "30+ patterns for keys in .env / code." },
-              { to: "/tools/hash", n: "04", name: "Hash Generator", icon: Hash, b: "MD5 → SHA-512, all client-side." },
-            ].map((t) => (
-              <Link
-                key={t.to}
-                to={t.to as "/tools/jwt"}
-                className={`${cardBase} block p-6`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">{t.n}</span>
-                  <t.icon className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
-                </div>
-                <h3 className="mt-4 font-display text-lg tracking-tight">{t.name}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t.b}</p>
-              </Link>
-            ))}
-          </div>
+          <PricingCards />
         </div>
       </section>
 
