@@ -339,11 +339,11 @@ export default function LandingBelowFold({
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-[1fr_2fr] md:py-24">
           <div>
             <SectionLabel n="07">faq</SectionLabel>
-            <h2 className="mt-6 font-display text-4xl tracking-tight">
-              Frequently asked <em className="text-primary">questions.</em>
+            <h2 className="mt-6 font-display text-3xl tracking-tight sm:text-4xl">
+              Frequently asked <em className="grad-text not-italic">questions.</em>
             </h2>
           </div>
-          <div className="divide-y divide-border border-y border-border">
+          <div className="flex flex-col gap-3">
             {[
               { q: "Do I need to install anything?", a: "No. Paste a public URL — we scan from the outside, the way an attacker would." },
               { q: "Will scanning break my app?", a: "Starter and Deep scans only send safe, read-only requests at low rate. We never write data or attempt destructive payloads." },
@@ -357,15 +357,20 @@ export default function LandingBelowFold({
               { q: "How accurate is it? What about false positives?", a: "Every finding ships with severity, evidence, and a confidence tier: confirmed, likely, or possible. Only confirmed + likely findings count toward your grade. Anything you dismiss or mark false-positive stays hidden on future scans." },
               { q: "How do you handle my scan data?", a: "Secrets are truncated to the last 4 characters before storage — we never persist full keys. Evidence snippets are trimmed to the minimum. Everything is encrypted at rest and you can delete any scan at any time." },
             ].map((item) => (
-              <details key={item.q} className="group py-5">
+              <details
+                key={item.q}
+                className="group overflow-hidden rounded-2xl border border-border bg-card/40 card-sheen hover-lift-primary open:border-primary/40 open:shadow-[0_18px_50px_-20px_var(--primary)]"
+              >
                 <summary
                   aria-label={`FAQ: ${item.q}`}
-                  className="flex cursor-pointer items-center justify-between gap-4 list-none font-mono text-sm"
+                  className="flex cursor-pointer items-center justify-between gap-4 list-none px-5 py-4 font-mono text-[13.5px] sm:px-6 sm:py-5 sm:text-sm"
                 >
-                  <span>{item.q}</span>
-                  <span className="text-primary transition group-open:rotate-45">+</span>
+                  <span className="min-w-0 pr-2 leading-snug">{item.q}</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-transform group-open:rotate-45 group-open:border-primary/40 group-open:bg-primary/15 group-open:text-primary">
+                    +
+                  </span>
                 </summary>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                <p className="max-w-2xl px-5 pb-5 text-sm leading-relaxed text-muted-foreground sm:px-6 sm:pb-6">{item.a}</p>
               </details>
             ))}
           </div>
@@ -379,10 +384,10 @@ export default function LandingBelowFold({
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
           <SectionLabel n="08">guides</SectionLabel>
-          <h2 className="mt-6 max-w-2xl font-display text-4xl tracking-tight md:text-5xl">
-            Security guides & <em className="text-primary">resources.</em>
+          <h2 className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
+            Security guides & <em className="grad-text not-italic">resources.</em>
           </h2>
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
             {[
               { to: "/guides/is-lovable-secure", icon: BookOpen, t: "Is Lovable secure?", b: "The honest answer plus the 5 checks every Lovable app needs before launch." },
               { to: "/responsible-use", icon: ShieldCheck, t: "Responsible use policy", b: "Who you can scan, how to prove authorization, and what we log." },
@@ -391,12 +396,14 @@ export default function LandingBelowFold({
               <Link
                 key={g.to}
                 to={g.to as "/privacy"}
-                className="group flex flex-col gap-4 bg-background p-7 transition-colors hover:bg-card"
+                className={`${cardBase} flex flex-col gap-4 p-7`}
               >
-                <g.icon className="h-5 w-5 text-primary" strokeWidth={2} />
+                <div className="icon-tile transition-transform group-hover:scale-105">
+                  <g.icon className="h-4 w-4" strokeWidth={2} />
+                </div>
                 <h3 className="font-display text-xl tracking-tight">{g.t}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">{g.b}</p>
-                <span className="mt-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="mt-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary transition-transform group-hover:translate-x-1">
                   read <ArrowRight className="h-3 w-3" />
                 </span>
               </Link>
