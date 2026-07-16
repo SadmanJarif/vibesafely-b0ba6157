@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { RouteError } from "@/components/RouteError";
 import { notifyError } from "@/lib/errors";
 import { createScan, getScan } from "@/lib/scans.functions";
+import { listMyScannerPresets } from "@/lib/scanner-presets.functions";
 import { SeverityPill } from "@/components/SeverityPill";
 import { hostFromUrl } from "@/components/scans/utils";
 import type { Finding as ScanFinding } from "@/components/scans/types";
@@ -98,13 +99,27 @@ function NewScanPage() {
   const qc = useQueryClient();
   const createFn = useServerFn(createScan);
   const getFn = useServerFn(getScan);
+  const listPresetsFn = useServerFn(listMyScannerPresets);
   const [tier, setTier] = useState<Tier>("deep");
   const [url, setUrl] = useState("");
   const [ack, setAck] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
+  const [presetId, setPresetId] = useState<string | null>(null);
+
+  const { data: presets = [] } = useQuery({
+    queryKey: ["scanner-presets"],
+    queryFn: () => listPresetsFn(),
+  });
+
+  // Auto-pick the user's default preset the first time the list loads.
+  useMemo(() => {
+    if (presetId !== null || presets.length === 0) return;
+    const def = presets.find((p) => p.is_default);
+    if (def) setPresetId(def.id);
+  }, [presets, presetId]);
 
   const create = useMutation({
-    mutationFn: (input: { url: string; type: Tier; authorization_ack: true }) =>
+    mutationFn: (input: { url: string; type: Tier; authorization_ack: true; preset_id: string | null }) =>
       createFn({ data: input }),
     onSuccess: (row) => {
       toast.success("Scan started");
@@ -156,7 +171,7 @@ function NewScanPage() {
       toast.error("Enter a valid URL like https://example.com");
       return;
     }
-    create.mutate({ url: normalized, type: tier, authorization_ack: true });
+    create.mutate({ url: normalized, type: tier, authorization_ack: true, preset_id: presetId });
   }
 
   function resetForNext() {
