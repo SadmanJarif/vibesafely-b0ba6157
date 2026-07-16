@@ -63,6 +63,7 @@ import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/sca
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
+import { Route as ApiPublicBadgeSlugRouteImport } from './routes/api/public/badge.$slug'
 import { Route as AuthenticatedAdminUsersIdRouteImport } from './routes/_authenticated/admin.users.$id'
 import { Route as ApiPublicV1ScansIdRouteImport } from './routes/api/public/v1/scans.$id'
 import { Route as ApiPublicV1ScansIdFindingsRouteImport } from './routes/api/public/v1/scans.$id.findings'
@@ -343,6 +344,11 @@ const ApiPublicCronRunDueScansRoute =
     path: '/api/public/cron/run-due-scans',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicBadgeSlugRoute = ApiPublicBadgeSlugRouteImport.update({
+  id: '/api/public/badge/$slug',
+  path: '/api/public/badge/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminUsersIdRoute =
   AuthenticatedAdminUsersIdRouteImport.update({
     id: '/$id',
@@ -411,6 +417,7 @@ export interface FileRoutesByFullPath {
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
+  '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -468,6 +475,7 @@ export interface FileRoutesByTo {
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
+  '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -528,6 +536,7 @@ export interface FileRoutesById {
   '/api/public/csp-report': typeof ApiPublicCspReportRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
+  '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
@@ -588,6 +597,7 @@ export interface FileRouteTypes {
     | '/api/public/csp-report'
     | '/admin/'
     | '/admin/users/$id'
+    | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -645,6 +655,7 @@ export interface FileRouteTypes {
     | '/api/public/csp-report'
     | '/admin'
     | '/admin/users/$id'
+    | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -704,6 +715,7 @@ export interface FileRouteTypes {
     | '/api/public/csp-report'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/users/$id'
+    | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
@@ -741,6 +753,7 @@ export interface RootRouteChildren {
   TrustIdRoute: typeof TrustIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   ApiPublicCspReportRoute: typeof ApiPublicCspReportRoute
+  ApiPublicBadgeSlugRoute: typeof ApiPublicBadgeSlugRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
@@ -1128,6 +1141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunDueScansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/badge/$slug': {
+      id: '/api/public/badge/$slug'
+      path: '/api/public/badge/$slug'
+      fullPath: '/api/public/badge/$slug'
+      preLoaderRoute: typeof ApiPublicBadgeSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/users/$id': {
       id: '/_authenticated/admin/users/$id'
       path: '/$id'
@@ -1278,6 +1298,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrustIdRoute: TrustIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   ApiPublicCspReportRoute: ApiPublicCspReportRoute,
+  ApiPublicBadgeSlugRoute: ApiPublicBadgeSlugRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
