@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { Check, ArrowRight, ExternalLink } from "lucide-react";
+import { Check, Minus, ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -231,7 +231,172 @@ function PricingPage() {
             </p>
           </div>
         </div>
+
+        {/* Detailed plan comparison */}
+        <PlanComparison />
       </main>
     </div>
+  );
+}
+
+type Cell = boolean | string;
+type CompareRow = { label: string; hint?: string; values: [Cell, Cell, Cell] };
+type CompareGroup = { title: string; rows: CompareRow[] };
+
+const COMPARE_GROUPS: CompareGroup[] = [
+  {
+    title: "Scan coverage",
+    rows: [
+      { label: "Security checks", values: ["10 core", "20+ deep", "20+ deep"] },
+      { label: "Pages crawled", values: ["1 URL", "Up to 150", "Up to 150 daily"] },
+      { label: "Authenticated testing", hint: "Log in as a real user during scan", values: [false, true, true] },
+      { label: "Form & input fuzzing", values: [false, true, true] },
+      { label: "SQL injection probes", values: [false, true, true] },
+      { label: "Re-scan cadence", values: ["Manual", "Manual", "Daily, automated"] },
+    ],
+  },
+  {
+    title: "Findings & fixes",
+    rows: [
+      { label: "Full site security report", values: [true, true, true] },
+      { label: "Severity + evidence per finding", values: [true, true, true] },
+      { label: "Copy-paste fix prompts", hint: "Tuned for Lovable, Cursor, Bolt", values: [true, true, true] },
+      { label: "Verify Fix (one-tap re-check)", values: [true, true, true] },
+      { label: "Dual-pane fix sandbox", values: [true, true, true] },
+      { label: "Detailed PDF report", values: [false, true, true] },
+    ],
+  },
+  {
+    title: "Sharing & trust",
+    rows: [
+      { label: "Public trust page", values: [true, true, true] },
+      { label: "Embeddable trust badge", values: [true, true, true] },
+      { label: "Always-current status badge", hint: "Auto-updates on every re-scan", values: [false, false, true] },
+    ],
+  },
+  {
+    title: "Monitoring & alerts",
+    rows: [
+      { label: "Diff-aware new-issue detection", values: [false, false, true] },
+      { label: "Instant Slack alerts", values: [false, false, true] },
+      { label: "Email alerts", values: [false, false, true] },
+      { label: "Email / DMARC monitoring", values: [false, false, true] },
+      { label: "Trend dashboard", values: [false, false, true] },
+    ],
+  },
+  {
+    title: "Billing & support",
+    rows: [
+      { label: "Billing", values: ["One-time · $5", "One-time · $15", "Monthly · $50"] },
+      { label: "Support", values: ["Community", "Community", "Priority"] },
+      { label: "Cancel any time", values: ["N/A", "N/A", true] },
+    ],
+  },
+];
+
+function CompareCell({ value }: { value: Cell }) {
+  if (value === true) {
+    return (
+      <span className="inline-flex items-center justify-center">
+        <Check className="h-4 w-4 text-primary" strokeWidth={3} aria-label="Included" />
+      </span>
+    );
+  }
+  if (value === false) {
+    return (
+      <span className="inline-flex items-center justify-center">
+        <Minus className="h-4 w-4 text-muted-foreground/50" aria-label="Not included" />
+      </span>
+    );
+  }
+  return <span className="text-sm text-foreground">{value}</span>;
+}
+
+function PlanComparison() {
+  const columns = [
+    { name: "Starter", price: "$5 · one-time" },
+    { name: "Deep Scan", price: "$15 · one-time", highlight: true },
+    { name: "Continuous", price: "$50/mo" },
+  ];
+
+  return (
+    <section className="mt-20" aria-labelledby="plan-comparison-heading">
+      <SectionLabel n="01">compare plans</SectionLabel>
+      <h2
+        id="plan-comparison-heading"
+        className="mt-6 max-w-2xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl"
+      >
+        Everything, side by <em className="grad-text not-italic">side.</em>
+      </h2>
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+        The full feature matrix — no fine print, no hidden gates. Same scanner across every tier;
+        the difference is depth, cadence, and monitoring.
+      </p>
+
+      <div className="mt-10 overflow-x-auto rounded-2xl border border-border bg-card/40">
+        <table className="w-full min-w-[720px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-border">
+              <th scope="col" className="w-[38%] px-6 py-5 font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                feature
+              </th>
+              {columns.map((c) => (
+                <th
+                  key={c.name}
+                  scope="col"
+                  className={`px-4 py-5 text-center align-bottom ${c.highlight ? "bg-primary/[0.06]" : ""}`}
+                >
+                  <div className="font-display text-lg tracking-tight">{c.name}</div>
+                  <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    {c.price}
+                  </div>
+                  {c.highlight && (
+                    <div className="mt-2 inline-block rounded-full border border-primary/60 bg-primary/15 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-primary">
+                      most useful
+                    </div>
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE_GROUPS.map((group) => (
+              <>
+                <tr key={`${group.title}-header`} className="border-b border-border/70 bg-background/40">
+                  <th
+                    colSpan={4}
+                    scope="colgroup"
+                    className="px-6 py-3 text-left font-mono text-[11px] uppercase tracking-[0.22em] text-primary"
+                  >
+                    {group.title}
+                  </th>
+                </tr>
+                {group.rows.map((row) => (
+                  <tr
+                    key={`${group.title}-${row.label}`}
+                    className="border-b border-border/50 last:border-b-0"
+                  >
+                    <th scope="row" className="px-6 py-4 align-top font-normal">
+                      <div className="text-sm text-foreground">{row.label}</div>
+                      {row.hint && (
+                        <div className="mt-1 text-xs text-muted-foreground">{row.hint}</div>
+                      )}
+                    </th>
+                    {row.values.map((v, i) => (
+                      <td
+                        key={i}
+                        className={`px-4 py-4 text-center align-middle ${columns[i]?.highlight ? "bg-primary/[0.04]" : ""}`}
+                      >
+                        <CompareCell value={v} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
