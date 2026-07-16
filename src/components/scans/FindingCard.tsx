@@ -328,6 +328,11 @@ export const FindingCard = memo(function FindingCard({
           <pre className="overflow-x-auto whitespace-pre-wrap border border-border bg-background p-4 font-mono text-[12px] leading-relaxed">{activePrompt}</pre>
         </div>
       )}
+      <FixSandbox
+        evidence={f.evidence}
+        prompt={f.fix_prompts?.plain ?? f.fix_prompt}
+        defaultOpen={f.severity === "critical" || f.severity === "high"}
+      />
     </div>
   );
 });
