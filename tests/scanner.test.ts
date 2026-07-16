@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { runStarterScan, runDeepScan, findingKey } from "@/lib/scanner.server";
-import { vulnerableSite, secureSite, deepBadSite, FIXTURE_SECRETS, type FixtureMap } from "./fixtures";
+import { vulnerableSite, secureSite, deepBadSite, deepBundleLeakSite, FIXTURE_SECRETS, type FixtureMap } from "./fixtures";
 
 // ── fetch mock ──────────────────────────────────────────────────────────────
 // We replace global fetch with a deterministic lookup against a fixture map.
@@ -166,5 +166,35 @@ describe("scanner reliability", () => {
     const titles = findings.map((f) => f.title);
     expect(titles).toContain("Site unreachable");
     expect(diag.length).toBeGreaterThan(0); // every probe also logged a diag
+  });
+});
+
+// ── Deep bundle-leak scanner ────────────────────────────────────────────────
+
+describe("runDeepScan bundle-leak engine", () => {
+  it("cracks source maps and flags a service_role key hidden in sourcesContent", async () => {
+    const map: FixtureMap = { ...deepBundleLeakSite };
+    globalThis.fetch = vi.fn(async (input: string | URL | Request) => {
+      const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const u = new URL(raw);
+      const key = `${u.origin}${u.pathname}`;
+      const fx = map[raw] ?? map[key];
+      if (!fx) return new Response("nf", { status: 404 });
+      return new Response(fx.body ?? "", {
+        status: fx.status ?? 200,
+        headers: fx.headers ?? { "content-type": "text/html" },
+      });
+    }) as unknown as typeof fetch;
+
+    const { findings, diag } = await runDeepScan("https://leak.test/");
+    const titles = findings.map((f) => f.title);
+
+    expect(titles).toContain("Exposed secret: JWT (privileged role)");
+    const jwt = findings.find((f) => f.title === "Exposed secret: JWT (privileged role)")!;
+    expect(jwt.severity).toBe("critical");
+    expect(jwt.evidence).toContain(FIXTURE_SECRETS.SERVICE_ROLE_JWT.slice(0, 40));
+
+    // Framework fingerprint recorded in diagnostics — never leaked as a finding
+    expect(diag.some((d) => d.check === "detected_stack: nextjs")).toBe(true);
   });
 });
