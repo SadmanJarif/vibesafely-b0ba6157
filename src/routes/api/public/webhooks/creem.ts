@@ -110,6 +110,27 @@ export const Route = createFileRoute("/api/public/webhooks/creem")({
             } as any,
             { onConflict: "creem_order_id" },
           );
+
+          // One-time $5 Starter purchase → grant exactly 1 Deep-scan credit.
+          // Idempotent: we key the note on the Creem order id so replays don't
+          // double-grant.
+          if (isPaidEvent && tierSlug === "starter") {
+            const note = `starter one-time purchase · order ${orderId}`;
+            const { data: existingGrant } = await supabaseAdmin
+              .from("credit_grants")
+              .select("id")
+              .eq("user_id", userId)
+              .eq("note", note)
+              .maybeSingle();
+            if (!existingGrant) {
+              await supabaseAdmin.from("credit_grants").insert({
+                user_id: userId,
+                amount: 1,
+                note,
+              } as any);
+            }
+          }
+
           if (couponId && isPaidEvent) {
             await supabaseAdmin.from("coupon_redemptions").insert({
               coupon_id: couponId,
