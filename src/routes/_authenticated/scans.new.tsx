@@ -437,6 +437,69 @@ function NewScanPage() {
           </p>
         </section>
 
+        <section className="border border-border bg-card/50 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg tracking-tight">Scanner preset</h2>
+            <Link
+              to="/settings/scanner-presets"
+              className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground hover:text-primary"
+            >
+              manage presets →
+            </Link>
+          </div>
+          <p className="mt-1 font-mono text-[12px] text-muted-foreground">
+            Optional. Pick a saved preset to control probe depth, sensitivity, and
+            which engines run. Leaving this on <em>default</em> uses your global
+            scanner config.
+          </p>
+          {presets.length === 0 ? (
+            <p className="mt-4 font-mono text-[12px] text-muted-foreground">
+              No presets yet.{" "}
+              <Link to="/settings/scanner-presets" className="text-primary underline">
+                Create one
+              </Link>{" "}
+              to reuse a scanner config across scans.
+            </p>
+          ) : (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPresetId(null)}
+                className={`border px-3 py-1.5 font-mono text-[12px] uppercase tracking-[0.16em] transition-colors ${
+                  presetId === null
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                default config
+              </button>
+              {presets.map((p) => {
+                const on = presetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPresetId(p.id)}
+                    className={`border px-3 py-1.5 font-mono text-[12px] transition-colors ${
+                      on
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                    title={p.description ?? undefined}
+                  >
+                    {p.name}
+                    {p.shared && (
+                      <span className="ml-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                        · shared
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <Button
           type="submit"
           disabled={create.isPending || !ack}
