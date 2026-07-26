@@ -8,8 +8,11 @@ import type { Database } from "@/integrations/supabase/types";
  * RLS runs as that user — never the service role.
  */
 export function supabaseForUser(ctx: ToolContext) {
-  const url = process.env.SUPABASE_URL!;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
+  // Fall back to the build-inlined public values so self-hosted deploys
+  // (e.g. Vercel) work even when only the VITE_* vars are configured.
+  const url = process.env.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   return createClient<Database>(url, key, {
     global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
     auth: { persistSession: false, autoRefreshToken: false },
