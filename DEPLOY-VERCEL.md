@@ -3,8 +3,8 @@
 `vercel.json` is already configured:
 
 - `framework: null` + `buildCommand: NITRO_PRESET=vercel bun run build`
-  (Nitro emits the Build Output API bundle in `.vercel/output`, so no
-  `outputDirectory` is needed)
+- `outputDirectory: .vercel/output` so Vercel serves Nitro's Build Output API bundle
+- `bunVersion: 1.x` so the install/build runtime matches the project package manager
 - long-lived cache headers for `/assets/*`
 - security headers (HSTS, nosniff, frame-deny, referrer policy, COOP, etc.)
 

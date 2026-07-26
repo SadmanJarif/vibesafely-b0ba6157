@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Real, non-fabricated public stats for the landing page. Reads directly
@@ -11,23 +13,54 @@ import { createServerFn } from "@tanstack/react-start";
  */
 export const getPublicStats = createServerFn({ method: "GET" }).handler(
   async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const fallbackStats = {
+      completed_scans: null,
+      secrets_found: null,
+      exposed_tables_found: null,
+      median_scan_seconds: null,
+    };
+
+    const url = process.env.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
+    const key =
+      process.env.SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!url || !key) return fallbackStats;
+
+    const supabasePublic = createClient<Database>(url, key, {
+      auth: {
+        storage: undefined,
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+      global: {
+        fetch: (input, init) => {
+          const headers = new Headers(init?.headers);
+          if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+            headers.delete("Authorization");
+          }
+          headers.set("apikey", key);
+          return fetch(input, { ...init, headers });
+        },
+      },
+    });
 
     // Total completed scans.
-    const { count: completedScans } = await supabaseAdmin
+    const { count: completedScans, error: countError } = await supabasePublic
       .from("scans")
       .select("id", { count: "exact", head: true })
       .eq("status", "complete");
+    if (countError) return fallbackStats;
 
     // For secrets + open-tables, we sample the last 500 completed scans and
     // tally findings from their JSON. Cheap on Workers and avoids a schema
     // change just to power the landing page.
-    const { data: recent } = await supabaseAdmin
+    const { data: recent, error: recentError } = await supabasePublic
       .from("scans")
       .select("results, started_at, finished_at")
       .eq("status", "complete")
       .order("created_at", { ascending: false })
       .limit(500);
+    if (recentError) return fallbackStats;
 
     let secrets = 0;
     let openTables = 0;
