@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ShieldCheck, ShieldAlert, ExternalLink, Clock } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { getSharedReport } from "@/lib/scan-shares.functions";
+import { isDomainBlocked, BLOCKED_SCAN_VIEW_MESSAGE } from "@/lib/blocklist";
 
 const searchSchema = z.object({ sig: z.string().min(8).max(128).optional() });
 
