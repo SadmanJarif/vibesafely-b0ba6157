@@ -1073,6 +1073,12 @@ export async function runDeepScan(
 
 // ─── AI fix prompts ─────────────────────────────────────────────────────────
 
+// Model selection for the AI layer. Latest-generation Gemini models via the
+// Lovable AI Gateway: a fast one for the per-finding fix prompts (8 in
+// parallel) and a stronger reasoning model for the single executive summary.
+const SCAN_FIX_MODEL = "google/gemini-3.6-flash";
+const SCAN_SUMMARY_MODEL = "google/gemini-3.1-pro-preview";
+
 export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
   const key = process.env.LOVABLE_API_KEY;
   if (findings.length === 0) return findings;
