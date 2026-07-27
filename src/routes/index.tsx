@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { useState } from "react";
+import { isDomainBlocked, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocklist";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
