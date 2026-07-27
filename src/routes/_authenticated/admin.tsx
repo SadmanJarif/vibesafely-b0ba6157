@@ -45,6 +45,7 @@ const tabs: {
   { to: "/admin/coupons", label: "Coupons", icon: Ticket },
   { to: "/admin/revenue", label: "Revenue", icon: DollarSign },
   { to: "/admin/ips", label: "IDs", icon: Globe },
+  { to: "/admin/blocked", label: "Blocked targets", icon: Ban },
   { to: "/admin/plans", label: "Plans", icon: Boxes },
   { to: "/admin/security-audit", label: "Security", icon: ShieldAlert },
   { to: "/admin/scanner", label: "Scanner", icon: SlidersHorizontal },
