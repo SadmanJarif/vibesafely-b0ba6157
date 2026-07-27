@@ -89,15 +89,21 @@ function ScanPolicy() {
               redirect hop the scanner follows.
             </li>
             <li>
-              <span className="text-foreground">3.</span> Private, loopback, link-local and cloud
+              <span className="text-foreground">3.</span> An AI classifier reviews the hostname as a
+              second layer, so protected organisations on ordinary .com or .org domains — a regional
+              hospital, a defense supplier, a credit union — are refused even when they match no
+              keyword or TLD rule.
+            </li>
+            <li>
+              <span className="text-foreground">4.</span> Private, loopback, link-local and cloud
               metadata addresses are refused, so a scan can never be pointed at internal systems.
             </li>
             <li>
-              <span className="text-foreground">4.</span> Probes are read-only, rate limited and
+              <span className="text-foreground">5.</span> Probes are read-only, rate limited and
               time bounded. We never attempt exploitation, brute force, or data modification.
             </li>
             <li>
-              <span className="text-foreground">5.</span> Refused attempts are logged for audit and
+              <span className="text-foreground">6.</span> Refused attempts are logged for audit and
               reviewed for abuse.
             </li>
           </ol>
