@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Check, Sparkles, Search, X } from "lucide-react";
+import { CheckCircle2, Check, Sparkles, Search, X, ArrowUpDown, ShieldAlert } from "lucide-react";
 import { ScanDiagnostics } from "@/components/ScanDiagnostics";
 import { FindingCard } from "./FindingCard";
 import { categoryForTitle } from "./utils";
@@ -9,6 +9,14 @@ import type { PreferredIde } from "@/lib/ide-detect.functions";
 import { CATEGORY_LABEL } from "@/lib/engines/types";
 
 const SEV_ORDER = ["critical", "high", "medium", "low", "info"] as const;
+
+type SortKey = "severity-desc" | "severity-asc" | "title-asc" | "category-asc";
+const SORT_LABEL: Record<SortKey, string> = {
+  "severity-desc": "severity ↓",
+  "severity-asc": "severity ↑",
+  "title-asc": "title a–z",
+  "category-asc": "category",
+};
 const CAT_ORDER: FindingCategory[] = [
   "secrets",
   "database",
@@ -62,6 +70,7 @@ export const FindingList = memo(function FindingList({
   const [query, setQuery] = useState("");
   const [sevFilter, setSevFilter] = useState<Set<string>>(new Set());
   const [catFilter, setCatFilter] = useState<Set<FindingCategory>>(new Set());
+  const [sortBy, setSortBy] = useState<SortKey>("severity-desc");
 
   const overrideMap = useMemo(() => {
     const m = new Map<string, OverrideRow>();
@@ -88,16 +97,30 @@ export const FindingList = memo(function FindingList({
       }
       return true;
     });
-    const sorted = [...filtered].sort(
-      (a, b) => SEV_ORDER.indexOf((a.severity ?? "info") as any) - SEV_ORDER.indexOf((b.severity ?? "info") as any),
-    );
+    const bySev = (f: Finding) => SEV_ORDER.indexOf((f.severity ?? "info") as any);
+    const sorted = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case "severity-asc":
+          return bySev(b) - bySev(a);
+        case "title-asc":
+          return (a.title ?? "").localeCompare(b.title ?? "");
+        case "category-asc": {
+          const d =
+            CAT_ORDER.indexOf((a.category ?? "other") as FindingCategory) -
+            CAT_ORDER.indexOf((b.category ?? "other") as FindingCategory);
+          return d !== 0 ? d : bySev(a) - bySev(b);
+        }
+        default:
+          return bySev(a) - bySev(b);
+      }
+    });
     const counts = SEV_ORDER.reduce<Record<string, number>>((acc, k) => {
       acc[k] = allFindings.filter((f) => (f.severity ?? "info") === k && !overrideMap.has(f.id ?? "")).length;
       return acc;
     }, {});
     const dismissedCount = allFindings.filter((f) => overrideMap.has(f.id ?? "")).length;
     return { sorted, counts, dismissedCount };
-  }, [allFindings, overrideMap, showDismissed, query, sevFilter, catFilter]);
+  }, [allFindings, overrideMap, showDismissed, query, sevFilter, catFilter, sortBy]);
 
   const activeFilterCount = sevFilter.size + catFilter.size + (query.trim() ? 1 : 0);
   const totalVisibleBeforeFilter = allFindings.filter((f) => {
@@ -123,6 +146,12 @@ export const FindingList = memo(function FindingList({
     setQuery("");
     setSevFilter(new Set());
     setCatFilter(new Set());
+  }
+
+  const criticalOnly =
+    sevFilter.size === 2 && sevFilter.has("critical") && sevFilter.has("high");
+  function toggleCriticalOnly() {
+    setSevFilter(criticalOnly ? new Set() : new Set(["critical", "high"]));
   }
 
   // Category-grouped view. Uses the same `sorted` (severity-desc) so that
@@ -230,6 +259,40 @@ export const FindingList = memo(function FindingList({
       </div>
 
       <div className="no-print mt-4 space-y-3 border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={toggleCriticalOnly}
+            aria-pressed={criticalOnly}
+            className={
+              "inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+              (criticalOnly
+                ? "border-destructive bg-destructive/15 text-destructive"
+                : "border-border bg-background text-muted-foreground hover:text-foreground")
+            }
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            high + critical only ({(counts["critical"] ?? 0) + (counts["high"] ?? 0)})
+          </button>
+
+          <label className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden />
+            <span>sort</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
+              aria-label="Sort findings"
+              className="border border-border bg-background px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+                <option key={k} value={k}>
+                  {SORT_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
