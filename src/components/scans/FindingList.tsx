@@ -259,6 +259,40 @@ export const FindingList = memo(function FindingList({
       </div>
 
       <div className="no-print mt-4 space-y-3 border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={toggleCriticalOnly}
+            aria-pressed={criticalOnly}
+            className={
+              "inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+              (criticalOnly
+                ? "border-destructive bg-destructive/15 text-destructive"
+                : "border-border bg-background text-muted-foreground hover:text-foreground")
+            }
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            high + critical only ({(counts["critical"] ?? 0) + (counts["high"] ?? 0)})
+          </button>
+
+          <label className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden />
+            <span>sort</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
+              aria-label="Sort findings"
+              className="border border-border bg-background px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+                <option key={k} value={k}>
+                  {SORT_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
