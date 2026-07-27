@@ -80,6 +80,23 @@ function SharedReportPage() {
   }
 
   const { scan, share } = data;
+
+  if (isDomainBlocked(String(scan.host ?? ""))) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="mx-auto max-w-2xl px-6 py-24 text-center">
+          <h1 className="font-display text-3xl tracking-tight">
+            This scan cannot be displayed
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl font-mono text-[13px] leading-relaxed text-muted-foreground">
+            {BLOCKED_SCAN_VIEW_MESSAGE}
+          </p>
+        </main>
+      </div>
+    );
+  }
+
   const findings = Array.isArray((scan.results as { findings?: unknown[] })?.findings)
     ? ((scan.results as { findings: Array<Record<string, unknown>> }).findings)
     : [];
