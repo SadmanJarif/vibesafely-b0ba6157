@@ -79,6 +79,12 @@ export const Route = createFileRoute("/api/public/v1/scans")({
         try {
           targetUrl = normalizeUrl(parsed.data.url);
         } catch (e) {
+          if ((e as Error).name === "BlockedDomainError") {
+            return withCors(
+              apiErrorResponse(403, "This URL cannot be scanned."),
+              rateHeaders,
+            );
+          }
           return withCors(
             apiErrorResponse(400, (e as Error).message || "invalid URL"),
             rateHeaders,
