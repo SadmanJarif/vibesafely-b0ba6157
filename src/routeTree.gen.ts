@@ -38,7 +38,6 @@ import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as GuidesSupabaseRlsFixRouteImport } from './routes/guides.supabase-rls-fix'
 import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
@@ -70,7 +69,6 @@ import { Route as AuthenticatedAdminBlockedRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as AuthenticatedScansRouteImport } from './routes/_authenticated/scans.'
 import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/webhooks/creem'
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
@@ -223,11 +221,6 @@ const GuidesSupabaseRlsFixRoute = GuidesSupabaseRlsFixRouteImport.update({
 const GuidesIsLovableSecureRoute = GuidesIsLovableSecureRouteImport.update({
   id: '/guides/is-lovable-secure',
   path: '/guides/is-lovable-secure',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedStatusRoute = AuthenticatedStatusRouteImport.update({
@@ -398,11 +391,6 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedScansRoute = AuthenticatedScansRouteImport.update({
-  id: '/scans/',
-  path: '/scans/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const ApiPublicWebhooksCreemRoute = ApiPublicWebhooksCreemRouteImport.update({
   id: '/api/public/webhooks/creem',
   path: '/api/public/webhooks/creem',
@@ -475,7 +463,6 @@ export interface FileRoutesByFullPath {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
-  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -493,7 +480,6 @@ export interface FileRoutesByFullPath {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools/': typeof ToolsIndexRoute
-  '/scans/': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -546,7 +532,6 @@ export interface FileRoutesByTo {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
-  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -564,7 +549,6 @@ export interface FileRoutesByTo {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools': typeof ToolsIndexRoute
-  '/scans': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -620,7 +604,6 @@ export interface FileRoutesById {
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/status': typeof AuthenticatedStatusRoute
-  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -638,7 +621,6 @@ export interface FileRoutesById {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools/': typeof ToolsIndexRoute
-  '/_authenticated/scans/': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -694,7 +676,6 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
-    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -712,7 +693,6 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools/'
-    | '/scans/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/audit'
@@ -765,7 +745,6 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
-    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -783,7 +762,6 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools'
-    | '/scans'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/audit'
@@ -838,7 +816,6 @@ export interface FileRouteTypes {
     | '/_authenticated/refer'
     | '/_authenticated/settings'
     | '/_authenticated/status'
-    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -856,7 +833,6 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools/'
-    | '/_authenticated/scans/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/audit'
@@ -903,7 +879,6 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  ApiChatRoute: typeof ApiChatRoute
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   GuidesSupabaseRlsFixRoute: typeof GuidesSupabaseRlsFixRoute
   ReportTokenRoute: typeof ReportTokenRoute
@@ -1137,13 +1112,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesIsLovableSecureRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/status': {
       id: '/_authenticated/status'
       path: '/status'
@@ -1361,13 +1329,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/scans/': {
-      id: '/_authenticated/scans/'
-      path: '/scans'
-      fullPath: '/scans/'
-      preLoaderRoute: typeof AuthenticatedScansRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/api/public/webhooks/creem': {
       id: '/api/public/webhooks/creem'
       path: '/api/public/webhooks/creem'
@@ -1509,7 +1470,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReferRoute: typeof AuthenticatedReferRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
   AuthenticatedStatusRoute: typeof AuthenticatedStatusRoute
-  AuthenticatedScansRoute: typeof AuthenticatedScansRoute
   AuthenticatedScansIdRoute: typeof AuthenticatedScansIdRoute
   AuthenticatedScansNewRoute: typeof AuthenticatedScansNewRoute
 }
@@ -1524,7 +1484,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReferRoute: AuthenticatedReferRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
   AuthenticatedStatusRoute: AuthenticatedStatusRoute,
-  AuthenticatedScansRoute: AuthenticatedScansRoute,
   AuthenticatedScansIdRoute: AuthenticatedScansIdRoute,
   AuthenticatedScansNewRoute: AuthenticatedScansNewRoute,
 }
@@ -1570,7 +1529,6 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  ApiChatRoute: ApiChatRoute,
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   GuidesSupabaseRlsFixRoute: GuidesSupabaseRlsFixRoute,
   ReportTokenRoute: ReportTokenRoute,
