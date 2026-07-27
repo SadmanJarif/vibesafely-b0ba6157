@@ -1173,7 +1173,7 @@ export async function generateScanSummary(
       "X-Lovable-AIG-SDK": "vercel-ai-sdk",
     },
   });
-  const model = provider("google/gemini-3-flash-preview");
+  const model = provider(SCAN_SUMMARY_MODEL);
 
   const counts = { critical: 0, high: 0, medium: 0, low: 0 } as Record<string, number>;
   for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
@@ -1196,7 +1196,7 @@ export async function generateScanSummary(
           "You brief non-technical founders on the security posture of their web app. Be direct, calm, and specific. 3-5 short sentences. No bullet points, no markdown headings. Lead with the bottom line (safe / needs attention / urgent). Do not invent findings that aren't listed.",
         prompt: `URL: ${url}\nTotals: critical=${counts.critical ?? 0}, high=${counts.high ?? 0}, medium=${counts.medium ?? 0}, low=${counts.low ?? 0}\nTop findings:\n${top || "(none)"}\n\nWrite the founder-facing summary.`,
       }),
-      3_500,
+      25_000,
     );
     return text.trim();
   } catch {
