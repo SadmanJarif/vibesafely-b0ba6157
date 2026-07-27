@@ -16,6 +16,7 @@ import { createScan, getScan } from "@/lib/scans.functions";
 import { listMyScannerPresets } from "@/lib/scanner-presets.functions";
 import { SeverityPill } from "@/components/SeverityPill";
 import { hostFromUrl } from "@/components/scans/utils";
+import { isDomainBlocked, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocklist";
 import type { Finding as ScanFinding } from "@/components/scans/types";
 
 type ScanRow = {
