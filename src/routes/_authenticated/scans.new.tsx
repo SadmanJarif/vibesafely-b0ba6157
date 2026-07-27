@@ -153,6 +153,10 @@ function NewScanPage() {
   }, [findings]);
 
   const active = TIERS.find((t) => t.id === tier)!;
+  const blocked = useMemo(() => {
+    const v = url.trim();
+    return v.length > 3 && isDomainBlocked(v);
+  }, [url]);
   const ctaLabel =
     tier === "continuous"
       ? "Subscribe to Continuous Protection"
