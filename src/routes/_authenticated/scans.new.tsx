@@ -171,6 +171,10 @@ function NewScanPage() {
       toast.error("Enter a valid URL like https://example.com");
       return;
     }
+    if (isDomainBlocked(normalized)) {
+      toast.error(BLOCKED_DOMAIN_MESSAGE);
+      return;
+    }
     create.mutate({ url: normalized, type: tier, authorization_ack: true, preset_id: presetId });
   }
 
