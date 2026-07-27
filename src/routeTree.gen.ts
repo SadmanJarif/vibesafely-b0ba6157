@@ -70,6 +70,7 @@ import { Route as AuthenticatedAdminBlockedRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as AuthenticatedScansRouteImport } from './routes/_authenticated/scans.'
 import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/webhooks/creem'
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
@@ -397,6 +398,11 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedScansRoute = AuthenticatedScansRouteImport.update({
+  id: '/scans/',
+  path: '/scans/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicWebhooksCreemRoute = ApiPublicWebhooksCreemRouteImport.update({
   id: '/api/public/webhooks/creem',
   path: '/api/public/webhooks/creem',
@@ -487,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools/': typeof ToolsIndexRoute
+  '/scans/': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -557,6 +564,7 @@ export interface FileRoutesByTo {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools': typeof ToolsIndexRoute
+  '/scans': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -630,6 +638,7 @@ export interface FileRoutesById {
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
   '/tools/': typeof ToolsIndexRoute
+  '/_authenticated/scans/': typeof AuthenticatedScansRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -703,6 +712,7 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools/'
+    | '/scans/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/audit'
@@ -773,6 +783,7 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools'
+    | '/scans'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/audit'
@@ -845,6 +856,7 @@ export interface FileRouteTypes {
     | '/tools/sri'
     | '/tools/ssl'
     | '/tools/'
+    | '/_authenticated/scans/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/audit'
@@ -1349,6 +1361,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/scans/': {
+      id: '/_authenticated/scans/'
+      path: '/scans'
+      fullPath: '/scans/'
+      preLoaderRoute: typeof AuthenticatedScansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/webhooks/creem': {
       id: '/api/public/webhooks/creem'
       path: '/api/public/webhooks/creem'
@@ -1490,6 +1509,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReferRoute: typeof AuthenticatedReferRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
   AuthenticatedStatusRoute: typeof AuthenticatedStatusRoute
+  AuthenticatedScansRoute: typeof AuthenticatedScansRoute
   AuthenticatedScansIdRoute: typeof AuthenticatedScansIdRoute
   AuthenticatedScansNewRoute: typeof AuthenticatedScansNewRoute
 }
@@ -1504,6 +1524,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReferRoute: AuthenticatedReferRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
   AuthenticatedStatusRoute: AuthenticatedStatusRoute,
+  AuthenticatedScansRoute: AuthenticatedScansRoute,
   AuthenticatedScansIdRoute: AuthenticatedScansIdRoute,
   AuthenticatedScansNewRoute: AuthenticatedScansNewRoute,
 }
