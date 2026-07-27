@@ -5,6 +5,8 @@
 // Runs in the Cloudflare Worker runtime (no `node:dns`) — we use Cloudflare
 // DNS-over-HTTPS to resolve.
 
+import { assertScannable } from "@/lib/blocklist";
+
 function ipv4ToInt(ip: string): number | null {
   const parts = ip.split(".");
   if (parts.length !== 4) return null;
