@@ -6,6 +6,7 @@ import {
   apiErrorResponse,
 } from "@/lib/api-auth.server";
 import { waitUntilBackground } from "@/lib/wait-until";
+import { assertScannable } from "@/lib/blocklist";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -36,6 +37,7 @@ function normalizeUrl(value: string): string {
     throw new Error("URL must use http or https");
   }
   if (!url.hostname) throw new Error("URL must include a hostname");
+  assertScannable(url.toString());
   return url.toString();
 }
 
