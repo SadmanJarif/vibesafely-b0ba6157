@@ -98,6 +98,28 @@ export const Route = createFileRoute("/api/public/v1/scans")({
           return withCors(apiErrorResponse(403, "This URL cannot be scanned."), rateHeaders);
         }
 
+        // AI layer: catches protected organisations on ordinary TLDs.
+        {
+          const { classifyTargetWithAi, aiBlockReason } = await import(
+            "@/lib/blocklist-ai.server"
+          );
+          const verdict = await classifyTargetWithAi(targetUrl);
+          if (verdict.blocked) {
+            const { logBlockedAttempt } = await import("@/lib/blocked-attempts.server");
+            await logBlockedAttempt({
+              url: targetUrl,
+              userId: caller.userId,
+              source: "api",
+              reason: aiBlockReason(verdict),
+              ip:
+                request.headers.get("cf-connecting-ip") ??
+                request.headers.get("x-forwarded-for"),
+              userAgent: request.headers.get("user-agent"),
+            });
+            return withCors(apiErrorResponse(403, "This URL cannot be scanned."), rateHeaders);
+          }
+        }
+
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // Throttle: 5 in-flight per user.
