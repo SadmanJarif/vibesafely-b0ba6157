@@ -16,6 +16,7 @@ import { LiveProgress } from "@/components/scans/LiveProgress";
 import { LivePipeline } from "@/components/scans/LivePipeline";
 import { LiveFindingsFeed } from "@/components/scans/LiveFindingsFeed";
 import { hostFromUrl } from "@/components/scans/utils";
+import { isDomainBlocked, BLOCKED_SCAN_VIEW_MESSAGE } from "@/lib/blocklist";
 import type { OverrideRow } from "@/components/scans/types";
 
 export const Route = createFileRoute("/_authenticated/scans/$id")({
@@ -114,6 +115,13 @@ function ScanDetail() {
 
         {isLoading || !scan ? (
           <p className="mt-10 font-mono text-sm text-muted-foreground">loading…</p>
+        ) : isDomainBlocked(String((scan as any)?.url ?? "")) ? (
+          <div className="mt-10 border-l-2 border-destructive bg-destructive/10 p-6">
+            <h1 className="font-display text-2xl tracking-tight">This scan cannot be displayed</h1>
+            <p className="mt-3 font-mono text-[13px] leading-relaxed text-muted-foreground">
+              {BLOCKED_SCAN_VIEW_MESSAGE}
+            </p>
+          </div>
         ) : (
           <>
             <ScanHeader scan={scan as any} prevAt={prev?.prevAt} />

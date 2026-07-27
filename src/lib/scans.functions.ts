@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { waitUntilBackground } from "@/lib/wait-until";
+import { assertScannable } from "@/lib/blocklist";
 
 const urlSchema = z
   .string()
@@ -22,6 +23,7 @@ function normalizeTargetUrl(value: string): string {
     throw new Error("URL must start with http:// or https://");
   }
   if (!url.hostname) throw new Error("URL must include a hostname");
+  assertScannable(url.toString());
   return url.toString();
 }
 

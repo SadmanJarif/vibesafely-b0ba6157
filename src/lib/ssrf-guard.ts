@@ -5,6 +5,8 @@
 // Runs in the Cloudflare Worker runtime (no `node:dns`) — we use Cloudflare
 // DNS-over-HTTPS to resolve.
 
+import { assertScannable } from "@/lib/blocklist";
+
 function ipv4ToInt(ip: string): number | null {
   const parts = ip.split(".");
   if (parts.length !== 4) return null;
@@ -97,6 +99,10 @@ export async function assertPublicUrl(rawUrl: string): Promise<void> {
   if (!/^https?:$/.test(parsed.protocol)) throw new Error("Only http(s) URLs are allowed");
   const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (!host) throw new Error("Missing host");
+
+  // Legal/safety blocklist: government, military, academic, healthcare,
+  // financial, critical-infrastructure and defense targets are never fetched.
+  assertScannable(rawUrl);
 
   // Obvious deny-list
   if (

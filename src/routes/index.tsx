@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { useState } from "react";
+import { isDomainBlocked, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocklist";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
@@ -76,6 +77,8 @@ function Landing() {
     ? "/billing?first=1"
     : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
   const [authorized, setAuthorized] = useState(false);
+  const [heroUrl, setHeroUrl] = useState("");
+  const heroBlocked = heroUrl.trim().length > 3 && isDomainBlocked(heroUrl);
   const hasStats =
     !!stats &&
     (stats.completed_scans !== null ||
@@ -124,6 +127,7 @@ function Landing() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (heroBlocked) return;
                 track("cta_scan_hero", { location: "hero", signed_in: signedIn, authorized });
                 window.location.href = starterHref;
               }}
@@ -136,18 +140,32 @@ function Landing() {
                 type="text"
                 placeholder="https://your-app.com"
                 aria-label="Your app URL"
+                value={heroUrl}
+                onChange={(e) => setHeroUrl(e.target.value)}
+                aria-invalid={heroBlocked}
                 className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-1 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="submit"
-                disabled={!authorized}
+                disabled={!authorized || heroBlocked}
                 aria-describedby="authorize-hint"
                 className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-mono text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-12px_var(--primary)] transition-all hover:brightness-110 hover:shadow-[0_18px_40px_-12px_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="whitespace-nowrap">Scan my site — free</span>
+                <span className="whitespace-nowrap">
+                  {heroBlocked ? "Cannot scan" : "Scan my site — free"}
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
+
+            {heroBlocked && (
+              <p
+                role="alert"
+                className="mx-auto mt-3 max-w-2xl border-l-2 border-destructive bg-destructive/10 p-3 text-left font-mono text-[12px] leading-relaxed text-destructive"
+              >
+                {BLOCKED_DOMAIN_MESSAGE}
+              </p>
+            )}
 
             <label
               id="authorize-hint"

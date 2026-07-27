@@ -65,6 +65,18 @@ function TermsPage() {
               systems, or any target where testing is restricted by law or
               regulation without explicit legal sign-off.
             </p>
+            <p>
+              VibeSafely explicitly does not scan government, military,
+              healthcare, financial services, critical infrastructure,
+              academic, or defense-related domains worldwide. This applies to
+              any country or region and is enforced automatically. Attempting
+              to use VibeSafely to probe government systems, hospitals, banks,
+              utilities, or other protected infrastructure violates the
+              Computer Fraud and Abuse Act (USA), the Computer Misuse Act
+              (UK), and equivalent laws in other jurisdictions globally.
+              Violations will be reported to the appropriate law enforcement
+              authorities.
+            </p>
           </section>
           <section>
             <h2 className="text-foreground">Accounts</h2>

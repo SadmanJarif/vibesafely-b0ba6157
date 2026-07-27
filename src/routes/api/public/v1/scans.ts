@@ -6,6 +6,7 @@ import {
   apiErrorResponse,
 } from "@/lib/api-auth.server";
 import { waitUntilBackground } from "@/lib/wait-until";
+import { assertScannable } from "@/lib/blocklist";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -36,6 +37,7 @@ function normalizeUrl(value: string): string {
     throw new Error("URL must use http or https");
   }
   if (!url.hostname) throw new Error("URL must include a hostname");
+  assertScannable(url.toString());
   return url.toString();
 }
 
@@ -77,6 +79,12 @@ export const Route = createFileRoute("/api/public/v1/scans")({
         try {
           targetUrl = normalizeUrl(parsed.data.url);
         } catch (e) {
+          if ((e as Error).name === "BlockedDomainError") {
+            return withCors(
+              apiErrorResponse(403, "This URL cannot be scanned."),
+              rateHeaders,
+            );
+          }
           return withCors(
             apiErrorResponse(400, (e as Error).message || "invalid URL"),
             rateHeaders,
