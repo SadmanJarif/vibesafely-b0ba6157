@@ -1073,6 +1073,12 @@ export async function runDeepScan(
 
 // ─── AI fix prompts ─────────────────────────────────────────────────────────
 
+// Model selection for the AI layer. Latest-generation Gemini models via the
+// Lovable AI Gateway: a fast one for the per-finding fix prompts (8 in
+// parallel) and a stronger reasoning model for the single executive summary.
+const SCAN_FIX_MODEL = "google/gemini-3.6-flash";
+const SCAN_SUMMARY_MODEL = "google/gemini-3.1-pro-preview";
+
 export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
   const key = process.env.LOVABLE_API_KEY;
   if (findings.length === 0) return findings;
@@ -1092,7 +1098,7 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
       "X-Lovable-AIG-SDK": "vercel-ai-sdk",
     },
   });
-  const model = provider("google/gemini-3-flash-preview");
+  const model = provider(SCAN_FIX_MODEL);
 
   const rank = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;
   await Promise.all(
@@ -1109,7 +1115,7 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
               "You write copy-paste fix prompts for non-technical founders using AI coding tools like Lovable, Bolt, or Cursor. Output ONLY the prompt the user will paste into their AI tool. No preamble. Keep it under 120 words. Address the AI tool directly: 'Please fix...'.",
             prompt: `Security finding:\nTitle: ${f.title}\nSeverity: ${f.severity}\nDescription: ${f.description}\n${f.evidence ? `Evidence: ${f.evidence}` : ""}\n\nWrite a fix prompt I can paste into Lovable / Bolt / Cursor.`,
           }),
-          3_500,
+          20_000,
         );
         const plain = text.trim();
         f.fix_prompt = plain;
@@ -1167,7 +1173,7 @@ export async function generateScanSummary(
       "X-Lovable-AIG-SDK": "vercel-ai-sdk",
     },
   });
-  const model = provider("google/gemini-3-flash-preview");
+  const model = provider(SCAN_SUMMARY_MODEL);
 
   const counts = { critical: 0, high: 0, medium: 0, low: 0 } as Record<string, number>;
   for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
@@ -1190,7 +1196,7 @@ export async function generateScanSummary(
           "You brief non-technical founders on the security posture of their web app. Be direct, calm, and specific. 3-5 short sentences. No bullet points, no markdown headings. Lead with the bottom line (safe / needs attention / urgent). Do not invent findings that aren't listed.",
         prompt: `URL: ${url}\nTotals: critical=${counts.critical ?? 0}, high=${counts.high ?? 0}, medium=${counts.medium ?? 0}, low=${counts.low ?? 0}\nTop findings:\n${top || "(none)"}\n\nWrite the founder-facing summary.`,
       }),
-      3_500,
+      25_000,
     );
     return text.trim();
   } catch {
