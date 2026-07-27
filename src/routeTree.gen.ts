@@ -36,6 +36,7 @@ import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
+import { Route as GuidesSupabaseRlsFixRouteImport } from './routes/guides.supabase-rls-fix'
 import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
 import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -209,6 +210,11 @@ const ToolsBase64Route = ToolsBase64RouteImport.update({
 const ReportTokenRoute = ReportTokenRouteImport.update({
   id: '/report/$token',
   path: '/report/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSupabaseRlsFixRoute = GuidesSupabaseRlsFixRouteImport.update({
+  id: '/guides/supabase-rls-fix',
+  path: '/guides/supabase-rls-fix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesIsLovableSecureRoute = GuidesIsLovableSecureRouteImport.update({
@@ -450,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
+  '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -517,6 +524,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
+  '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -587,6 +595,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/status': typeof AuthenticatedStatusRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
+  '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
@@ -657,6 +666,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/status'
     | '/guides/is-lovable-secure'
+    | '/guides/supabase-rls-fix'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -724,6 +734,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/status'
     | '/guides/is-lovable-secure'
+    | '/guides/supabase-rls-fix'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -793,6 +804,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/status'
     | '/guides/is-lovable-secure'
+    | '/guides/supabase-rls-fix'
     | '/report/$token'
     | '/tools/base64'
     | '/tools/breach'
@@ -854,6 +866,7 @@ export interface RootRouteChildren {
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
+  GuidesSupabaseRlsFixRoute: typeof GuidesSupabaseRlsFixRoute
   ReportTokenRoute: typeof ReportTokenRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
@@ -1070,6 +1083,13 @@ declare module '@tanstack/react-router' {
       path: '/report/$token'
       fullPath: '/report/$token'
       preLoaderRoute: typeof ReportTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/supabase-rls-fix': {
+      id: '/guides/supabase-rls-fix'
+      path: '/guides/supabase-rls-fix'
+      fullPath: '/guides/supabase-rls-fix'
+      preLoaderRoute: typeof GuidesSupabaseRlsFixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guides/is-lovable-secure': {
@@ -1487,6 +1507,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
+  GuidesSupabaseRlsFixRoute: GuidesSupabaseRlsFixRoute,
   ReportTokenRoute: ReportTokenRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
