@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Settings as SettingsIcon,
   Inbox,
+  Ban,
   LogOut,
   Menu,
 } from "lucide-react";
