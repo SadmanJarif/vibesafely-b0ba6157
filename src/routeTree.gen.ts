@@ -38,6 +38,7 @@ import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as GuidesSupabaseRlsFixRouteImport } from './routes/guides.supabase-rls-fix'
 import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedStatusRouteImport } from './routes/_authenticated/status'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
@@ -221,6 +222,11 @@ const GuidesSupabaseRlsFixRoute = GuidesSupabaseRlsFixRouteImport.update({
 const GuidesIsLovableSecureRoute = GuidesIsLovableSecureRouteImport.update({
   id: '/guides/is-lovable-secure',
   path: '/guides/is-lovable-secure',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedStatusRoute = AuthenticatedStatusRouteImport.update({
@@ -463,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
+  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -532,6 +539,7 @@ export interface FileRoutesByTo {
   '/refer': typeof AuthenticatedReferRoute
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/status': typeof AuthenticatedStatusRoute
+  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -604,6 +612,7 @@ export interface FileRoutesById {
   '/_authenticated/refer': typeof AuthenticatedReferRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/status': typeof AuthenticatedStatusRoute
+  '/api/chat': typeof ApiChatRoute
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
@@ -676,6 +685,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -745,6 +755,7 @@ export interface FileRouteTypes {
     | '/refer'
     | '/settings'
     | '/status'
+    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/_authenticated/refer'
     | '/_authenticated/settings'
     | '/_authenticated/status'
+    | '/api/chat'
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
@@ -879,6 +891,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiChatRoute: typeof ApiChatRoute
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   GuidesSupabaseRlsFixRoute: typeof GuidesSupabaseRlsFixRoute
   ReportTokenRoute: typeof ReportTokenRoute
@@ -1110,6 +1123,13 @@ declare module '@tanstack/react-router' {
       path: '/guides/is-lovable-secure'
       fullPath: '/guides/is-lovable-secure'
       preLoaderRoute: typeof GuidesIsLovableSecureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/status': {
@@ -1529,6 +1549,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiChatRoute: ApiChatRoute,
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   GuidesSupabaseRlsFixRoute: GuidesSupabaseRlsFixRoute,
   ReportTokenRoute: ReportTokenRoute,
