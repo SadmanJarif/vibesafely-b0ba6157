@@ -57,6 +57,20 @@ export const createScan = createServerFn({ method: "POST" })
       assertScannable(targetUrl);
     }
 
+    // Second layer: AI classification catches protected organisations that sit
+    // on ordinary .com/.org domains and never match a TLD or keyword rule.
+    {
+      const { classifyTargetWithAi, aiBlockReason } = await import("@/lib/blocklist-ai.server");
+      const verdict = await classifyTargetWithAi(targetUrl);
+      if (verdict.blocked) {
+        const reason = aiBlockReason(verdict);
+        const { logBlockedAttempt } = await import("@/lib/blocked-attempts.server");
+        await logBlockedAttempt({ url: targetUrl, userId, source: "app", reason });
+        const { BlockedDomainError } = await import("@/lib/blocklist");
+        throw new BlockedDomainError(reason);
+      }
+    }
+
     // Verify the caller can read the requested preset (own or shared).
     // RLS will already enforce this, but we surface a clean error.
     let presetId: string | null = null;
