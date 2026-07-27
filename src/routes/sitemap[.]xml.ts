@@ -24,6 +24,7 @@ const paths = [
   "/tools/sri",
   "/tools/ssl",
   "/guides/is-lovable-secure",
+  "/guides/supabase-rls-fix",
   "/privacy",
   "/terms",
   "/cookies",
