@@ -27,6 +27,7 @@ const paths = [
   "/guides/supabase-rls-fix",
   "/privacy",
   "/terms",
+  "/scan-policy",
   "/cookies",
 ];
 
