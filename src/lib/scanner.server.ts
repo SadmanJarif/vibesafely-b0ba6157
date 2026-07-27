@@ -1092,7 +1092,7 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
       "X-Lovable-AIG-SDK": "vercel-ai-sdk",
     },
   });
-  const model = provider("google/gemini-3-flash-preview");
+  const model = provider(SCAN_FIX_MODEL);
 
   const rank = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;
   await Promise.all(
@@ -1109,7 +1109,7 @@ export async function addFixPrompts(findings: Finding[]): Promise<Finding[]> {
               "You write copy-paste fix prompts for non-technical founders using AI coding tools like Lovable, Bolt, or Cursor. Output ONLY the prompt the user will paste into their AI tool. No preamble. Keep it under 120 words. Address the AI tool directly: 'Please fix...'.",
             prompt: `Security finding:\nTitle: ${f.title}\nSeverity: ${f.severity}\nDescription: ${f.description}\n${f.evidence ? `Evidence: ${f.evidence}` : ""}\n\nWrite a fix prompt I can paste into Lovable / Bolt / Cursor.`,
           }),
-          3_500,
+          20_000,
         );
         const plain = text.trim();
         f.fix_prompt = plain;
