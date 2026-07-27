@@ -1,6 +1,5 @@
 import { memo } from "react";
-import { Link } from "@tanstack/react-router";
-import { Share2, FileText, Download, AlertTriangle } from "lucide-react";
+import { FileText, Download, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/StatusDot";
 import { exportCsv } from "./utils";
@@ -50,11 +49,6 @@ export const ScanHeader = memo(function ScanHeader({
         )}
         {scan.status === "complete" && (
           <div className="no-print mt-5 flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline" className="font-mono">
-              <Link to="/trust/$id" params={{ id: scan.id }} target="_blank">
-                <Share2 className="h-4 w-4" /> public trust page
-              </Link>
-            </Button>
             <Button size="sm" variant="outline" className="font-mono" onClick={() => exportCsv(scan)}>
               <FileText className="h-4 w-4" /> export csv
             </Button>

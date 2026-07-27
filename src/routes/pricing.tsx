@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { Check, Minus, ArrowRight, ExternalLink } from "lucide-react";
+import { Check, Minus, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -138,15 +138,8 @@ function PricingPage() {
           report, $15 when you want the deeper pass, $50/mo when you want it always on.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          <a
-            href="/trust/heydots"
-            className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
-          >
-            see a real sample report <ExternalLink className="h-3 w-3" />
-          </a>
           {signedIn && (
             <>
-              <span aria-hidden>·</span>
               <a
                 href="/billing"
                 className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
@@ -311,7 +304,6 @@ const COMPARE_GROUPS: CompareGroup[] = [
   {
     title: "Sharing & trust",
     rows: [
-      { label: "Public trust page", values: [true, true, true] },
       { label: "Embeddable trust badge", values: [true, true, true] },
       { label: "Always-current status badge", hint: "Auto-updates on every re-scan", values: [false, false, true] },
     ],
