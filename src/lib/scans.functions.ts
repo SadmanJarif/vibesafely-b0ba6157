@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { waitUntilBackground } from "@/lib/wait-until";
 import { assertScannable } from "@/lib/blocklist";
+import { getBlockReasonInternal } from "@/lib/blocklist";
 
 const urlSchema = z
   .string()
@@ -23,7 +24,6 @@ function normalizeTargetUrl(value: string): string {
     throw new Error("URL must start with http:// or https://");
   }
   if (!url.hostname) throw new Error("URL must include a hostname");
-  assertScannable(url.toString());
   return url.toString();
 }
 
@@ -47,6 +47,15 @@ export const createScan = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const now = new Date().toISOString();
     const targetUrl = normalizeTargetUrl(data.url);
+
+    // Global blocklist: government, military, academic, healthcare, banking,
+    // infrastructure and defense targets are refused and logged for audit.
+    const blockReason = getBlockReasonInternal(targetUrl);
+    if (blockReason) {
+      const { logBlockedAttempt } = await import("@/lib/blocked-attempts.server");
+      await logBlockedAttempt({ url: targetUrl, userId, source: "app", reason: blockReason });
+      assertScannable(targetUrl);
+    }
 
     // Verify the caller can read the requested preset (own or shared).
     // RLS will already enforce this, but we surface a clean error.

@@ -155,6 +155,42 @@ export type Database = {
         }
         Relationships: []
       }
+      blocked_attempts: {
+        Row: {
+          created_at: string
+          host: string
+          id: string
+          ip: string | null
+          reason: string
+          source: string
+          url: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          host: string
+          id?: string
+          ip?: string | null
+          reason: string
+          source?: string
+          url: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          host?: string
+          id?: string
+          ip?: string | null
+          reason?: string
+          source?: string
+          url?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       contact_submissions: {
         Row: {
           created_at: string

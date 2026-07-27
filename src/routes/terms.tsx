@@ -77,6 +77,13 @@ function TermsPage() {
               Violations will be reported to the appropriate law enforcement
               authorities.
             </p>
+            <p>
+              The full category list is published on our{" "}
+              <Link to="/scan-policy" className="text-primary underline underline-offset-4">
+                scan policy
+              </Link>{" "}
+              page.
+            </p>
           </section>
           <section>
             <h2 className="text-foreground">Accounts</h2>

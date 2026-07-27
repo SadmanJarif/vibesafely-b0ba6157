@@ -217,6 +217,19 @@ export const listIpEvents = createServerFn({ method: "GET" })
   });
 
 // ============ Coupons ============
+export const listBlockedAttempts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    await assertAdmin(supabase, userId);
+    const { data } = await supabase
+      .from("blocked_attempts")
+      .select("id, user_id, host, url, reason, source, ip, user_agent, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    return data ?? [];
+  });
+
 function randomCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
