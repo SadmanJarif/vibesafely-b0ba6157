@@ -410,6 +410,15 @@ function NewScanPage() {
               autoFocus
             />
           </div>
+          {blocked && (
+            <p
+              role="alert"
+              className="mt-3 flex items-start gap-2 border-l-2 border-destructive bg-destructive/10 p-3 font-mono text-[12px] leading-relaxed text-destructive"
+            >
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{BLOCKED_DOMAIN_MESSAGE}</span>
+            </p>
+          )}
         </section>
 
         <section className="border border-border bg-card/50 p-6">
@@ -507,11 +516,11 @@ function NewScanPage() {
 
         <Button
           type="submit"
-          disabled={create.isPending || !ack}
+          disabled={create.isPending || !ack || blocked}
           className="w-full font-mono text-[14px]"
           size="lg"
         >
-          {create.isPending ? "Starting scan…" : ctaLabel}
+          {blocked ? "Cannot scan this domain" : create.isPending ? "Starting scan…" : ctaLabel}
         </Button>
         <p className="text-center font-mono text-[11px] text-muted-foreground">
           {tier === "continuous"
