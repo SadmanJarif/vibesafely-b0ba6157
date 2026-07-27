@@ -98,6 +98,10 @@ export async function assertPublicUrl(rawUrl: string): Promise<void> {
   const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (!host) throw new Error("Missing host");
 
+  // Legal/safety blocklist: government, military, academic, healthcare,
+  // financial, critical-infrastructure and defense targets are never fetched.
+  assertScannable(rawUrl);
+
   // Obvious deny-list
   if (
     host === "localhost" ||
