@@ -116,7 +116,6 @@ describe("buildRoastBreakdown", () => {
       f({ title: "No clickjacking protection", severity: "low" }),
     ]);
     expect(b.total_deduction).toBeGreaterThan(0);
-    expect(b.score).toBe(100 - b.total_deduction > 0 ? b.score : b.score);
     expect(b.band).toContain(b.grade);
     expect(b.reason).toContain("1 critical");
     expect(b.deductions.length).toBeGreaterThan(0);
