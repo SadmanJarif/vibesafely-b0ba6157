@@ -96,8 +96,19 @@ export const getRoast = createServerFn({ method: "GET" })
     return row;
   });
 
+export interface LaunchBoardEntry {
+  id: string;
+  host: string;
+  score: number;
+  grade: string;
+  verdict: string;
+  findings_count: number;
+  created_at: string;
+}
+
 /** Launch Board — the most recent public roasts, worst grades first. */
-export const listLaunchBoard = createServerFn({ method: "GET" }).handler(async () => {
+export const listLaunchBoard = createServerFn({ method: "GET" }).handler(
+  async (): Promise<LaunchBoardEntry[]> => {
   const { createPublicSupabase } = await import("@/lib/public-supabase.server");
   const supabase = createPublicSupabase();
   if (!supabase) return [];
@@ -109,4 +120,5 @@ export const listLaunchBoard = createServerFn({ method: "GET" }).handler(async (
     .limit(50);
   if (error) return [];
   return data ?? [];
-});
+  },
+);
