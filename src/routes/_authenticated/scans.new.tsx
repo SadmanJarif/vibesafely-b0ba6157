@@ -108,7 +108,7 @@ function NewScanPage() {
   const createFn = useServerFn(createScan);
   const getFn = useServerFn(getScan);
   const listPresetsFn = useServerFn(listMyScannerPresets);
-  const [tier, setTier] = useState<Tier>(initialDepth === "full" ? "deep" : "deep");
+  const [tier, setTier] = useState<Tier>(initialDepth === "roast" ? "starter" : "deep");
   const [url, setUrl] = useState(initialUrl ?? "");
   const [ack, setAck] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
