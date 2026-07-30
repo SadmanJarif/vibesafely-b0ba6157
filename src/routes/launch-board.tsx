@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/Navbar";
 import { GradeStamp, type Grade } from "@/components/roast/GradeStamp";
-import { listLaunchBoard } from "@/lib/roast.functions";
+import { listLaunchBoard, type LaunchBoardEntry } from "@/lib/roast.functions";
 
 export const Route = createFileRoute("/launch-board")({
   loader: async () => listLaunchBoard(),
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/launch-board")({
 });
 
 function LaunchBoard() {
-  const rows = Route.useLoaderData();
+  const rows = Route.useLoaderData() as LaunchBoardEntry[];
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
