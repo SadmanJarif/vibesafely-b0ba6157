@@ -38,10 +38,16 @@ type ScanResults = {
 export const Route = createFileRoute("/_authenticated/scans/new")({
   // Landing hero / dashboard hand the URL over in the query string so the
   // launcher opens pre-filled instead of asking for it twice.
-  validateSearch: (search: Record<string, unknown>) => ({
-    url: typeof search.url === "string" ? search.url : undefined,
-    depth: search.depth === "full" || search.depth === "roast" ? search.depth : undefined,
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { url?: string; depth?: "security" | "full" | "roast" } => {
+    const depth = search.depth;
+    return {
+      url: typeof search.url === "string" ? search.url : undefined,
+      depth:
+        depth === "security" || depth === "full" || depth === "roast" ? depth : undefined,
+    };
+  },
   head: () => ({ meta: [{ title: "New Scan — VibeSafely" }] }),
   component: NewScanPage,
   errorComponent: ({ error, reset }) => (
