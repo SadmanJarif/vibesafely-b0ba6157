@@ -56,10 +56,13 @@ function ScanPage() {
               if (signedIn) {
                 router.navigate({ to: "/scans/new", search: { url, depth } });
               } else {
-                const next = encodeURIComponent(
-                  `/scans/new?url=${encodeURIComponent(url)}&depth=${depth}`,
-                );
-                router.navigate({ to: "/auth", search: { mode: "signup", next } });
+                router.navigate({
+                  to: "/auth",
+                  search: {
+                    mode: "signup",
+                    redirect: `/scans/new?url=${encodeURIComponent(url)}&depth=${depth}`,
+                  },
+                });
               }
             }}
           />
