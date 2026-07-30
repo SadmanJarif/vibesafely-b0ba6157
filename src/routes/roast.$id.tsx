@@ -4,6 +4,8 @@ import { Navbar } from "@/components/Navbar";
 import { GradeStamp, type Grade } from "@/components/roast/GradeStamp";
 import { Button } from "@/components/ui/button";
 import { getRoast } from "@/lib/roast.functions";
+import type { RoastBreakdown } from "@/lib/roast.server";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/roast/$id")({
   loader: async ({ params }) => {
@@ -31,10 +33,96 @@ export const Route = createFileRoute("/roast/$id")({
 
 const SEVERITY_ORDER = ["critical", "high", "medium", "low"] as const;
 
+const SEVERITY_TONE: Record<string, string> = {
+  critical: "border-destructive/50 bg-destructive/10 text-destructive",
+  high: "border-orange-500/40 bg-orange-500/10 text-orange-400",
+  medium: "border-yellow-500/40 bg-yellow-500/10 text-yellow-400",
+  low: "border-border/60 bg-muted/30 text-muted-foreground",
+};
+
+function BreakdownSection({ breakdown }: { breakdown: RoastBreakdown }) {
+  const max = Math.max(1, ...breakdown.deductions.map((d) => d.points));
+  return (
+    <section className="mt-6 rounded-2xl border border-border/70 bg-card/60 p-6 backdrop-blur">
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        Why this grade
+      </h2>
+      <p className="mt-3 text-sm leading-relaxed text-foreground">{breakdown.reason}</p>
+      <p className="mt-2 font-mono text-xs text-muted-foreground">
+        100 − {breakdown.total_deduction} = {breakdown.score} · band {breakdown.band}
+      </p>
+
+      {breakdown.deductions.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Where the points went
+          </h3>
+          <ul className="mt-3 space-y-3">
+            {breakdown.deductions.map((d) => (
+              <li key={d.label}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="capitalize text-foreground">{d.label}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    −{d.points} pts · {d.count} signal{d.count === 1 ? "" : "s"}
+                    {d.capped ? " · capped" : ""}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
+                  <div
+                    className="h-full rounded-full bg-primary/70"
+                    style={{ width: `${Math.round((d.points / max) * 100)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {breakdown.signals.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Key signals from the scan
+          </h3>
+          <ul className="mt-3 space-y-2">
+            {breakdown.signals.map((s) => (
+              <li
+                key={`${s.severity}-${s.title}`}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/40 px-3 py-2"
+              >
+                <span
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide",
+                    SEVERITY_TONE[s.severity] ?? SEVERITY_TONE.low,
+                  )}
+                >
+                  {s.severity}
+                </span>
+                <span className="text-sm text-foreground">{s.title}</span>
+                <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+                  {s.category}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {breakdown.hidden_signals > 0 && (
+            <p className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <Lock className="h-3 w-3" aria-hidden />
+              {breakdown.hidden_signals} more signal{breakdown.hidden_signals === 1 ? "" : "s"} in
+              the full report
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function RoastDetail() {
   const roast = Route.useLoaderData();
   const counts = (roast.counts ?? {}) as Record<string, number>;
   const categories = (roast.categories ?? []) as string[];
+  const breakdown = (roast.breakdown ?? null) as RoastBreakdown | null;
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -65,6 +153,8 @@ function RoastDetail() {
               {roast.technical_fact}
             </p>
           </section>
+
+          {breakdown && <BreakdownSection breakdown={breakdown} />}
 
           <section className="mt-6 grid gap-3 sm:grid-cols-4">
             {SEVERITY_ORDER.map((sev) => (
