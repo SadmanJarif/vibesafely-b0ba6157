@@ -1,0 +1,331 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`scan detail page · diagnostics block (e2e render) > renders the same skipped checks the deep scanner emits 1`] = `
+[
+  {
+    "check": "fetch root",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+]
+`;
+
+exports[`scan detail page · diagnostics block (e2e render) > renders the same skipped checks the starter scanner emits 1`] = `
+[
+  {
+    "check": "fetch root",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+]
+`;
