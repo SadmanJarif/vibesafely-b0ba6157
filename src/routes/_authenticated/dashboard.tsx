@@ -515,8 +515,6 @@ function DeleteScanButton({
 function EmptyState() {
   return (
     <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
-  return (
-    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
       <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
       <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
