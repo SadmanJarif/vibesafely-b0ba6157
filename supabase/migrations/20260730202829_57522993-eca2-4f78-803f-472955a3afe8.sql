@@ -1,0 +1,1 @@
+ALTER TABLE public.roasts ADD COLUMN IF NOT EXISTS breakdown jsonb;

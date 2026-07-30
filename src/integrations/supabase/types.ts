@@ -712,6 +712,7 @@ export type Database = {
       }
       roasts: {
         Row: {
+          breakdown: Json | null
           categories: Json
           counts: Json
           created_at: string
@@ -727,6 +728,7 @@ export type Database = {
           verdict: string
         }
         Insert: {
+          breakdown?: Json | null
           categories?: Json
           counts?: Json
           created_at?: string
@@ -742,6 +744,7 @@ export type Database = {
           verdict: string
         }
         Update: {
+          breakdown?: Json | null
           categories?: Json
           counts?: Json
           created_at?: string
