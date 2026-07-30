@@ -168,6 +168,33 @@ function isBudgetExpired(c: ScanContext): boolean {
   return typeof c.deadlineAt === "number" && Date.now() >= c.deadlineAt;
 }
 
+// Phase 2 — SEO / AEO / accessibility / performance / privacy audits. These
+// reuse the root document we already fetched, so they add zero requests.
+function runQualityAudits(
+  c: ScanContext,
+  root: { headers: Headers; text: string },
+  url: URL,
+  ttfbMs?: number,
+) {
+  const headers: Record<string, string> = {};
+  root.headers.forEach((v, k) => { headers[k.toLowerCase()] = v; });
+  for (const f of collectQualityFindings({
+    url: url.toString(),
+    html: root.text,
+    headers,
+    ttfbMs,
+    htmlBytes: root.text.length,
+  })) {
+    add(c, {
+      title: f.title,
+      severity: f.severity,
+      description: f.description,
+      evidence: f.evidence,
+      category: f.category,
+    });
+  }
+}
+
 function boundedTimeout(c: ScanContext, fallbackMs: number): number {
   if (typeof c.deadlineAt !== "number") return fallbackMs;
   return Math.max(350, Math.min(fallbackMs, c.deadlineAt - Date.now()));
