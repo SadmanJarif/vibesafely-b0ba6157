@@ -17,12 +17,14 @@ import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as LaunchBoardRouteImport } from './routes/launch-board'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
+import { Route as RoastIndexRouteImport } from './routes/roast.index'
 import { Route as ToolsSslRouteImport } from './routes/tools.ssl'
 import { Route as ToolsSriRouteImport } from './routes/tools.sri'
 import { Route as ToolsSecurityTxtRouteImport } from './routes/tools.security-txt'
@@ -36,6 +38,7 @@ import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
+import { Route as RoastIdRouteImport } from './routes/roast.$id'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as GuidesSupabaseRlsFixRouteImport } from './routes/guides.supabase-rls-fix'
 import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
@@ -120,6 +123,11 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LaunchBoardRoute = LaunchBoardRouteImport.update({
+  id: '/launch-board',
+  path: '/launch-board',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CookiesRoute = CookiesRouteImport.update({
   id: '/cookies',
   path: '/cookies',
@@ -147,6 +155,11 @@ const IndexRoute = IndexRouteImport.update({
 const ToolsIndexRoute = ToolsIndexRouteImport.update({
   id: '/tools/',
   path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoastIndexRoute = RoastIndexRouteImport.update({
+  id: '/roast/',
+  path: '/roast/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsSslRoute = ToolsSslRouteImport.update({
@@ -212,6 +225,11 @@ const ToolsBreachRoute = ToolsBreachRouteImport.update({
 const ToolsBase64Route = ToolsBase64RouteImport.update({
   id: '/tools/base64',
   path: '/tools/base64',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoastIdRoute = RoastIdRouteImport.update({
+  id: '/roast/$id',
+  path: '/roast/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportTokenRoute = ReportTokenRouteImport.update({
@@ -451,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/launch-board': typeof LaunchBoardRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -473,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -486,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast/': typeof RoastIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -522,6 +543,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/launch-board': typeof LaunchBoardRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -543,6 +565,7 @@ export interface FileRoutesByTo {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -556,6 +579,7 @@ export interface FileRoutesByTo {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast': typeof RoastIndexRoute
   '/tools': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -594,6 +618,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
+  '/launch-board': typeof LaunchBoardRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -616,6 +641,7 @@ export interface FileRoutesById {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -629,6 +655,7 @@ export interface FileRoutesById {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast/': typeof RoastIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -667,6 +694,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/cookies'
+    | '/launch-board'
     | '/mcp'
     | '/pricing'
     | '/privacy'
@@ -689,6 +717,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -702,6 +731,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast/'
     | '/tools/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -738,6 +768,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/cookies'
+    | '/launch-board'
     | '/mcp'
     | '/pricing'
     | '/privacy'
@@ -759,6 +790,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -772,6 +804,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast'
     | '/tools'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -809,6 +842,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/cookies'
+    | '/launch-board'
     | '/mcp'
     | '/pricing'
     | '/privacy'
@@ -831,6 +865,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -844,6 +879,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast/'
     | '/tools/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -882,6 +918,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
+  LaunchBoardRoute: typeof LaunchBoardRoute
   McpRoute: typeof McpRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -895,6 +932,7 @@ export interface RootRouteChildren {
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   GuidesSupabaseRlsFixRoute: typeof GuidesSupabaseRlsFixRoute
   ReportTokenRoute: typeof ReportTokenRoute
+  RoastIdRoute: typeof RoastIdRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
@@ -908,6 +946,7 @@ export interface RootRouteChildren {
   ToolsSecurityTxtRoute: typeof ToolsSecurityTxtRoute
   ToolsSriRoute: typeof ToolsSriRoute
   ToolsSslRoute: typeof ToolsSslRoute
+  RoastIndexRoute: typeof RoastIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -978,6 +1017,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/launch-board': {
+      id: '/launch-board'
+      path: '/launch-board'
+      fullPath: '/launch-board'
+      preLoaderRoute: typeof LaunchBoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cookies': {
       id: '/cookies'
       path: '/cookies'
@@ -1018,6 +1064,13 @@ declare module '@tanstack/react-router' {
       path: '/tools'
       fullPath: '/tools/'
       preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roast/': {
+      id: '/roast/'
+      path: '/roast'
+      fullPath: '/roast/'
+      preLoaderRoute: typeof RoastIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/ssl': {
@@ -1109,6 +1162,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/base64'
       fullPath: '/tools/base64'
       preLoaderRoute: typeof ToolsBase64RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roast/$id': {
+      id: '/roast/$id'
+      path: '/roast/$id'
+      fullPath: '/roast/$id'
+      preLoaderRoute: typeof RoastIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report/$token': {
@@ -1539,6 +1599,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
+  LaunchBoardRoute: LaunchBoardRoute,
   McpRoute: McpRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1553,6 +1614,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   GuidesSupabaseRlsFixRoute: GuidesSupabaseRlsFixRoute,
   ReportTokenRoute: ReportTokenRoute,
+  RoastIdRoute: RoastIdRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,
@@ -1566,6 +1628,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsSecurityTxtRoute: ToolsSecurityTxtRoute,
   ToolsSriRoute: ToolsSriRoute,
   ToolsSslRoute: ToolsSslRoute,
+  RoastIndexRoute: RoastIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,

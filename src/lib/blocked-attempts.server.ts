@@ -7,7 +7,7 @@ import { getBlockReasonInternal, hostnameFrom } from "@/lib/blocklist";
 export async function logBlockedAttempt(params: {
   url: string;
   userId?: string | null;
-  source?: "app" | "api" | "tools";
+  source?: "app" | "api" | "tools" | "roast";
   ip?: string | null;
   userAgent?: string | null;
   reason?: string | null;
