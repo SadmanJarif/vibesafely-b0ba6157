@@ -20,6 +20,11 @@ export type Category =
   | "cors"
   | "cookies"
   | "client"
+  | "seo"
+  | "aeo"
+  | "accessibility"
+  | "performance"
+  | "privacy"
   | "other";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -32,6 +37,11 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   cors: "CORS",
   cookies: "Cookies",
   client: "Client hygiene",
+  seo: "SEO",
+  aeo: "Answer engines",
+  accessibility: "Accessibility",
+  performance: "Performance",
+  privacy: "Privacy",
   other: "Other",
 };
 
