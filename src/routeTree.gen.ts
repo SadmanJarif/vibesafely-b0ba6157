@@ -77,6 +77,7 @@ import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
+import { Route as ApiPublicCronRunSchedulesRouteImport } from './routes/api/public/cron/run-schedules'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
 import { Route as ApiPublicBadgeSlugRouteImport } from './routes/api/public/badge.$slug'
 import { Route as AuthenticatedAdminUsersIdRouteImport } from './routes/_authenticated/admin.users.$id'
@@ -435,6 +436,12 @@ const ApiPublicToolsFetchRoute = ApiPublicToolsFetchRouteImport.update({
   path: '/api/public/tools/fetch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronRunSchedulesRoute =
+  ApiPublicCronRunSchedulesRouteImport.update({
+    id: '/api/public/cron/run-schedules',
+    path: '/api/public/cron/run-schedules',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronRunDueScansRoute =
   ApiPublicCronRunDueScansRouteImport.update({
     id: '/api/public/cron/run-due-scans',
@@ -531,6 +538,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -604,6 +612,7 @@ export interface FileRoutesByTo {
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -680,6 +689,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -756,6 +766,7 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -829,6 +840,7 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -904,6 +916,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -953,6 +966,7 @@ export interface RootRouteChildren {
   ApiPublicCspReportRoute: typeof ApiPublicCspReportRoute
   ApiPublicBadgeSlugRoute: typeof ApiPublicBadgeSlugRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
+  ApiPublicCronRunSchedulesRoute: typeof ApiPublicCronRunSchedulesRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
   ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRouteWithChildren
@@ -1437,6 +1451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicToolsFetchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/run-schedules': {
+      id: '/api/public/cron/run-schedules'
+      path: '/api/public/cron/run-schedules'
+      fullPath: '/api/public/cron/run-schedules'
+      preLoaderRoute: typeof ApiPublicCronRunSchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/run-due-scans': {
       id: '/api/public/cron/run-due-scans'
       path: '/api/public/cron/run-due-scans'
@@ -1635,6 +1656,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCspReportRoute: ApiPublicCspReportRoute,
   ApiPublicBadgeSlugRoute: ApiPublicBadgeSlugRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
+  ApiPublicCronRunSchedulesRoute: ApiPublicCronRunSchedulesRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
   ApiPublicV1ScansRoute: ApiPublicV1ScansRouteWithChildren,
