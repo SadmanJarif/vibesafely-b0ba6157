@@ -483,8 +483,11 @@ export async function runStarterScan(
 
   // Root fetch
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
+  let rootMs: number | undefined;
   await safeCheck(c, "fetch root", async () => {
+    const t0 = Date.now();
     root = await fetchText(url.toString(), boundedTimeout(c, 5_000));
+    rootMs = Date.now() - t0;
   });
 
   if (!root) {
@@ -566,6 +569,11 @@ export async function runStarterScan(
     await safeCheck(c, "pii scan: root html", async () => scanPII(root!.text, c));
     await safeCheck(c, "stack trace scan: root html", async () => scanStackTraces(root!.text, c));
     await safeCheck(c, "SRI check: root html", async () => scanMissingSRI(root!.text, c));
+
+    // Quality audits (SEO / AEO / a11y / performance / privacy)
+    await safeCheck(c, "quality audits: root html", async () =>
+      runQualityAudits(c, root!, url, rootMs),
+    );
 
     // Supabase URL detection (informational)
     const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);
