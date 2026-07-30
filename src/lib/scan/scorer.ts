@@ -5,7 +5,7 @@
 // Deterministic: same findings in any order produce the same score/grade
 // (findings are sorted by finding_key before summing to eliminate float drift).
 
-import type { EngineName, Finding, Severity } from "@/lib/engines/types";
+import type { Category, EngineName, Finding, Severity } from "@/lib/engines/types";
 
 // Bump when the model changes so historical scores stay comparable.
 export const SCORE_VERSION = "2.0.0";
@@ -49,6 +49,24 @@ const ENGINE_CAP: Partial<Record<EngineName, number>> = {
 };
 const DEFAULT_ENGINE_CAP = 40;
 
+// Phase 2 quality categories (SEO / AEO / a11y / performance / privacy).
+// They belong in the report, but a missing meta description is not security
+// debt — they get a heavy exposure discount and share one small cap so a
+// long SEO list can never outweigh a real vulnerability.
+const QUALITY_CATEGORIES = new Set<Category>([
+  "seo",
+  "aeo",
+  "accessibility",
+  "performance",
+  "privacy",
+]);
+const QUALITY_EXPOSURE = 0.25;
+const QUALITY_TOTAL_CAP = 12;
+
+export function isQualityCategory(c: Category | undefined): boolean {
+  return !!c && QUALITY_CATEGORIES.has(c);
+}
+
 export interface EngineScore {
   engine: EngineName;
   raw: number;    // pre-cap deduction contributed by this engine
@@ -86,7 +104,17 @@ export function scoreBreakdown(findings: Finding[]): ScoreBreakdown {
   );
 
   const perEngine = new Map<EngineName, EngineScore>();
+  let qualityRaw = 0;
+  let qualityCount = 0;
   for (const f of sorted) {
+    if (isQualityCategory(f.category)) {
+      qualityRaw +=
+        (SEVERITY_WEIGHT[f.severity] ?? 0) *
+        (CONFIDENCE_MULT[f.confidence] ?? 0) *
+        QUALITY_EXPOSURE;
+      qualityCount += 1;
+      continue;
+    }
     const sev = SEVERITY_WEIGHT[f.severity] ?? 0;
     const conf = CONFIDENCE_MULT[f.confidence] ?? 0;
     const exposure = EXPOSURE[f.engine] ?? 1.0;
@@ -112,6 +140,10 @@ export function scoreBreakdown(findings: Finding[]): ScoreBreakdown {
     engineScores.push(entry);
   }
   engineScores.sort((a, b) => b.applied - a.applied);
+
+  if (qualityCount > 0) {
+    totalDeduction += Math.min(qualityRaw, QUALITY_TOTAL_CAP);
+  }
 
   const score = Math.max(0, Math.min(100, Math.round(100 - totalDeduction)));
   return {
