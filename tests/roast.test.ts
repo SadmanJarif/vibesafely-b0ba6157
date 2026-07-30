@@ -107,3 +107,39 @@ describe("fallbackVerdict", () => {
     for (const l of lines) expect(l.length).toBeGreaterThan(20);
   });
 });
+describe("buildRoastBreakdown", () => {
+  it("explains the grade with deductions and named signals", async () => {
+    const { buildRoastBreakdown } = await import("@/lib/roast.server");
+    const b = buildRoastBreakdown("https://app.example.com", [
+      f({ title: "Exposed secret in bundle", severity: "critical" }),
+      f({ title: "Missing 3 security headers", severity: "medium" }),
+      f({ title: "No clickjacking protection", severity: "low" }),
+    ]);
+    expect(b.total_deduction).toBeGreaterThan(0);
+    expect(b.band).toContain(b.grade);
+    expect(b.reason).toContain("1 critical");
+    expect(b.deductions.length).toBeGreaterThan(0);
+    expect(b.signals[0].title).toBe("Exposed secret in bundle");
+    expect(b.signals[0].severity).toBe("critical");
+    expect(b.hidden_signals).toBe(0);
+  });
+
+  it("caps public signals at five and counts the rest as hidden", async () => {
+    const { buildRoastBreakdown } = await import("@/lib/roast.server");
+    const findings = Array.from({ length: 9 }, (_, i) =>
+      f({ title: `Issue ${i}`, severity: "medium" }),
+    );
+    const b = buildRoastBreakdown("https://app.example.com", findings);
+    expect(b.signals).toHaveLength(5);
+    expect(b.hidden_signals).toBe(4);
+  });
+
+  it("says nothing cost points for a clean scan", async () => {
+    const { buildRoastBreakdown } = await import("@/lib/roast.server");
+    const b = buildRoastBreakdown("https://clean.example.com", []);
+    expect(b.score).toBe(100);
+    expect(b.grade).toBe("A");
+    expect(b.deductions).toEqual([]);
+    expect(b.reason).toMatch(/stayed at 100/);
+  });
+});
