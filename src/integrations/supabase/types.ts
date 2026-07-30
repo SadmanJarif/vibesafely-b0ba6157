@@ -788,6 +788,69 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_schedules: {
+        Row: {
+          consecutive_failures: number
+          created_at: string
+          enabled: boolean
+          frequency: string
+          host: string
+          id: string
+          last_critical: number
+          last_grade: string | null
+          last_high: number
+          last_risk_level: string | null
+          last_run_at: string | null
+          last_scan_id: string | null
+          last_score: number | null
+          next_run_at: string
+          scan_type: Database["public"]["Enums"]["scan_type"]
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          consecutive_failures?: number
+          created_at?: string
+          enabled?: boolean
+          frequency?: string
+          host: string
+          id?: string
+          last_critical?: number
+          last_grade?: string | null
+          last_high?: number
+          last_risk_level?: string | null
+          last_run_at?: string | null
+          last_scan_id?: string | null
+          last_score?: number | null
+          next_run_at?: string
+          scan_type?: Database["public"]["Enums"]["scan_type"]
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          consecutive_failures?: number
+          created_at?: string
+          enabled?: boolean
+          frequency?: string
+          host?: string
+          id?: string
+          last_critical?: number
+          last_grade?: string | null
+          last_high?: number
+          last_risk_level?: string | null
+          last_run_at?: string | null
+          last_scan_id?: string | null
+          last_score?: number | null
+          next_run_at?: string
+          scan_type?: Database["public"]["Enums"]["scan_type"]
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       scan_shares: {
         Row: {
           created_at: string
