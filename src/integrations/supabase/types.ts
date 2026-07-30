@@ -710,6 +710,54 @@ export type Database = {
           },
         ]
       }
+      roasts: {
+        Row: {
+          categories: Json
+          counts: Json
+          created_at: string
+          findings_count: number
+          grade: string
+          host: string
+          id: string
+          is_public: boolean
+          score: number
+          technical_fact: string
+          url: string
+          user_id: string | null
+          verdict: string
+        }
+        Insert: {
+          categories?: Json
+          counts?: Json
+          created_at?: string
+          findings_count?: number
+          grade: string
+          host: string
+          id?: string
+          is_public?: boolean
+          score: number
+          technical_fact: string
+          url: string
+          user_id?: string | null
+          verdict: string
+        }
+        Update: {
+          categories?: Json
+          counts?: Json
+          created_at?: string
+          findings_count?: number
+          grade?: string
+          host?: string
+          id?: string
+          is_public?: boolean
+          score?: number
+          technical_fact?: string
+          url?: string
+          user_id?: string | null
+          verdict?: string
+        }
+        Relationships: []
+      }
       scan_audit: {
         Row: {
           action: string
