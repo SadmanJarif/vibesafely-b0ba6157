@@ -8,6 +8,7 @@ import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Terminal, Trash2, 
 import { toast } from "sonner";
 import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ProjectCards, groupProjects } from "@/components/dashboard/ProjectCards";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -213,6 +214,8 @@ function Dashboard() {
       </header>
 
       <DashboardHero scans={scans} loading={isLoading} />
+
+      <ProjectsSection scans={scans} loading={isLoading} />
 
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
