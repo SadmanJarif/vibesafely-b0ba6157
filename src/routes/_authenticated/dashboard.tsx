@@ -8,7 +8,7 @@ import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Terminal, Trash2, 
 import { toast } from "sonner";
 import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ProjectCards, groupProjects } from "@/components/dashboard/ProjectCards";
+import { ProjectCards, groupProjects, type ProjectScanRow } from "@/components/dashboard/ProjectCards";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -610,34 +610,6 @@ function ProjectsSection({ scans, loading }: { scans: ProjectScanRow[]; loading:
 
       <ProjectCards projects={projects} />
     </section>
-  );
-}
-
-function LegacyEmptyState() {
-  return (
-    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
-      <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-      <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
-      <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
-      <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-4 w-4 border-l border-b border-primary/50" />
-      <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r border-b border-primary/50" />
-      <div className="relative">
-        <span className="inline-grid h-12 w-12 place-items-center border border-primary/40 bg-primary/10 text-primary">
-          <ShieldCheck className="h-5 w-5" />
-        </span>
-        <h3 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h3>
-        <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-          Launch a Starter Scan in under two minutes, or a Deep Scan for full coverage
-          before you ship.
-        </p>
-        <Link
-          to="/scans/new"
-          className="mt-6 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
-        >
-          <Plus className="h-4 w-4" /> New Scan
-        </Link>
-      </div>
-    </div>
   );
 }
 
