@@ -27,6 +27,11 @@ const CAT_ORDER: FindingCategory[] = [
   "cookies",
   "files",
   "client",
+  "seo",
+  "aeo",
+  "accessibility",
+  "performance",
+  "privacy",
   "other",
 ];
 
