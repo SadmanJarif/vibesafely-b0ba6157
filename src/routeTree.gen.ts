@@ -23,6 +23,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
+import { Route as RoastIndexRouteImport } from './routes/roast.index'
 import { Route as ToolsSslRouteImport } from './routes/tools.ssl'
 import { Route as ToolsSriRouteImport } from './routes/tools.sri'
 import { Route as ToolsSecurityTxtRouteImport } from './routes/tools.security-txt'
@@ -147,6 +148,11 @@ const IndexRoute = IndexRouteImport.update({
 const ToolsIndexRoute = ToolsIndexRouteImport.update({
   id: '/tools/',
   path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoastIndexRoute = RoastIndexRouteImport.update({
+  id: '/roast/',
+  path: '/roast/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsSslRoute = ToolsSslRouteImport.update({
@@ -486,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast/': typeof RoastIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -556,6 +563,7 @@ export interface FileRoutesByTo {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast': typeof RoastIndexRoute
   '/tools': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -629,6 +637,7 @@ export interface FileRoutesById {
   '/tools/security-txt': typeof ToolsSecurityTxtRoute
   '/tools/sri': typeof ToolsSriRoute
   '/tools/ssl': typeof ToolsSslRoute
+  '/roast/': typeof RoastIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -702,6 +711,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast/'
     | '/tools/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -772,6 +782,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast'
     | '/tools'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -844,6 +855,7 @@ export interface FileRouteTypes {
     | '/tools/security-txt'
     | '/tools/sri'
     | '/tools/ssl'
+    | '/roast/'
     | '/tools/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -908,6 +920,7 @@ export interface RootRouteChildren {
   ToolsSecurityTxtRoute: typeof ToolsSecurityTxtRoute
   ToolsSriRoute: typeof ToolsSriRoute
   ToolsSslRoute: typeof ToolsSslRoute
+  RoastIndexRoute: typeof RoastIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -1018,6 +1031,13 @@ declare module '@tanstack/react-router' {
       path: '/tools'
       fullPath: '/tools/'
       preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roast/': {
+      id: '/roast/'
+      path: '/roast'
+      fullPath: '/roast/'
+      preLoaderRoute: typeof RoastIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/ssl': {
@@ -1566,6 +1586,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsSecurityTxtRoute: ToolsSecurityTxtRoute,
   ToolsSriRoute: ToolsSriRoute,
   ToolsSslRoute: ToolsSslRoute,
+  RoastIndexRoute: RoastIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
