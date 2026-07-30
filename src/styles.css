@@ -218,6 +218,40 @@ html {
   --color-sev-medium: var(--sev-medium);
   --color-sev-low: var(--sev-low);
   --color-sev-info: var(--sev-info);
+  /* Midnight surface + accent scale */
+  --color-elevated: var(--bg-elevated);
+  --color-elevated-2: var(--bg-elevated-2);
+  --color-border-strong: var(--border-strong);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-blue-glow: var(--accent-blue-glow);
+  --color-accent-violet: var(--accent-violet);
+  --color-gold: var(--gold-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+/* Elevated card: subtle border + very soft glow. Never a hard drop shadow. */
+@utility midnight-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 0 40px color-mix(in oklab, var(--accent-blue) 8%, transparent);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 48px color-mix(in oklab, var(--accent-blue) 14%, transparent);
+  }
+}
+
+@utility midnight-hero-surface {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
 }
 
 @utility font-display {
