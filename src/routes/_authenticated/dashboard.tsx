@@ -399,7 +399,6 @@ function Dashboard() {
 }
 
 function BulkBar({
-  // eslint-disable-next-line
   total,
   selectedCount,
   allSelected,
@@ -514,6 +513,8 @@ function DeleteScanButton({
 }
 
 function EmptyState() {
+  return (
+    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
   return (
     <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
       <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
