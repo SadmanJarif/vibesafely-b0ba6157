@@ -17,6 +17,7 @@
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText } from "ai";
+import { collectQualityFindings } from "@/lib/audits.server";
 
 export type Severity = "low" | "medium" | "high" | "critical";
 
