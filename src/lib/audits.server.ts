@@ -266,8 +266,13 @@ function auditPerformance(i: AuditInput, out: AuditFinding[]) {
     });
   }
 
+  // `async` / `defer` are boolean attributes — match the bare attribute name
+  // rather than relying on a parsed value (which is empty for `<script defer>`).
   const blocking = tagMatches(html, "script").filter(
-    (t) => attr(t, "src") && !attr(t, "async") && attr(t, "defer") === null && !/type\s*=\s*["']module["']/i.test(t),
+    (t) =>
+      attr(t, "src") &&
+      !/\s(?:async|defer)(?=[\s/>=])/i.test(t) &&
+      !/type\s*=\s*["']module["']/i.test(t),
   );
   if (blocking.length > 0) {
     out.push({
