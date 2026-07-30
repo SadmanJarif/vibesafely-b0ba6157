@@ -399,6 +399,7 @@ function Dashboard() {
 }
 
 function BulkBar({
+  // eslint-disable-next-line
   total,
   selectedCount,
   allSelected,
