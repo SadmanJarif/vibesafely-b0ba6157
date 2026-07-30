@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ScanPolicyRouteImport } from './routes/scan-policy'
+import { Route as ScanRouteImport } from './routes/scan'
 import { Route as ResponsibleUseRouteImport } from './routes/responsible-use'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -92,6 +93,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const ScanPolicyRoute = ScanPolicyRouteImport.update({
   id: '/scan-policy',
   path: '/scan-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScanRoute = ScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResponsibleUseRoute = ResponsibleUseRouteImport.update({
@@ -449,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/scan': typeof ScanRoute
   '/scan-policy': typeof ScanPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -519,6 +526,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/scan': typeof ScanRoute
   '/scan-policy': typeof ScanPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -590,6 +598,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/responsible-use': typeof ResponsibleUseRoute
+  '/scan': typeof ScanRoute
   '/scan-policy': typeof ScanPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -662,6 +671,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/scan'
     | '/scan-policy'
     | '/sitemap.xml'
     | '/terms'
@@ -732,6 +742,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/scan'
     | '/scan-policy'
     | '/sitemap.xml'
     | '/terms'
@@ -802,6 +813,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/responsible-use'
+    | '/scan'
     | '/scan-policy'
     | '/sitemap.xml'
     | '/terms'
@@ -874,6 +886,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ResponsibleUseRoute: typeof ResponsibleUseRoute
+  ScanRoute: typeof ScanRoute
   ScanPolicyRoute: typeof ScanPolicyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -928,6 +941,13 @@ declare module '@tanstack/react-router' {
       path: '/scan-policy'
       fullPath: '/scan-policy'
       preLoaderRoute: typeof ScanPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scan': {
+      id: '/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof ScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/responsible-use': {
@@ -1523,6 +1543,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ResponsibleUseRoute: ResponsibleUseRoute,
+  ScanRoute: ScanRoute,
   ScanPolicyRoute: ScanPolicyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
