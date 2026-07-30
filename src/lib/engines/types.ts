@@ -130,6 +130,8 @@ export interface Finding {
   remediation?: string;
   references?: string[];
   cluster_hint?: string;
+  /** v2 report category. Quality categories are scored at a discount. */
+  category?: Category;
   first_seen_at: string;
   last_seen_at: string;
   // Optional per-IDE fix prompts filled in by ai-reviewer.
