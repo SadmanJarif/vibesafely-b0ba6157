@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Search, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
-import { useState } from "react";
-import { isDomainBlocked, BLOCKED_DOMAIN_MESSAGE } from "@/lib/blocklist";
+import { ArrowRight, Check, ShieldCheck, Lock, Eye, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ScanInput } from "@/components/scan/ScanInput";
 import { Navbar } from "@/components/Navbar";
 import { getPublicStats } from "@/lib/public-stats.functions";
 import LandingBelowFold from "@/components/LandingBelowFold";
@@ -76,9 +75,6 @@ function Landing() {
   const starterHref = signedIn
     ? "/billing?first=1"
     : "/auth?mode=signup&next=%2Fbilling%3Ffirst%3D1";
-  const [authorized, setAuthorized] = useState(false);
-  const [heroUrl, setHeroUrl] = useState("");
-  const heroBlocked = heroUrl.trim().length > 3 && isDomainBlocked(heroUrl);
   const hasStats =
     !!stats &&
     (stats.completed_scans !== null ||
