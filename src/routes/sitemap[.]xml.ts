@@ -7,6 +7,8 @@ const paths = [
   "/",
   "/pricing",
   "/scan",
+  "/roast",
+  "/launch-board",
   "/auth",
   "/responsible-use",
   "/contact",
