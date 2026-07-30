@@ -32,6 +32,11 @@ export type FindingCategory =
   | "cors"
   | "cookies"
   | "client"
+  | "seo"
+  | "aeo"
+  | "accessibility"
+  | "performance"
+  | "privacy"
   | "other";
 
 // Per-IDE fix-prompt variants — attached to every stored finding.
