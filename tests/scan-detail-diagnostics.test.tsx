@@ -20,6 +20,9 @@ beforeEach(() => {
   cleanup();
 });
 
+// The block renders at most the first 40 entries (see ScanDiagnostics).
+const RENDER_LIMIT = 40;
+
 function normalize(diag: DiagEntry[]) {
   return diag
     .map((d) => ({
@@ -58,9 +61,11 @@ describe("scan detail page · diagnostics block (e2e render)", () => {
     );
 
     const rendered = readRenderedDiag();
-    expect(rendered).toHaveLength(diag.length);
+    expect(rendered).toHaveLength(Math.min(diag.length, RENDER_LIMIT));
     // Each rendered row should match the scanner output 1:1.
-    expect(rendered).toEqual(diag.map((d) => ({ check: d.check, error: d.error })));
+    expect(rendered).toEqual(
+      diag.slice(0, RENDER_LIMIT).map((d) => ({ check: d.check, error: d.error })),
+    );
 
     // And, normalized, it should equal the canonical scanner snapshot.
     expect(normalize(rendered)).toMatchSnapshot();
@@ -76,7 +81,9 @@ describe("scan detail page · diagnostics block (e2e render)", () => {
     render(<ScanDiagnostics diag={diag} />);
 
     const rendered = readRenderedDiag();
-    expect(rendered).toEqual(diag.map((d) => ({ check: d.check, error: d.error })));
+    expect(rendered).toEqual(
+      diag.slice(0, RENDER_LIMIT).map((d) => ({ check: d.check, error: d.error })),
+    );
     expect(normalize(rendered)).toMatchSnapshot();
   });
 

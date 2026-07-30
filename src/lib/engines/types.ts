@@ -20,6 +20,11 @@ export type Category =
   | "cors"
   | "cookies"
   | "client"
+  | "seo"
+  | "aeo"
+  | "accessibility"
+  | "performance"
+  | "privacy"
   | "other";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -32,6 +37,11 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   cors: "CORS",
   cookies: "Cookies",
   client: "Client hygiene",
+  seo: "SEO",
+  aeo: "Answer engines",
+  accessibility: "Accessibility",
+  performance: "Performance",
+  privacy: "Privacy",
   other: "Other",
 };
 
@@ -120,6 +130,8 @@ export interface Finding {
   remediation?: string;
   references?: string[];
   cluster_hint?: string;
+  /** v2 report category. Quality categories are scored at a discount. */
+  category?: Category;
   first_seen_at: string;
   last_seen_at: string;
   // Optional per-IDE fix prompts filled in by ai-reviewer.

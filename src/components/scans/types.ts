@@ -12,6 +12,11 @@ export type FindingCategory =
   | "cors"
   | "cookies"
   | "client"
+  | "seo"
+  | "aeo"
+  | "accessibility"
+  | "performance"
+  | "privacy"
   | "other";
 
 export type Finding = {

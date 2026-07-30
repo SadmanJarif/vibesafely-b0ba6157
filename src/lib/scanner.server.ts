@@ -17,6 +17,7 @@
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText } from "ai";
+import { collectQualityFindings } from "@/lib/audits.server";
 
 export type Severity = "low" | "medium" | "high" | "critical";
 
@@ -32,6 +33,11 @@ export type FindingCategory =
   | "cors"
   | "cookies"
   | "client"
+  | "seo"
+  | "aeo"
+  | "accessibility"
+  | "performance"
+  | "privacy"
   | "other";
 
 // Per-IDE fix-prompt variants — attached to every stored finding.
@@ -160,6 +166,33 @@ function inferCategory(title: string): FindingCategory {
 
 function isBudgetExpired(c: ScanContext): boolean {
   return typeof c.deadlineAt === "number" && Date.now() >= c.deadlineAt;
+}
+
+// Phase 2 — SEO / AEO / accessibility / performance / privacy audits. These
+// reuse the root document we already fetched, so they add zero requests.
+function runQualityAudits(
+  c: ScanContext,
+  root: { headers: Headers; text: string },
+  url: URL,
+  ttfbMs?: number,
+) {
+  const headers: Record<string, string> = {};
+  root.headers.forEach((v, k) => { headers[k.toLowerCase()] = v; });
+  for (const f of collectQualityFindings({
+    url: url.toString(),
+    html: root.text,
+    headers,
+    ttfbMs,
+    htmlBytes: root.text.length,
+  })) {
+    add(c, {
+      title: f.title,
+      severity: f.severity,
+      description: f.description,
+      evidence: f.evidence,
+      category: f.category,
+    });
+  }
 }
 
 function boundedTimeout(c: ScanContext, fallbackMs: number): number {
@@ -450,8 +483,11 @@ export async function runStarterScan(
 
   // Root fetch
   let root: { ok: boolean; status: number; headers: Headers; text: string } | undefined;
+  let rootMs: number | undefined;
   await safeCheck(c, "fetch root", async () => {
+    const t0 = Date.now();
     root = await fetchText(url.toString(), boundedTimeout(c, 5_000));
+    rootMs = Date.now() - t0;
   });
 
   if (!root) {
@@ -533,6 +569,11 @@ export async function runStarterScan(
     await safeCheck(c, "pii scan: root html", async () => scanPII(root!.text, c));
     await safeCheck(c, "stack trace scan: root html", async () => scanStackTraces(root!.text, c));
     await safeCheck(c, "SRI check: root html", async () => scanMissingSRI(root!.text, c));
+
+    // Quality audits (SEO / AEO / a11y / performance / privacy)
+    await safeCheck(c, "quality audits: root html", async () =>
+      runQualityAudits(c, root!, url, rootMs),
+    );
 
     // Supabase URL detection (informational)
     const supabaseMatch = root.text.match(/https:\/\/[a-z0-9]{20}\.supabase\.co/);

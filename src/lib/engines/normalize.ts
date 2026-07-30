@@ -92,6 +92,7 @@ export function normalizeLegacyFindings(
       title: l.title,
       severity: severityForV2(l.severity),
       confidence: confidenceFor(l.title),
+      category: (l.category as Category | undefined) ?? categoryForTitle(l.title),
       evidence: evidenceFor(l),
       remediation: l.description,
       references: [],

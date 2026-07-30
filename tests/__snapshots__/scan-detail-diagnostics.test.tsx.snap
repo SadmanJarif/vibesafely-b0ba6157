@@ -3,30 +3,6 @@
 exports[`scan detail page · diagnostics block (e2e render) > renders the same skipped checks the deep scanner emits 1`] = `
 [
   {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "deep: fetch root",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
     "check": "fetch root",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
@@ -75,11 +51,115 @@ exports[`scan detail page · diagnostics block (e2e render) > renders the same s
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
   {
-    "check": "robots.txt",
+    "check": "file probe: <url>",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
   {
-    "check": "security.txt",
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
 ]
@@ -88,26 +168,6 @@ exports[`scan detail page · diagnostics block (e2e render) > renders the same s
 exports[`scan detail page · diagnostics block (e2e render) > renders the same skipped checks the starter scanner emits 1`] = `
 [
   {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
-    "check": "admin probe: <url>",
-    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
-  },
-  {
     "check": "fetch root",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
@@ -156,11 +216,115 @@ exports[`scan detail page · diagnostics block (e2e render) > renders the same s
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
   {
-    "check": "robots.txt",
+    "check": "file probe: <url>",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
   {
-    "check": "security.txt",
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "file probe: <url>",
+    "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
+  },
+  {
+    "check": "robots.txt",
     "error": "ECONNREFUSED <n>.<n>.<n>.<n>:<n>",
   },
 ]
