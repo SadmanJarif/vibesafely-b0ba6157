@@ -10,6 +10,7 @@ import {
   LogOut,
   Activity,
   Shield,
+  Radar,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +23,7 @@ type NavItem = { to: string; label: string; icon: typeof ScanSearch };
 const items: NavItem[] = [
   { to: "/dashboard", label: "Scans", icon: ScanSearch },
   { to: "/scans/new", label: "New", icon: Zap },
+  { to: "/monitoring", label: "Monitor", icon: Radar },
   { to: "/protect", label: "Protect", icon: Lock },
   { to: "/status", label: "Status", icon: Activity },
   { to: "/billing", label: "Billing", icon: CreditCard },

@@ -80,6 +80,20 @@ The handler picks up continuous scans whose `next_run_at` is in the past
 (up to 20 per call), clones them as new `pending` rows, and kicks off the
 background runner.
 
+### Recurring per-domain monitoring
+
+Users add domains at `/monitoring` with a daily / weekly / monthly cadence.
+A second cron endpoint runs the due schedules, compares the new risk status
+(critical → high → medium → low → clear) against the last known one, and
+sends an in-app notification plus webhook alert whenever it changes:
+
+```
+POST https://<your-app>/api/public/cron/run-schedules
+Authorization: Bearer $CRON_SECRET
+```
+
+Run it hourly; each call processes up to 10 due schedules.
+
 ## Super admin
 
 The user whose email is `sadmanmubassir@gmail.com` is auto-granted the

@@ -47,6 +47,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedReferRouteImport } from './routes/_authenticated/refer'
 import { Route as AuthenticatedProtectRouteImport } from './routes/_authenticated/protect'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedMonitoringRouteImport } from './routes/_authenticated/monitoring'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
@@ -77,6 +78,7 @@ import { Route as ApiPublicWebhooksCreemRouteImport } from './routes/api/public/
 import { Route as ApiPublicV1ScansRouteImport } from './routes/api/public/v1/scans'
 import { Route as ApiPublicToolsHeadersRouteImport } from './routes/api/public/tools.headers'
 import { Route as ApiPublicToolsFetchRouteImport } from './routes/api/public/tools.fetch'
+import { Route as ApiPublicCronRunSchedulesRouteImport } from './routes/api/public/cron/run-schedules'
 import { Route as ApiPublicCronRunDueScansRouteImport } from './routes/api/public/cron/run-due-scans'
 import { Route as ApiPublicBadgeSlugRouteImport } from './routes/api/public/badge.$slug'
 import { Route as AuthenticatedAdminUsersIdRouteImport } from './routes/_authenticated/admin.users.$id'
@@ -273,6 +275,11 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMonitoringRoute = AuthenticatedMonitoringRouteImport.update({
+  id: '/monitoring',
+  path: '/monitoring',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -435,6 +442,12 @@ const ApiPublicToolsFetchRoute = ApiPublicToolsFetchRouteImport.update({
   path: '/api/public/tools/fetch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronRunSchedulesRoute =
+  ApiPublicCronRunSchedulesRouteImport.update({
+    id: '/api/public/cron/run-schedules',
+    path: '/api/public/cron/run-schedules',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronRunDueScansRoute =
   ApiPublicCronRunDueScansRouteImport.update({
     id: '/api/public/cron/run-due-scans',
@@ -484,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
@@ -531,6 +545,7 @@ export interface FileRoutesByFullPath {
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -557,6 +572,7 @@ export interface FileRoutesByTo {
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/protect': typeof AuthenticatedProtectRoute
   '/refer': typeof AuthenticatedReferRoute
@@ -604,6 +620,7 @@ export interface FileRoutesByTo {
   '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -633,6 +650,7 @@ export interface FileRoutesById {
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/monitoring': typeof AuthenticatedMonitoringRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/protect': typeof AuthenticatedProtectRoute
   '/_authenticated/refer': typeof AuthenticatedReferRoute
@@ -680,6 +698,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/badge/$slug': typeof ApiPublicBadgeSlugRoute
   '/api/public/cron/run-due-scans': typeof ApiPublicCronRunDueScansRoute
+  '/api/public/cron/run-schedules': typeof ApiPublicCronRunSchedulesRoute
   '/api/public/tools/fetch': typeof ApiPublicToolsFetchRoute
   '/api/public/tools/headers': typeof ApiPublicToolsHeadersRoute
   '/api/public/v1/scans': typeof ApiPublicV1ScansRouteWithChildren
@@ -709,6 +728,7 @@ export interface FileRouteTypes {
     | '/api-keys'
     | '/billing'
     | '/dashboard'
+    | '/monitoring'
     | '/notifications'
     | '/protect'
     | '/refer'
@@ -756,6 +776,7 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -782,6 +803,7 @@ export interface FileRouteTypes {
     | '/api-keys'
     | '/billing'
     | '/dashboard'
+    | '/monitoring'
     | '/notifications'
     | '/protect'
     | '/refer'
@@ -829,6 +851,7 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -857,6 +880,7 @@ export interface FileRouteTypes {
     | '/_authenticated/api-keys'
     | '/_authenticated/billing'
     | '/_authenticated/dashboard'
+    | '/_authenticated/monitoring'
     | '/_authenticated/notifications'
     | '/_authenticated/protect'
     | '/_authenticated/refer'
@@ -904,6 +928,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users/$id'
     | '/api/public/badge/$slug'
     | '/api/public/cron/run-due-scans'
+    | '/api/public/cron/run-schedules'
     | '/api/public/tools/fetch'
     | '/api/public/tools/headers'
     | '/api/public/v1/scans'
@@ -953,6 +978,7 @@ export interface RootRouteChildren {
   ApiPublicCspReportRoute: typeof ApiPublicCspReportRoute
   ApiPublicBadgeSlugRoute: typeof ApiPublicBadgeSlugRoute
   ApiPublicCronRunDueScansRoute: typeof ApiPublicCronRunDueScansRoute
+  ApiPublicCronRunSchedulesRoute: typeof ApiPublicCronRunSchedulesRoute
   ApiPublicToolsFetchRoute: typeof ApiPublicToolsFetchRoute
   ApiPublicToolsHeadersRoute: typeof ApiPublicToolsHeadersRoute
   ApiPublicV1ScansRoute: typeof ApiPublicV1ScansRouteWithChildren
@@ -1227,6 +1253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/monitoring': {
+      id: '/_authenticated/monitoring'
+      path: '/monitoring'
+      fullPath: '/monitoring'
+      preLoaderRoute: typeof AuthenticatedMonitoringRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -1437,6 +1470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicToolsFetchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/run-schedules': {
+      id: '/api/public/cron/run-schedules'
+      path: '/api/public/cron/run-schedules'
+      fullPath: '/api/public/cron/run-schedules'
+      preLoaderRoute: typeof ApiPublicCronRunSchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/run-due-scans': {
       id: '/api/public/cron/run-due-scans'
       path: '/api/public/cron/run-due-scans'
@@ -1545,6 +1585,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedMonitoringRoute: typeof AuthenticatedMonitoringRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProtectRoute: typeof AuthenticatedProtectRoute
   AuthenticatedReferRoute: typeof AuthenticatedReferRoute
@@ -1559,6 +1600,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedMonitoringRoute: AuthenticatedMonitoringRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProtectRoute: AuthenticatedProtectRoute,
   AuthenticatedReferRoute: AuthenticatedReferRoute,
@@ -1635,6 +1677,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCspReportRoute: ApiPublicCspReportRoute,
   ApiPublicBadgeSlugRoute: ApiPublicBadgeSlugRoute,
   ApiPublicCronRunDueScansRoute: ApiPublicCronRunDueScansRoute,
+  ApiPublicCronRunSchedulesRoute: ApiPublicCronRunSchedulesRoute,
   ApiPublicToolsFetchRoute: ApiPublicToolsFetchRoute,
   ApiPublicToolsHeadersRoute: ApiPublicToolsHeadersRoute,
   ApiPublicV1ScansRoute: ApiPublicV1ScansRouteWithChildren,
