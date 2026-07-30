@@ -446,7 +446,10 @@ async function captureIpEvent(
       /* noop */
     }
   }
-  await supabase.from("ip_events").insert({
+  // ip_events is an admin-read audit log with no INSERT policy for app roles,
+  // so writes must go through the service-role client or they fail silently.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.from("ip_events").insert({
     user_id: userId,
     ip: ip || "unknown",
     country: geo.country_name ?? null,
