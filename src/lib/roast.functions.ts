@@ -73,7 +73,7 @@ export const createRoast = createServerFn({ method: "POST" })
         findings_count: result.findings_count,
         counts: result.counts,
         categories: result.categories,
-        breakdown: result.breakdown as unknown as Record<string, unknown>,
+        breakdown: JSON.parse(JSON.stringify(result.breakdown)),
         is_public: true,
       })
       .select("id")
