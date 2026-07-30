@@ -132,51 +132,67 @@ html {
 }
 
 .dark {
-  /* Midnight Indigo (dark). */
-  --background: oklch(0.12 0.03 275);
-  --foreground: oklch(0.97 0.008 275);
-  --card: oklch(0.17 0.04 275);
-  --card-foreground: oklch(0.97 0.008 275);
-  --popover: oklch(0.17 0.04 275);
-  --popover-foreground: oklch(0.97 0.008 275);
-  --primary: oklch(0.62 0.24 275);
-  --primary-foreground: oklch(0.99 0.005 275);
-  --primary-glow: oklch(0.75 0.2 275);
-  --secondary: oklch(0.22 0.05 275);
-  --secondary-foreground: oklch(0.97 0.008 275);
-  --muted: oklch(0.22 0.04 275);
-  --muted-foreground: oklch(0.75 0.03 275);
-  --accent: oklch(0.28 0.08 275);
-  --accent-foreground: oklch(0.97 0.008 275);
-  --destructive: oklch(0.68 0.22 22);
-  --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.72 0.17 155);
-  --warning: oklch(0.82 0.16 78);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.24 275);
-  --sev-critical: oklch(0.68 0.22 22);
-  --sev-high: oklch(0.76 0.18 45);
-  --sev-medium: oklch(0.82 0.16 85);
-  --sev-low: oklch(0.75 0.03 275);
-  --sev-info: oklch(0.62 0.24 275);
-  --chart-1: oklch(0.62 0.24 275);
-  --chart-2: oklch(0.75 0.2 275);
-  --chart-3: oklch(0.72 0.13 230);
-  --chart-4: oklch(0.72 0.17 155);
-  --chart-5: oklch(0.7 0.18 340);
-  --gradient-plum: linear-gradient(135deg, oklch(0.55 0.24 275) 0%, oklch(0.75 0.2 275) 100%);
-  --gradient-plum-soft: linear-gradient(135deg, oklch(0.22 0.06 275) 0%, oklch(0.28 0.08 275) 100%);
-  --shadow-plum: 0 20px 40px -20px color-mix(in oklab, oklch(0.55 0.24 275) 50%, transparent);
-  --glow-violet: 0 0 60px color-mix(in oklab, oklch(0.75 0.2 275) 35%, transparent);
-  --sidebar: oklch(0.14 0.04 275);
-  --sidebar-foreground: oklch(0.97 0.008 275);
-  --sidebar-primary: oklch(0.62 0.24 275);
-  --sidebar-primary-foreground: oklch(0.99 0.005 275);
-  --sidebar-accent: oklch(0.22 0.06 275);
-  --sidebar-accent-foreground: oklch(0.97 0.008 275);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.24 275);
+  /* ── Midnight (v2 design system) ──────────────────────────────────────
+   * Dark-first. Surfaces step up in three levels, borders are white at low
+   * alpha, elevation is a soft glow (never a drop shadow). Values are the
+   * oklch equivalents of the Midnight hex tokens in the PRD. */
+  --bg-base: oklch(0.166 0.026 269);
+  --bg-elevated: oklch(0.199 0.036 268);
+  --bg-elevated-2: oklch(0.235 0.044 268);
+  --border-subtle: oklch(1 0 0 / 8%);
+  --border-strong: oklch(1 0 0 / 16%);
+  --text-primary: oklch(0.973 0.007 268);
+  --text-secondary: oklch(0.759 0.042 270);
+  --text-muted: oklch(0.565 0.048 270);
+  --accent-blue: oklch(0.655 0.156 262);
+  --accent-blue-glow: oklch(0.758 0.125 258);
+  --accent-violet: oklch(0.657 0.176 286);
+  --gold-accent: oklch(0.767 0.139 91);
+
+  --background: var(--bg-base);
+  --foreground: var(--text-primary);
+  --card: var(--bg-elevated);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-elevated-2);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-blue);
+  --primary-foreground: oklch(0.14 0.02 269);
+  --primary-glow: var(--accent-blue-glow);
+  --secondary: var(--bg-elevated-2);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-elevated-2);
+  --muted-foreground: var(--text-secondary);
+  --accent: oklch(0.28 0.06 268);
+  --accent-foreground: var(--text-primary);
+  --destructive: oklch(0.665 0.188 17);
+  --destructive-foreground: oklch(0.14 0.02 269);
+  --success: oklch(0.762 0.154 159);
+  --warning: oklch(0.821 0.148 81);
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
+  --ring: var(--accent-blue);
+  --sev-critical: oklch(0.665 0.188 17);
+  --sev-high: oklch(0.71 0.17 32);
+  --sev-medium: oklch(0.821 0.148 81);
+  --sev-low: var(--text-secondary);
+  --sev-info: var(--accent-blue);
+  --chart-1: var(--accent-blue);
+  --chart-2: var(--accent-violet);
+  --chart-3: var(--accent-blue-glow);
+  --chart-4: oklch(0.762 0.154 159);
+  --chart-5: oklch(0.821 0.148 81);
+  --gradient-plum: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-violet) 100%);
+  --gradient-plum-soft: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-elevated-2) 100%);
+  --shadow-plum: 0 0 40px color-mix(in oklab, var(--accent-blue) 12%, transparent);
+  --glow-violet: 0 0 60px color-mix(in oklab, var(--accent-violet) 22%, transparent);
+  --sidebar: var(--bg-elevated);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--accent-blue);
+  --sidebar-primary-foreground: oklch(0.14 0.02 269);
+  --sidebar-accent: var(--bg-elevated-2);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--accent-blue);
 }
 
 @layer base {
@@ -202,6 +218,40 @@ html {
   --color-sev-medium: var(--sev-medium);
   --color-sev-low: var(--sev-low);
   --color-sev-info: var(--sev-info);
+  /* Midnight surface + accent scale */
+  --color-elevated: var(--bg-elevated);
+  --color-elevated-2: var(--bg-elevated-2);
+  --color-border-strong: var(--border-strong);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-blue-glow: var(--accent-blue-glow);
+  --color-accent-violet: var(--accent-violet);
+  --color-gold: var(--gold-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+/* Elevated card: subtle border + very soft glow. Never a hard drop shadow. */
+@utility midnight-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 0 40px color-mix(in oklab, var(--accent-blue) 8%, transparent);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 48px color-mix(in oklab, var(--accent-blue) 14%, transparent);
+  }
+}
+
+@utility midnight-hero-surface {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
 }
 
 @utility font-display {
