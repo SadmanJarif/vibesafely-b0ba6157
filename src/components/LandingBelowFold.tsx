@@ -287,7 +287,7 @@ export default function LandingBelowFold({
       {/* WHAT WE SCAN FOR */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <SectionLabel n="05">what we scan for</SectionLabel>
+          <SectionLabel n="06">what we scan for</SectionLabel>
           <h2 className="mt-6 max-w-3xl font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
             Every failure mode <em className="grad-text not-italic">AI codegen</em> ships to prod.
           </h2>
@@ -319,10 +319,12 @@ export default function LandingBelowFold({
         </div>
       </section>
 
+      <RoastSection />
+
       {/* PRICING TEASER */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-          <SectionLabel n="06">pricing</SectionLabel>
+          <SectionLabel n="08">pricing</SectionLabel>
           <div className="mt-6 max-w-3xl">
             <h2 className="font-display text-3xl tracking-tight sm:text-4xl md:text-5xl">
               Honest pricing for <em className="grad-text not-italic">honest scans.</em>
@@ -340,7 +342,7 @@ export default function LandingBelowFold({
       <section>
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-[1fr_2fr] md:py-24">
           <div>
-            <SectionLabel n="07">faq</SectionLabel>
+            <SectionLabel n="09">faq</SectionLabel>
             <h2 className="mt-6 font-display text-3xl tracking-tight sm:text-4xl">
               Frequently asked <em className="grad-text not-italic">questions.</em>
             </h2>
