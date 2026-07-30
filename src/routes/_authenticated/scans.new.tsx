@@ -36,6 +36,12 @@ type ScanResults = {
 };
 
 export const Route = createFileRoute("/_authenticated/scans/new")({
+  // Landing hero / dashboard hand the URL over in the query string so the
+  // launcher opens pre-filled instead of asking for it twice.
+  validateSearch: (search: Record<string, unknown>) => ({
+    url: typeof search.url === "string" ? search.url : undefined,
+    depth: search.depth === "full" || search.depth === "roast" ? search.depth : undefined,
+  }),
   head: () => ({ meta: [{ title: "New Scan — VibeSafely" }] }),
   component: NewScanPage,
   errorComponent: ({ error, reset }) => (
@@ -96,13 +102,14 @@ const TIERS: Array<{
 ];
 
 function NewScanPage() {
+  const { url: initialUrl, depth: initialDepth } = Route.useSearch();
   const router = useRouter();
   const qc = useQueryClient();
   const createFn = useServerFn(createScan);
   const getFn = useServerFn(getScan);
   const listPresetsFn = useServerFn(listMyScannerPresets);
-  const [tier, setTier] = useState<Tier>("deep");
-  const [url, setUrl] = useState("");
+  const [tier, setTier] = useState<Tier>(initialDepth === "full" ? "deep" : "deep");
+  const [url, setUrl] = useState(initialUrl ?? "");
   const [ack, setAck] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
   const [presetId, setPresetId] = useState<string | null>(null);
