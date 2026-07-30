@@ -37,6 +37,7 @@ import { Route as ToolsCspRouteImport } from './routes/tools.csp'
 import { Route as ToolsCorsRouteImport } from './routes/tools.cors'
 import { Route as ToolsBreachRouteImport } from './routes/tools.breach'
 import { Route as ToolsBase64RouteImport } from './routes/tools.base64'
+import { Route as RoastIdRouteImport } from './routes/roast.$id'
 import { Route as ReportTokenRouteImport } from './routes/report.$token'
 import { Route as GuidesSupabaseRlsFixRouteImport } from './routes/guides.supabase-rls-fix'
 import { Route as GuidesIsLovableSecureRouteImport } from './routes/guides.is-lovable-secure'
@@ -218,6 +219,11 @@ const ToolsBreachRoute = ToolsBreachRouteImport.update({
 const ToolsBase64Route = ToolsBase64RouteImport.update({
   id: '/tools/base64',
   path: '/tools/base64',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoastIdRoute = RoastIdRouteImport.update({
+  id: '/roast/$id',
+  path: '/roast/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportTokenRoute = ReportTokenRouteImport.update({
@@ -479,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -550,6 +557,7 @@ export interface FileRoutesByTo {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -624,6 +632,7 @@ export interface FileRoutesById {
   '/guides/is-lovable-secure': typeof GuidesIsLovableSecureRoute
   '/guides/supabase-rls-fix': typeof GuidesSupabaseRlsFixRoute
   '/report/$token': typeof ReportTokenRoute
+  '/roast/$id': typeof RoastIdRoute
   '/tools/base64': typeof ToolsBase64Route
   '/tools/breach': typeof ToolsBreachRoute
   '/tools/cors': typeof ToolsCorsRoute
@@ -698,6 +707,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -769,6 +779,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -842,6 +853,7 @@ export interface FileRouteTypes {
     | '/guides/is-lovable-secure'
     | '/guides/supabase-rls-fix'
     | '/report/$token'
+    | '/roast/$id'
     | '/tools/base64'
     | '/tools/breach'
     | '/tools/cors'
@@ -907,6 +919,7 @@ export interface RootRouteChildren {
   GuidesIsLovableSecureRoute: typeof GuidesIsLovableSecureRoute
   GuidesSupabaseRlsFixRoute: typeof GuidesSupabaseRlsFixRoute
   ReportTokenRoute: typeof ReportTokenRoute
+  RoastIdRoute: typeof RoastIdRoute
   ToolsBase64Route: typeof ToolsBase64Route
   ToolsBreachRoute: typeof ToolsBreachRoute
   ToolsCorsRoute: typeof ToolsCorsRoute
@@ -1129,6 +1142,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/base64'
       fullPath: '/tools/base64'
       preLoaderRoute: typeof ToolsBase64RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roast/$id': {
+      id: '/roast/$id'
+      path: '/roast/$id'
+      fullPath: '/roast/$id'
+      preLoaderRoute: typeof RoastIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report/$token': {
@@ -1573,6 +1593,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesIsLovableSecureRoute: GuidesIsLovableSecureRoute,
   GuidesSupabaseRlsFixRoute: GuidesSupabaseRlsFixRoute,
   ReportTokenRoute: ReportTokenRoute,
+  RoastIdRoute: RoastIdRoute,
   ToolsBase64Route: ToolsBase64Route,
   ToolsBreachRoute: ToolsBreachRoute,
   ToolsCorsRoute: ToolsCorsRoute,
