@@ -73,6 +73,7 @@ export const createRoast = createServerFn({ method: "POST" })
         findings_count: result.findings_count,
         counts: result.counts,
         categories: result.categories,
+        breakdown: result.breakdown,
         is_public: true,
       })
       .select("id")
@@ -89,7 +90,9 @@ export const getRoast = createServerFn({ method: "GET" })
     if (!supabase) return null;
     const { data: row, error } = await supabase
       .from("roasts")
-      .select("id, host, score, grade, verdict, technical_fact, findings_count, counts, categories, created_at")
+      .select(
+        "id, host, score, grade, verdict, technical_fact, findings_count, counts, categories, breakdown, created_at",
+      )
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
