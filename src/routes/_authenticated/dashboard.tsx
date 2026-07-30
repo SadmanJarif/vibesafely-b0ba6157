@@ -540,6 +540,107 @@ function EmptyState() {
   );
 }
 
+function ProjectsSection({ scans, loading }: { scans: ProjectScanRow[]; loading: boolean }) {
+  const projects = useMemo(() => groupProjects(scans), [scans]);
+  if (loading) {
+    return (
+      <section className="mt-12" aria-label="Loading projects">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-44 w-full rounded-none" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+  if (projects.length === 0) return null;
+
+  const monitored = projects.length;
+  const atRisk = projects.filter((p) => p.openCritical > 0 || p.openHigh > 0).length;
+  const scored = projects.filter((p) => p.latestScore !== null);
+  const avgScore = scored.length
+    ? Math.round(scored.reduce((n, p) => n + (p.latestScore ?? 0), 0) / scored.length)
+    : null;
+  const improving = projects.filter((p) => (p.delta ?? 0) > 0).length;
+
+  const kpis = [
+    { k: "projects monitored", v: String(monitored), tone: "text-foreground" },
+    {
+      k: "at risk",
+      v: String(atRisk),
+      tone: atRisk > 0 ? "text-[var(--sev-high)]" : "text-primary",
+    },
+    { k: "avg score", v: avgScore === null ? "—" : String(avgScore), tone: "text-foreground" },
+    {
+      k: "improving",
+      v: String(improving),
+      tone: improving > 0 ? "text-primary" : "text-muted-foreground",
+    },
+  ];
+
+  return (
+    <section className="mt-12" aria-labelledby="projects-heading">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="projects-heading" className="font-display text-2xl tracking-tight">
+            Projects
+          </h2>
+          <p className="mt-1 font-mono text-[12px] text-muted-foreground">
+            Grouped by domain · score trend across every scan
+          </p>
+        </div>
+      </div>
+
+      <div
+        role="list"
+        aria-label="Project KPIs"
+        className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-4"
+      >
+        {kpis.map((s) => (
+          <div key={s.k} role="listitem" className="min-w-0 bg-background px-4 py-5 text-center">
+            <div className={`truncate font-display text-2xl tracking-tight md:text-3xl ${s.tone}`}>
+              {s.v}
+            </div>
+            <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              {s.k}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <ProjectCards projects={projects} />
+    </section>
+  );
+}
+
+function LegacyEmptyState() {
+  return (
+    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
+      <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+      <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-4 w-4 border-l border-b border-primary/50" />
+      <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r border-b border-primary/50" />
+      <div className="relative">
+        <span className="inline-grid h-12 w-12 place-items-center border border-primary/40 bg-primary/10 text-primary">
+          <ShieldCheck className="h-5 w-5" />
+        </span>
+        <h3 className="mt-6 font-display text-3xl tracking-tight">No scans yet.</h3>
+        <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+          Launch a Starter Scan in under two minutes, or a Deep Scan for full coverage
+          before you ship.
+        </p>
+        <Link
+          to="/scans/new"
+          className="mt-6 inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
+        >
+          <Plus className="h-4 w-4" /> New Scan
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 type ScanRow = {
   id: string;
   status: string;
