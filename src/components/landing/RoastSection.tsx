@@ -15,7 +15,7 @@ const cardBase =
  * hide the board entirely rather than invent placeholder grades.
  */
 export default function RoastSection() {
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["launch-board", "preview"],
     queryFn: () => listLaunchBoard(),
     staleTime: 5 * 60_000,
@@ -61,7 +61,21 @@ export default function RoastSection() {
             </p>
           </div>
 
-          {rows.length > 0 && (
+          {isPending ? (
+            <div className={`${cardBase} p-5 md:p-6`} aria-hidden>
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                launch board · loading
+              </div>
+              <ul className="mt-5 space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <li
+                    key={i}
+                    className="h-14 animate-pulse rounded-xl border border-border/50 bg-background/40"
+                  />
+                ))}
+              </ul>
+            </div>
+          ) : rows.length > 0 ? (
             <div className={`${cardBase} p-5 md:p-6`}>
               <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 <span>launch board · live</span>
@@ -97,7 +111,7 @@ export default function RoastSection() {
                 ))}
               </ul>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </section>

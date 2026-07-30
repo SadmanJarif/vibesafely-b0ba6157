@@ -14,6 +14,21 @@ html {
   html {
     scroll-behavior: auto;
   }
+  /* Motion spec: decorative motion is opt-out. Anything that loops, floats,
+     scrolls or lifts collapses to a static frame; opacity/colour still work. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .orb,
+  .ticker-track,
+  .grad-text {
+    animation: none !important;
+  }
 }
 
 /*

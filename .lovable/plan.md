@@ -22,8 +22,8 @@ Hero with animated glow, live proof strip, how-it-works, bento feature grid, roa
 ### Phase 5 — Dashboard
 Multi-project KPIs, project cards with sparklines, score-over-time chart, scan history, scheduled re-scans, webhook alerts.
 
-### Phase 6 — Polish
-Full motion spec, empty/loading/error states, mobile audit.
+### Phase 6 — Polish (done)
+Motion spec now honours `prefers-reduced-motion` globally (loops, ticker, orbs, gradient shift and transitions collapse to static). Launch Board has real pending/error/empty states, the landing roast board has a loading skeleton, and a 390px audit of `/`, `/roast` and `/launch-board` shows no horizontal overflow and no console errors.
 
 ### Technical notes
 
