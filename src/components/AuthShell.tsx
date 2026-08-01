@@ -231,10 +231,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
             onClick={toggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className={`mt-1 flex w-full items-center gap-2 rounded-lg py-2 text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "justify-center px-0" : "px-3"}`}
+            className={`mt-1.5 flex items-center gap-2 rounded-xl text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "w-full px-3 py-2"}`}
           >
             <ChevronsLeft
-              className={`h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`}
+              className={`shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "h-[18px] w-[18px] rotate-180" : "h-4 w-4"}`}
               aria-hidden
             />
             <span
@@ -250,7 +250,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </aside>
       <div
         className="transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ paddingLeft: collapsed ? "5rem" : "16rem" }}
+        style={{ paddingLeft: collapsed ? "4.5rem" : "16rem" }}
       >
         {children}
       </div>
