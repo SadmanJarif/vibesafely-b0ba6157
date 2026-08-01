@@ -116,7 +116,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       : pathname.startsWith("/scans")
         ? "Scan detail"
         : "Workspace");
-  const railWidth = collapsed ? "4.5rem" : "16rem";
+  const railWidth = collapsed ? "4rem" : "16rem";
 
   const groups: { label: string; items: NavItem[] }[] = [
     { label: "Workspace", items: workspaceItems },
@@ -199,16 +199,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
         style={{ width: railWidth }}
       >
         <nav
-          className={`flex min-h-0 flex-1 flex-col overflow-hidden py-[clamp(6px,1.4vh,16px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden py-[clamp(8px,1.8vh,18px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-0" : "px-3"}`}
           aria-label="Primary"
         >
           {groups.map((group, gi) => (
             <div
               key={group.label}
-              className={collapsed ? "mb-[clamp(4px,1vh,10px)]" : "mb-[clamp(8px,2.2vh,24px)]"}
+              className={collapsed ? "mb-[clamp(8px,1.8vh,18px)]" : "mb-[clamp(8px,2.2vh,24px)]"}
             >
               {collapsed && gi > 0 && (
-                <div aria-hidden className="mx-3 mb-[clamp(4px,1vh,10px)] h-px bg-border/60" />
+                <div aria-hidden className="mb-[clamp(8px,1.8vh,18px)] h-px w-full bg-border/60" />
               )}
               <div
                 aria-hidden={collapsed}
@@ -220,7 +220,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               >
                 {group.label}
               </div>
-              <div className="flex flex-col gap-[clamp(2px,0.6vh,6px)]">
+              <div className="flex flex-col gap-[clamp(4px,1.1vh,12px)]">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -228,10 +228,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to as "/dashboard"}
                       title={collapsed ? item.label : undefined}
-                      className={`group relative flex h-[clamp(34px,5vh,44px)] items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,5vh,44px)] justify-center px-0" : "px-3"}`}
+                      className={`group relative flex h-[clamp(34px,5vh,44px)] items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto h-[clamp(34px,4.6vh,40px)] w-[clamp(34px,4.6vh,40px)] justify-center rounded-lg px-0" : "px-3"}`}
                       activeProps={{
                         className:
-                          "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
+                          collapsed
+                            ? "border border-border/80 bg-muted/40 text-foreground before:absolute before:-left-3 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary"
+                            : "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
                       }}
                     >
                       <Icon
@@ -256,12 +258,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className={`shrink-0 border-t border-border/70 py-[clamp(6px,1.4vh,12px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}>
+        <div className={`shrink-0 border-t border-border/70 py-[clamp(8px,1.6vh,14px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-0" : "px-3"}`}>
           <Popover>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`flex h-[clamp(36px,5vh,46px)] items-center gap-2 rounded-xl text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,5vh,44px)] justify-center px-0" : "w-full px-2"}`}
+                className={`flex h-[clamp(36px,5vh,46px)] items-center gap-2 rounded-xl text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,4.6vh,40px)] justify-center px-0" : "w-full px-2"}`}
                 aria-label="Account menu"
                 title={collapsed ? email : undefined}
               >
@@ -314,7 +316,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             onClick={toggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className={`mt-[clamp(2px,0.6vh,6px)] flex h-[clamp(32px,4.4vh,40px)] items-center gap-2 rounded-xl text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,5vh,44px)] justify-center px-0" : "w-full px-3"}`}
+            className={`mt-[clamp(2px,0.6vh,6px)] flex h-[clamp(32px,4.4vh,40px)] items-center gap-2 rounded-xl text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto mt-[clamp(4px,1vh,10px)] w-[clamp(34px,4.6vh,40px)] justify-center px-0" : "w-full px-3"}`}
           >
             <ChevronsLeft
               className={`shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "h-[18px] w-[18px] rotate-180" : "h-4 w-4"}`}
