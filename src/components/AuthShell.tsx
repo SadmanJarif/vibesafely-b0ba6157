@@ -232,7 +232,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                       activeProps={{
                         className:
                           collapsed
-                            ? "border border-border/80 bg-muted/40 text-foreground before:absolute before:-left-[calc((4rem-clamp(34px,4.6vh,40px))/2)] before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary"
+                            ? "border border-border/80 bg-muted/40 text-foreground before:absolute before:-left-3 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary"
                             : "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
                       }}
                     >
