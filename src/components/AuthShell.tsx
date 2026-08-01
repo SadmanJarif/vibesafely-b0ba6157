@@ -173,15 +173,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-border/70 p-3">
+        <div className={`border-t border-border/70 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2 py-3" : "p-3"}`}>
           <Popover>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "justify-center" : ""}`}
+                className={`flex items-center gap-2 rounded-xl text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "w-full px-2 py-2"}`}
                 aria-label="Account menu"
+                title={collapsed ? email : undefined}
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 font-mono text-xs font-bold text-primary">
+                <span className={`grid shrink-0 place-items-center rounded-full bg-primary/15 font-mono text-xs font-bold text-primary transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "h-9 w-9" : "h-8 w-8"}`}>
                   {initial}
                 </span>
                 <span
