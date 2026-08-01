@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   ScanSearch,
@@ -13,12 +13,14 @@ import {
   Radar,
   ChevronsLeft,
   Settings,
+  Bell,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { logSession } from "@/lib/admin-extras.functions";
+import { unreadCount } from "@/lib/notifications.functions";
 import {
   Popover,
   PopoverContent,
@@ -42,6 +44,37 @@ const accountItems: NavItem[] = [
 ];
 
 const STORAGE_KEY = "vs-sidebar-collapsed";
+
+const TITLES: Record<string, string> = {
+  "/dashboard": "Scans",
+  "/scans/new": "New scan",
+  "/monitoring": "Monitor",
+  "/protect": "Protect",
+  "/status": "Status",
+  "/billing": "Billing",
+  "/refer": "Refer",
+  "/settings": "Account",
+  "/notifications": "Notifications",
+  "/api-keys": "API keys",
+  "/admin": "Admin",
+};
+
+function useUnread() {
+  const fn = useServerFn(unreadCount);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fn()
+      .then((n: unknown) => {
+        if (alive) setCount(typeof n === "number" ? n : Number(n) || 0);
+      })
+      .catch(() => void 0);
+    return () => {
+      alive = false;
+    };
+  }, [fn]);
+  return count;
+}
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -74,6 +107,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
   const email = user?.email ?? "";
   const initial = (email[0] ?? "?").toUpperCase();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const unread = useUnread();
+  const title =
+    TITLES[pathname] ??
+    (pathname.startsWith("/admin")
+      ? "Admin"
+      : pathname.startsWith("/scans")
+        ? "Scan detail"
+        : "Workspace");
+  const railWidth = collapsed ? "4.5rem" : "16rem";
 
   const groups: { label: string; items: NavItem[] }[] = [
     { label: "Workspace", items: workspaceItems },
@@ -87,30 +130,26 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside
-        className="fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-border bg-card/40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ width: collapsed ? "4.5rem" : "16rem" }}
-      >
+      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-stretch border-b border-border bg-card/60 backdrop-blur">
         <div
-          className={`flex shrink-0 items-center gap-2 border-b border-border/70 py-[clamp(8px,1.8vh,16px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "justify-center px-2" : "px-4"}`}
+          className="flex shrink-0 items-center gap-2 overflow-hidden border-r border-border transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          style={{ width: railWidth, paddingInline: collapsed ? "0.75rem" : "1rem" }}
         >
           <Link
             to="/dashboard"
             aria-label="VibeSafely home"
-            className={`flex min-w-0 items-center gap-2 ${collapsed ? "justify-center" : ""}`}
+            className={`flex min-w-0 items-center gap-2.5 ${collapsed ? "mx-auto" : ""}`}
           >
             <span
               aria-hidden
-              className="grid h-[clamp(32px,4.6vh,40px)] w-[clamp(32px,4.6vh,40px)] shrink-0 place-items-center rounded-xl border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
             >
               //
             </span>
             <span
               aria-hidden={collapsed}
-              className={`truncate font-mono text-sm font-semibold tracking-tight transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                collapsed
-                  ? "w-0 -translate-x-1 opacity-0"
-                  : "w-auto translate-x-0 opacity-100"
+              className={`truncate text-sm font-bold tracking-tight transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                collapsed ? "w-0 -translate-x-1 opacity-0" : "w-auto opacity-100"
               }`}
             >
               vibesafely<span className="text-primary">.</span>
@@ -118,6 +157,47 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 sm:px-6">
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex min-w-0 items-center gap-2 text-sm">
+              <li className="hidden font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground sm:block">
+                <Link to="/dashboard">Vibesafely</Link>
+              </li>
+              <li aria-hidden className="hidden text-muted-foreground/50 sm:block">
+                /
+              </li>
+              <li className="min-w-0 truncate font-semibold">{title}</li>
+            </ol>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/notifications"
+              aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+              className="relative grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Bell className="h-[18px] w-[18px]" aria-hidden />
+              {unread > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/scans/new"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Zap className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">New scan</span>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <aside
+        className="fixed bottom-0 left-0 top-16 z-30 flex flex-col overflow-hidden border-r border-border bg-card/40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ width: railWidth }}
+      >
         <nav
           className={`flex min-h-0 flex-1 flex-col overflow-hidden py-[clamp(6px,1.4vh,16px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
           aria-label="Primary"
@@ -252,8 +332,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div
-        className="transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ paddingLeft: collapsed ? "4.5rem" : "16rem" }}
+        className="pt-16 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ paddingLeft: railWidth }}
       >
         {children}
       </div>
