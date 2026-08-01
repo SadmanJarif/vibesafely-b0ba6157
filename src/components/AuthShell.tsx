@@ -12,6 +12,8 @@ import {
   Shield,
   Radar,
   ChevronsLeft,
+  Menu,
+  X,
   Settings,
   Bell,
 } from "lucide-react";
@@ -82,6 +84,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const logFn = useServerFn(logSession);
   const loggedRef = useRef(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const apply = () => setIsDesktop(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
@@ -118,6 +130,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
         : "Workspace");
   const railWidth = collapsed ? "4rem" : "16rem";
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const groups: { label: string; items: NavItem[] }[] = [
     { label: "Workspace", items: workspaceItems },
     {
@@ -131,8 +147,28 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-stretch border-b border-border bg-card/60 backdrop-blur">
+        <div className="flex shrink-0 items-center gap-2 px-4 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
+            className="grid h-9 w-9 place-items-center rounded-lg border border-border/70 bg-muted/30 text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Menu className="h-[18px] w-[18px]" aria-hidden />
+          </button>
+          <Link to="/dashboard" aria-label="VibeSafely home">
+            <span
+              aria-hidden
+              className="grid h-9 w-9 place-items-center rounded-xl border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
+            >
+              //
+            </span>
+          </Link>
+        </div>
+
         <div
-          className="flex shrink-0 items-center gap-2 overflow-hidden border-r border-border transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="hidden shrink-0 items-center gap-2 overflow-hidden border-r border-border lg:flex transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={{ width: railWidth, paddingInline: collapsed ? "0.75rem" : "1rem" }}
         >
           <Link
@@ -195,7 +231,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </header>
 
       <aside
-        className="fixed bottom-0 left-0 top-16 z-30 flex flex-col overflow-hidden border-r border-border bg-card/40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="fixed bottom-0 left-0 top-16 z-30 hidden flex-col lg:flex overflow-hidden border-r border-border bg-card/40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{ width: railWidth }}
       >
         <nav
@@ -333,9 +369,82 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMobileOpen(false)}
+            className="absolute inset-0 bg-background/70 backdrop-blur-sm"
+          />
+          <div className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col border-r border-border bg-card shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-4">
+              <Link to="/dashboard" className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
+                >
+                  //
+                </span>
+                <span className="text-sm font-bold tracking-tight">
+                  vibesafely<span className="text-primary">.</span>
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close menu"
+                className="grid h-8 w-8 place-items-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+
+            <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 pb-4">
+              {groups.map((group) => (
+                <div key={group.label} className="mb-5">
+                  <div className="mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+                    {group.label}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to as "/dashboard"}
+                          className="relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                          activeProps={{
+                            className:
+                              "bg-muted/50 text-foreground before:absolute before:-left-3 before:top-1/2 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary",
+                          }}
+                        >
+                          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            <div className="shrink-0 border-t border-border/70 p-3">
+              <button
+                type="button"
+                onClick={signOut}
+                className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut className="h-[18px] w-[18px]" aria-hidden /> Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div
         className="pt-16 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ paddingLeft: railWidth }}
+        style={{ paddingLeft: isDesktop ? railWidth : 0 }}
       >
         {children}
       </div>
