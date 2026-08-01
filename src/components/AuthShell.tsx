@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   ScanSearch,
@@ -13,6 +13,7 @@ import {
   Radar,
   ChevronsLeft,
   Settings,
+  Bell,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -42,6 +43,37 @@ const accountItems: NavItem[] = [
 ];
 
 const STORAGE_KEY = "vs-sidebar-collapsed";
+
+const TITLES: Record<string, string> = {
+  "/dashboard": "Scans",
+  "/scans/new": "New scan",
+  "/monitoring": "Monitor",
+  "/protect": "Protect",
+  "/status": "Status",
+  "/billing": "Billing",
+  "/refer": "Refer",
+  "/settings": "Account",
+  "/notifications": "Notifications",
+  "/api-keys": "API keys",
+  "/admin": "Admin",
+};
+
+function useUnread() {
+  const fn = useServerFn(unreadCount);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fn()
+      .then((n: unknown) => {
+        if (alive) setCount(typeof n === "number" ? n : Number(n) || 0);
+      })
+      .catch(() => void 0);
+    return () => {
+      alive = false;
+    };
+  }, [fn]);
+  return count;
+}
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
