@@ -332,8 +332,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div
-        className="transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ paddingLeft: collapsed ? "4.5rem" : "16rem" }}
+        className="pt-16 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ paddingLeft: railWidth }}
       >
         {children}
       </div>
