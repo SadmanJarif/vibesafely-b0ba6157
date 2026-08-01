@@ -4,19 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  ArrowRight,
-  Crosshair,
-  Globe,
-  Loader2,
-  Lock,
-  Plus,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-  X,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Terminal, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -211,47 +199,48 @@ function Dashboard() {
   });
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
-      <header className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl tracking-tight sm:text-5xl">Workspace</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Run scans, review findings, and track fixes across your apps.
+    <main id="main-content" className="mx-auto max-w-6xl px-8 py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden />
+            workspace · live
+          </div>
+          <h1 className="mt-3 font-display text-4xl tracking-tight">Dashboard</h1>
+          <p className="mt-2 font-mono text-sm text-muted-foreground">
+            View and manage your security scans
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/protect"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-2.5 text-[13px] transition-colors hover:border-primary/60 hover:text-primary"
-          >
-            <Lock className="h-4 w-4" />
-            Continuous Protection
-          </Link>
-          <Link
-            to="/scans/new"
-            className="aurora-drift inline-flex items-center gap-2 rounded-full bg-[image:var(--gradient-aurora)] px-4 py-2.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            New scan
-          </Link>
         </div>
       </header>
 
-      <KpiGrid scans={scans} loading={isLoading} />
+      <DashboardHero scans={scans} loading={isLoading} />
 
       <ProjectsSection scans={scans} loading={isLoading} />
 
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl tracking-tight">Recent scans</h2>
-          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-            {scans.length} total
-          </span>
+          <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/protect"
+              className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2 font-mono text-[13px] transition-colors hover:border-primary hover:text-primary"
+            >
+              <Lock className="h-4 w-4" />
+              Continuous Protection
+            </Link>
+            <Link
+              to="/scans/new"
+              className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
+            >
+              <Plus className="h-4 w-4" />
+              New Scan
+            </Link>
+          </div>
         </div>
 
         {isLoading ? (
           <div
-            className="mt-6 space-y-3"
+            className="mt-6 space-y-4"
             role="status"
             aria-live="polite"
             aria-label="Loading your scans"
@@ -285,7 +274,7 @@ function Dashboard() {
             initial="hidden"
             animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
-            className="mt-6 space-y-3"
+            className="mt-6 space-y-4"
           >
             {scans.map((s) => (
               <motion.li
@@ -315,7 +304,7 @@ function Dashboard() {
                   to="/scans/$id"
                   params={{ id: s.id }}
                   aria-label={`View scan of ${hostOf(s.url)} — ${s.type}, ${s.status}`}
-                  className="group relative block overflow-hidden rounded-2xl border border-border bg-card/50 p-5 pr-14 sm:p-6 sm:pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {/* corner ticks — panel accent */}
                   <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
@@ -325,7 +314,7 @@ function Dashboard() {
                   {/* left rail severity accent */}
                   <span
                     aria-hidden
-                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] rounded-l-2xl ${
+                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] ${
                       s.status === "running" || s.status === "pending"
                         ? "bg-primary/60 animate-pulse"
                         : s.status === "error"
@@ -431,7 +420,7 @@ function BulkBar({
   const active = selectedCount > 0;
   return (
     <div
-      className={`mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-mono text-[12px] transition-colors ${
+      className={`mt-6 flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5 font-mono text-[12px] transition-colors ${
         active
           ? "border-primary/60 bg-primary/5 text-foreground"
           : "border-border bg-card/40 text-muted-foreground"
@@ -525,7 +514,7 @@ function DeleteScanButton({
 
 function EmptyState() {
   return (
-    <div className="relative mt-8 overflow-hidden rounded-2xl border border-border bg-card/30 p-8 sm:p-14 text-center">
+    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
       <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
       <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
@@ -605,7 +594,7 @@ function ProjectsSection({ scans, loading }: { scans: ProjectScanRow[]; loading:
       <div
         role="list"
         aria-label="Project KPIs"
-        className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4"
+        className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-4"
       >
         {kpis.map((s) => (
           <div key={s.k} role="listitem" className="min-w-0 bg-background px-4 py-5 text-center">
@@ -630,63 +619,98 @@ type ScanRow = {
   severity_counts?: SeverityCounts | null;
 };
 
-function KpiGrid({ scans, loading }: { scans: ScanRow[]; loading: boolean }) {
+function DashboardHero({ scans, loading }: { scans: ScanRow[]; loading: boolean }) {
   const total = scans.length;
   const active = scans.filter((s) => s.status === "running" || s.status === "pending").length;
-  const critical = scans.reduce((n, s) => n + (s.severity_counts?.critical ?? 0), 0);
-  const high = scans.reduce((n, s) => n + (s.severity_counts?.high ?? 0), 0);
+  const critical = scans.reduce(
+    (n, s) => n + (s.severity_counts?.critical ?? 0),
+    0,
+  );
 
-  const cards = [
-    { k: "total scans", v: total, note: "all time", Icon: Crosshair, tone: "text-foreground" },
+  const stats: { v: string; k: string; tone: string }[] = [
     {
+      v: loading ? "—" : String(total),
+      k: "total scans",
+      tone: "text-foreground",
+    },
+    {
+      v: loading ? "—" : String(active),
       k: "running now",
-      v: active,
-      note: active > 0 ? "in flight" : "idle",
-      Icon: Zap,
-      tone: active > 0 ? "text-primary" : "text-foreground",
+      tone: active > 0 ? "text-primary" : "text-muted-foreground",
     },
     {
+      v: loading ? "—" : String(critical),
       k: "open critical",
-      v: critical,
-      note: critical > 0 ? "fix first" : "all clear",
-      Icon: ShieldAlert,
-      tone: critical > 0 ? "text-[var(--sev-critical)]" : "text-foreground",
-    },
-    {
-      k: "open high",
-      v: high,
-      note: high > 0 ? "review soon" : "all clear",
-      Icon: ShieldCheck,
-      tone: high > 0 ? "text-[var(--sev-high)]" : "text-foreground",
+      tone: critical > 0 ? "text-[var(--sev-critical)]" : "text-muted-foreground",
     },
   ];
 
   return (
     <section
-      aria-label="Workspace stats"
-      className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      aria-labelledby="dashboard-hero-heading"
+      className="relative mt-10 overflow-hidden border border-border bg-card/40"
     >
-      {cards.map(({ k, v, note, Icon, tone }) => (
-        <div
-          key={k}
-          className="aurora-edge relative overflow-hidden rounded-2xl border border-border bg-card/50 p-5 backdrop-blur-sm"
-        >
-          <span
-            aria-hidden
-            className="aurora-drift pointer-events-none absolute inset-0 bg-[image:var(--gradient-aurora-soft)] opacity-60"
-          />
-          <div className="relative flex items-start justify-between gap-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              {k}
-            </p>
-            <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
+      <div aria-hidden className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
+
+      <div className="relative grid gap-8 p-6 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-10 md:p-10">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-2 border border-border bg-background/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+            <Terminal className="h-3.5 w-3.5" aria-hidden /> // command · new target
           </div>
-          <p className={`relative mt-3 font-display text-4xl tracking-tight ${tone}`}>
-            {loading ? "—" : v}
+          <h2
+            id="dashboard-hero-heading"
+            className="mt-5 font-display text-3xl leading-[1.05] tracking-tight md:text-5xl"
+          >
+            Add a target.<br />
+            <em className="text-primary">Get receipts in 2 minutes.</em>
+          </h2>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
+            Paste any public URL. VibeSafely runs an outside-in scan and hands you
+            severity-ranked findings with paste-ready fix prompts.
           </p>
-          <p className="relative mt-2 text-[13px] text-muted-foreground">{note}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              to="/scans/new"
+              className="inline-flex items-center gap-2 border border-primary bg-primary px-5 py-3 font-mono text-[13px] font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" /> New scan
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/protect"
+              className="inline-flex items-center gap-2 border border-border bg-background/60 px-4 py-3 font-mono text-[13px] transition-colors hover:border-primary hover:text-primary"
+            >
+              <Lock className="h-4 w-4" /> Continuous Protection
+            </Link>
+          </div>
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            <Zap className="mr-1 inline h-3 w-3 text-primary" aria-hidden />
+            no install · no card · read-only
+          </p>
         </div>
-      ))}
+
+        <div
+          role="list"
+          aria-label="Workspace scan stats"
+          className="grid grid-cols-3 gap-px overflow-hidden border border-border bg-border"
+        >
+          {stats.map((s) => (
+            <div
+              key={s.k}
+              role="listitem"
+              className="min-w-0 bg-background px-3 py-5 text-center md:px-4 md:py-6"
+            >
+              <div className={`truncate font-display text-2xl tracking-tight md:text-4xl ${s.tone}`}>
+                {s.v}
+              </div>
+              <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground md:text-[11px]">
+                {s.k}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
