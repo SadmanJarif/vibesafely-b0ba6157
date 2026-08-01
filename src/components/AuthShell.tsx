@@ -12,7 +12,6 @@ import {
   Shield,
   Radar,
   ChevronsLeft,
-  ChevronsRight,
   Settings,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
