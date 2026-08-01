@@ -251,7 +251,7 @@ function Dashboard() {
 
         {isLoading ? (
           <div
-            className="mt-6 space-y-4"
+            className="mt-6 space-y-3"
             role="status"
             aria-live="polite"
             aria-label="Loading your scans"
@@ -285,7 +285,7 @@ function Dashboard() {
             initial="hidden"
             animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
-            className="mt-6 space-y-4"
+            className="mt-6 space-y-3"
           >
             {scans.map((s) => (
               <motion.li
@@ -315,7 +315,7 @@ function Dashboard() {
                   to="/scans/$id"
                   params={{ id: s.id }}
                   aria-label={`View scan of ${hostOf(s.url)} — ${s.type}, ${s.status}`}
-                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="group relative block overflow-hidden rounded-2xl border border-border bg-card/50 p-5 pr-14 sm:p-6 sm:pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {/* corner ticks — panel accent */}
                   <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
@@ -325,7 +325,7 @@ function Dashboard() {
                   {/* left rail severity accent */}
                   <span
                     aria-hidden
-                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] ${
+                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] rounded-l-2xl ${
                       s.status === "running" || s.status === "pending"
                         ? "bg-primary/60 animate-pulse"
                         : s.status === "error"
@@ -431,7 +431,7 @@ function BulkBar({
   const active = selectedCount > 0;
   return (
     <div
-      className={`mt-6 flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5 font-mono text-[12px] transition-colors ${
+      className={`mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-mono text-[12px] transition-colors ${
         active
           ? "border-primary/60 bg-primary/5 text-foreground"
           : "border-border bg-card/40 text-muted-foreground"
@@ -525,7 +525,7 @@ function DeleteScanButton({
 
 function EmptyState() {
   return (
-    <div className="relative mt-8 overflow-hidden border border-border bg-card/30 p-14 text-center">
+    <div className="relative mt-8 overflow-hidden rounded-2xl border border-border bg-card/30 p-8 sm:p-14 text-center">
       <div aria-hidden className="absolute inset-0 grid-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-4 w-4 border-l border-t border-primary/50" />
       <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-4 w-4 border-r border-t border-primary/50" />
@@ -605,7 +605,7 @@ function ProjectsSection({ scans, loading }: { scans: ProjectScanRow[]; loading:
       <div
         role="list"
         aria-label="Project KPIs"
-        className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-4"
+        className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4"
       >
         {kpis.map((s) => (
           <div key={s.k} role="listitem" className="min-w-0 bg-background px-4 py-5 text-center">
