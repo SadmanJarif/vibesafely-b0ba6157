@@ -630,98 +630,63 @@ type ScanRow = {
   severity_counts?: SeverityCounts | null;
 };
 
-function DashboardHero({ scans, loading }: { scans: ScanRow[]; loading: boolean }) {
+function KpiGrid({ scans, loading }: { scans: ScanRow[]; loading: boolean }) {
   const total = scans.length;
   const active = scans.filter((s) => s.status === "running" || s.status === "pending").length;
-  const critical = scans.reduce(
-    (n, s) => n + (s.severity_counts?.critical ?? 0),
-    0,
-  );
+  const critical = scans.reduce((n, s) => n + (s.severity_counts?.critical ?? 0), 0);
+  const high = scans.reduce((n, s) => n + (s.severity_counts?.high ?? 0), 0);
 
-  const stats: { v: string; k: string; tone: string }[] = [
+  const cards = [
+    { k: "total scans", v: total, note: "all time", Icon: Crosshair, tone: "text-foreground" },
     {
-      v: loading ? "—" : String(total),
-      k: "total scans",
-      tone: "text-foreground",
-    },
-    {
-      v: loading ? "—" : String(active),
       k: "running now",
-      tone: active > 0 ? "text-primary" : "text-muted-foreground",
+      v: active,
+      note: active > 0 ? "in flight" : "idle",
+      Icon: Zap,
+      tone: active > 0 ? "text-primary" : "text-foreground",
     },
     {
-      v: loading ? "—" : String(critical),
       k: "open critical",
-      tone: critical > 0 ? "text-[var(--sev-critical)]" : "text-muted-foreground",
+      v: critical,
+      note: critical > 0 ? "fix first" : "all clear",
+      Icon: ShieldAlert,
+      tone: critical > 0 ? "text-[var(--sev-critical)]" : "text-foreground",
+    },
+    {
+      k: "open high",
+      v: high,
+      note: high > 0 ? "review soon" : "all clear",
+      Icon: ShieldCheck,
+      tone: high > 0 ? "text-[var(--sev-high)]" : "text-foreground",
     },
   ];
 
   return (
     <section
-      aria-labelledby="dashboard-hero-heading"
-      className="relative mt-10 overflow-hidden border border-border bg-card/40"
+      aria-label="Workspace stats"
+      className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
-      <div aria-hidden className="absolute inset-0 grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
-      <div aria-hidden className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-
-      <div className="relative grid gap-8 p-6 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-10 md:p-10">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 border border-border bg-background/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
-            <Terminal className="h-3.5 w-3.5" aria-hidden /> // command · new target
-          </div>
-          <h2
-            id="dashboard-hero-heading"
-            className="mt-5 font-display text-3xl leading-[1.05] tracking-tight md:text-5xl"
-          >
-            Add a target.<br />
-            <em className="text-primary">Get receipts in 2 minutes.</em>
-          </h2>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground md:text-base">
-            Paste any public URL. VibeSafely runs an outside-in scan and hands you
-            severity-ranked findings with paste-ready fix prompts.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              to="/scans/new"
-              className="inline-flex items-center gap-2 border border-primary bg-primary px-5 py-3 font-mono text-[13px] font-medium text-primary-foreground transition hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" /> New scan
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              to="/protect"
-              className="inline-flex items-center gap-2 border border-border bg-background/60 px-4 py-3 font-mono text-[13px] transition-colors hover:border-primary hover:text-primary"
-            >
-              <Lock className="h-4 w-4" /> Continuous Protection
-            </Link>
-          </div>
-          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            <Zap className="mr-1 inline h-3 w-3 text-primary" aria-hidden />
-            no install · no card · read-only
-          </p>
-        </div>
-
+      {cards.map(({ k, v, note, Icon, tone }) => (
         <div
-          role="list"
-          aria-label="Workspace scan stats"
-          className="grid grid-cols-3 gap-px overflow-hidden border border-border bg-border"
+          key={k}
+          className="aurora-edge relative overflow-hidden rounded-2xl border border-border bg-card/50 p-5 backdrop-blur-sm"
         >
-          {stats.map((s) => (
-            <div
-              key={s.k}
-              role="listitem"
-              className="min-w-0 bg-background px-3 py-5 text-center md:px-4 md:py-6"
-            >
-              <div className={`truncate font-display text-2xl tracking-tight md:text-4xl ${s.tone}`}>
-                {s.v}
-              </div>
-              <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground md:text-[11px]">
-                {s.k}
-              </div>
-            </div>
-          ))}
+          <span
+            aria-hidden
+            className="aurora-drift pointer-events-none absolute inset-0 bg-[image:var(--gradient-aurora-soft)] opacity-60"
+          />
+          <div className="relative flex items-start justify-between gap-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              {k}
+            </p>
+            <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          </div>
+          <p className={`relative mt-3 font-display text-4xl tracking-tight ${tone}`}>
+            {loading ? "—" : v}
+          </p>
+          <p className="relative mt-2 text-[13px] text-muted-foreground">{note}</p>
         </div>
-      </div>
+      ))}
     </section>
   );
 }
