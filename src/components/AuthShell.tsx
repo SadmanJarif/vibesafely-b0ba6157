@@ -122,8 +122,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
           className={`flex-1 overflow-y-auto py-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
           aria-label="Primary"
         >
-          {groups.map((group) => (
-            <div key={group.label} className={collapsed ? "mb-3" : "mb-6"}>
+          {groups.map((group, gi) => (
+            <div key={group.label} className={collapsed ? "mb-2" : "mb-6"}>
+              {collapsed && gi > 0 && (
+                <div aria-hidden className="mx-3 mb-2 h-px bg-border/60" />
+              )}
               <div
                 aria-hidden={collapsed}
                 className={`mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
@@ -134,10 +137,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               >
                 {group.label}
               </div>
-              {collapsed && (
-                <div aria-hidden className="mx-3 mb-3 h-px bg-border/60" />
-              )}
-              <div className="flex flex-col gap-1">
+              <div className={`flex flex-col ${collapsed ? "gap-1.5" : "gap-1"}`}>
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -145,13 +145,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to as "/dashboard"}
                       title={collapsed ? item.label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-lg py-2.5 text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "justify-center px-0" : "px-3"}`}
+                      className={`group relative flex items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "h-11 w-11 mx-auto justify-center px-0" : "px-3 py-2.5"}`}
                       activeProps={{
                         className:
                           "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
                       }}
                     >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                      <Icon
+                        className={`shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "h-[18px] w-[18px]" : "h-4 w-4"}`}
+                        aria-hidden
+                      />
                       <span
                         aria-hidden={collapsed}
                         className={`truncate transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
