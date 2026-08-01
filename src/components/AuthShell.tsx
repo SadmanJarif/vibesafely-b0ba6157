@@ -119,17 +119,20 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav
-          className={`flex-1 overflow-y-auto py-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden py-[clamp(6px,1.4vh,16px)] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
           aria-label="Primary"
         >
           {groups.map((group, gi) => (
-            <div key={group.label} className={collapsed ? "mb-2" : "mb-6"}>
+            <div
+              key={group.label}
+              className={collapsed ? "mb-[clamp(4px,1vh,10px)]" : "mb-[clamp(8px,2.2vh,24px)]"}
+            >
               {collapsed && gi > 0 && (
-                <div aria-hidden className="mx-3 mb-2 h-px bg-border/60" />
+                <div aria-hidden className="mx-3 mb-[clamp(4px,1vh,10px)] h-px bg-border/60" />
               )}
               <div
                 aria-hidden={collapsed}
-                className={`mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                className={`mb-[clamp(2px,0.8vh,8px)] px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                   collapsed
                     ? "mb-0 h-0 overflow-hidden opacity-0"
                     : "h-[14px] opacity-100"
@@ -137,7 +140,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               >
                 {group.label}
               </div>
-              <div className={`flex flex-col ${collapsed ? "gap-1.5" : "gap-1"}`}>
+              <div className="flex flex-col gap-[clamp(2px,0.6vh,6px)]">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -145,7 +148,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to as "/dashboard"}
                       title={collapsed ? item.label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "h-11 w-11 mx-auto justify-center px-0" : "px-3 py-2.5"}`}
+                      className={`group relative flex h-[clamp(34px,5vh,44px)] items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,5vh,44px)] justify-center px-0" : "px-3"}`}
                       activeProps={{
                         className:
                           "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
