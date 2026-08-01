@@ -11,99 +11,217 @@ import {
   Activity,
   Shield,
   Radar,
+  ChevronsLeft,
+  ChevronsRight,
+  Settings,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { logSession } from "@/lib/admin-extras.functions";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 type NavItem = { to: string; label: string; icon: typeof ScanSearch };
 
-const items: NavItem[] = [
+const workspaceItems: NavItem[] = [
   { to: "/dashboard", label: "Scans", icon: ScanSearch },
-  { to: "/scans/new", label: "New", icon: Zap },
+  { to: "/scans/new", label: "New scan", icon: Zap },
   { to: "/monitoring", label: "Monitor", icon: Radar },
   { to: "/protect", label: "Protect", icon: Lock },
   { to: "/status", label: "Status", icon: Activity },
+];
+
+const accountItems: NavItem[] = [
   { to: "/billing", label: "Billing", icon: CreditCard },
   { to: "/refer", label: "Refer", icon: Gift },
   { to: "/settings", label: "Account", icon: User },
 ];
 
+const STORAGE_KEY = "vs-sidebar-collapsed";
+
 export function AuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const logFn = useServerFn(logSession);
   const loggedRef = useRef(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
+  }, []);
+
   useEffect(() => {
     if (loggedRef.current) return;
     loggedRef.current = true;
     logFn().catch(() => void 0);
   }, [logFn]);
+
+  function toggle() {
+    setCollapsed((c) => {
+      localStorage.setItem(STORAGE_KEY, c ? "0" : "1");
+      return !c;
+    });
+  }
+
   async function signOut() {
     await supabase.auth.signOut();
     router.navigate({ to: "/" });
   }
 
-  const navItems: NavItem[] = isAdmin
-    ? [...items, { to: "/admin", label: "Admin", icon: Shield }]
-    : items;
+  const email = user?.email ?? "";
+  const initial = (email[0] ?? "?").toUpperCase();
+
+  const groups: { label: string; items: NavItem[] }[] = [
+    { label: "Workspace", items: workspaceItems },
+    {
+      label: "Account",
+      items: isAdmin
+        ? [...accountItems, { to: "/admin", label: "Admin", icon: Shield }]
+        : accountItems,
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 z-30 flex w-20 flex-col items-center justify-between border-r border-border bg-card/40 py-6">
-        <div className="flex flex-col items-center gap-8">
+      <aside
+        className="fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border bg-card/40 transition-[width] duration-200"
+        style={{ width: collapsed ? "5rem" : "16rem" }}
+      >
+        <div
+          className={`flex items-center gap-2 border-b border-border/70 px-4 py-4 ${collapsed ? "justify-center" : ""}`}
+        >
           <Link
             to="/dashboard"
             aria-label="VibeSafely home"
-            className="group flex flex-col items-center gap-1"
+            className="flex min-w-0 items-center gap-2"
           >
             <span
               aria-hidden
-              className="grid h-10 w-10 place-items-center rounded-sm border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary transition-colors group-hover:bg-primary/20"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
             >
               //
             </span>
-            <span aria-hidden className="font-mono text-[9px] tracking-tight text-foreground/80">
-              vibesafely<span className="text-primary">.</span>
-            </span>
+            {!collapsed && (
+              <span className="truncate font-mono text-sm font-semibold tracking-tight">
+                vibesafely<span className="text-primary">.</span>
+              </span>
+            )}
           </Link>
-          <nav className="flex flex-col items-center gap-2" aria-label="Primary">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to as "/dashboard"}
-                  className="group flex w-14 flex-col items-center gap-1 border border-transparent px-1 py-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  activeProps={{
-                    className:
-                      "border-primary/50 bg-primary/10 text-primary",
-                  }}
-                >
-                  <Icon className="h-4 w-4" aria-hidden />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
         </div>
-        <button
-          type="button"
-          onClick={signOut}
-          aria-label="Sign out"
-          className="flex w-14 flex-col items-center gap-1 px-1 py-2 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
+        <nav
+          className="flex-1 overflow-y-auto px-3 py-4"
+          aria-label="Primary"
         >
-          <LogOut className="h-4 w-4" aria-hidden />
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
-            Logout
-          </span>
-        </button>
+          {groups.map((group) => (
+            <div key={group.label} className="mb-6">
+              {!collapsed && (
+                <div className="mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+                  {group.label}
+                </div>
+              )}
+              <div className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to as "/dashboard"}
+                      title={collapsed ? item.label : undefined}
+                      className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-0" : ""}`}
+                      activeProps={{
+                        className:
+                          "bg-primary/10 text-primary before:absolute before:left-0 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-primary",
+                      }}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="border-t border-border/70 p-3">
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center" : ""}`}
+                aria-label="Account menu"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 font-mono text-xs font-bold text-primary">
+                  {initial}
+                </span>
+                {!collapsed && (
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-medium">{email}</span>
+                    <span className="block font-mono text-[10px] text-muted-foreground">
+                      view account
+                    </span>
+                  </span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent side="right" align="end" className="w-60 p-2">
+              <div className="px-2 py-1.5">
+                <div className="text-xs font-semibold">Signed in as</div>
+                <div className="truncate font-mono text-[11px] text-primary">{email}</div>
+              </div>
+              <div className="my-1 h-px bg-border" />
+              <Link
+                to="/settings"
+                className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              >
+                <Settings className="h-4 w-4" aria-hidden /> Account settings
+              </Link>
+              <Link
+                to="/billing"
+                className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              >
+                <CreditCard className="h-4 w-4" aria-hidden /> Billing
+              </Link>
+              <button
+                type="button"
+                onClick={signOut}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+              >
+                <LogOut className="h-4 w-4" aria-hidden /> Sign out
+              </button>
+            </PopoverContent>
+          </Popover>
+
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className={`mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-0" : ""}`}
+          >
+            {collapsed ? (
+              <ChevronsRight className="h-4 w-4" aria-hidden />
+            ) : (
+              <>
+                <ChevronsLeft className="h-4 w-4" aria-hidden />
+                <span className="font-mono uppercase tracking-[0.14em]">Collapse</span>
+              </>
+            )}
+          </button>
+        </div>
       </aside>
-      <div className="pl-20">{children}</div>
+      <div
+        className="transition-[padding] duration-200"
+        style={{ paddingLeft: collapsed ? "5rem" : "16rem" }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
