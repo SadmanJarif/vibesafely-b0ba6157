@@ -4,7 +4,19 @@ import { useServerFn } from "@tanstack/react-start";
 import { RouteError } from "@/components/RouteError";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, Globe, Loader2, Lock, Plus, ShieldCheck, Terminal, Trash2, X, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Crosshair,
+  Globe,
+  Loader2,
+  Lock,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  X,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 import { deleteScan, deleteScans, listMyScans } from "@/lib/scans.functions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -199,43 +211,42 @@ function Dashboard() {
   });
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-8 py-12">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden />
-            workspace · live
-          </div>
-          <h1 className="mt-3 font-display text-4xl tracking-tight">Dashboard</h1>
-          <p className="mt-2 font-mono text-sm text-muted-foreground">
-            View and manage your security scans
+    <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+      <header className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl tracking-tight sm:text-5xl">Workspace</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Run scans, review findings, and track fixes across your apps.
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/protect"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-2.5 text-[13px] transition-colors hover:border-primary/60 hover:text-primary"
+          >
+            <Lock className="h-4 w-4" />
+            Continuous Protection
+          </Link>
+          <Link
+            to="/scans/new"
+            className="aurora-drift inline-flex items-center gap-2 rounded-full bg-[image:var(--gradient-aurora)] px-4 py-2.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            New scan
+          </Link>
         </div>
       </header>
 
-      <DashboardHero scans={scans} loading={isLoading} />
+      <KpiGrid scans={scans} loading={isLoading} />
 
       <ProjectsSection scans={scans} loading={isLoading} />
 
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/protect"
-              className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2 font-mono text-[13px] transition-colors hover:border-primary hover:text-primary"
-            >
-              <Lock className="h-4 w-4" />
-              Continuous Protection
-            </Link>
-            <Link
-              to="/scans/new"
-              className="inline-flex items-center gap-2 border border-primary/60 bg-primary/10 px-4 py-2 font-mono text-[13px] text-primary transition-colors hover:bg-primary/20"
-            >
-              <Plus className="h-4 w-4" />
-              New Scan
-            </Link>
-          </div>
+          <h2 className="font-display text-2xl tracking-tight">Recent scans</h2>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            {scans.length} total
+          </span>
         </div>
 
         {isLoading ? (
