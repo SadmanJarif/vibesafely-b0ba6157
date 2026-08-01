@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { logSession } from "@/lib/admin-extras.functions";
+import { unreadCount } from "@/lib/notifications.functions";
 import {
   Popover,
   PopoverContent,
