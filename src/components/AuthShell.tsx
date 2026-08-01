@@ -89,19 +89,19 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       <aside
         className="fixed inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-border bg-card/40 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ width: collapsed ? "5rem" : "16rem" }}
+        style={{ width: collapsed ? "4.5rem" : "16rem" }}
       >
         <div
-          className={`flex items-center gap-2 border-b border-border/70 py-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "justify-center px-4" : "px-4"}`}
+          className={`flex items-center gap-2 border-b border-border/70 py-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "justify-center px-2" : "px-4"}`}
         >
           <Link
             to="/dashboard"
             aria-label="VibeSafely home"
-            className="flex min-w-0 items-center gap-2"
+            className={`flex min-w-0 items-center gap-2 ${collapsed ? "justify-center" : ""}`}
           >
             <span
               aria-hidden
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/60 bg-primary/10 font-mono text-[13px] font-bold text-primary"
             >
               //
             </span>
@@ -119,21 +119,24 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav
-          className="flex-1 overflow-y-auto px-3 py-4"
+          className={`flex-1 overflow-y-auto py-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "px-2" : "px-3"}`}
           aria-label="Primary"
         >
           {groups.map((group) => (
-            <div key={group.label} className="mb-6">
+            <div key={group.label} className={collapsed ? "mb-3" : "mb-6"}>
               <div
                 aria-hidden={collapsed}
                 className={`mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                   collapsed
-                    ? "h-0 overflow-hidden opacity-0"
+                    ? "mb-0 h-0 overflow-hidden opacity-0"
                     : "h-[14px] opacity-100"
                 }`}
               >
                 {group.label}
               </div>
+              {collapsed && (
+                <div aria-hidden className="mx-3 mb-3 h-px bg-border/60" />
+              )}
               <div className="flex flex-col gap-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
