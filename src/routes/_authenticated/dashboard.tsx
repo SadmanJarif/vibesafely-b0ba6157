@@ -215,8 +215,6 @@ function Dashboard() {
 
       <DashboardHero scans={scans} loading={isLoading} />
 
-      <ProjectsSection scans={scans} loading={isLoading} />
-
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
