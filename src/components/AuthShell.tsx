@@ -149,7 +149,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <span
               aria-hidden={collapsed}
               className={`truncate text-sm font-bold tracking-tight transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                collapsed ? "w-0 -translate-x-1 opacity-0" : "w-auto opacity-100"
+                collapsed ? "w-0 overflow-hidden -translate-x-1 opacity-0" : "w-auto opacity-100"
               }`}
             >
               vibesafely<span className="text-primary">.</span>
@@ -228,7 +228,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to as "/dashboard"}
                       title={collapsed ? item.label : undefined}
-                      className={`group relative flex h-[clamp(34px,5vh,44px)] items-center gap-3 rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto h-[clamp(34px,4.6vh,40px)] w-[clamp(34px,4.6vh,40px)] justify-center rounded-lg px-0" : "px-3"}`}
+                      className={`group relative flex h-[clamp(34px,5vh,44px)] items-center rounded-xl text-sm text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto h-[clamp(34px,4.6vh,40px)] w-[clamp(34px,4.6vh,40px)] justify-center gap-0 rounded-lg px-0" : "gap-3 px-3"}`}
                       activeProps={{
                         className:
                           collapsed
@@ -244,7 +244,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                         aria-hidden={collapsed}
                         className={`truncate transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                           collapsed
-                            ? "w-0 -translate-x-1 opacity-0"
+                            ? "w-0 overflow-hidden -translate-x-1 opacity-0"
                             : "w-auto translate-x-0 opacity-100"
                         }`}
                       >
@@ -263,7 +263,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`flex h-[clamp(36px,5vh,46px)] items-center gap-2 rounded-xl text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,4.6vh,40px)] justify-center px-0" : "w-full px-2"}`}
+                className={`flex h-[clamp(36px,5vh,46px)] items-center rounded-xl text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto w-[clamp(34px,4.6vh,40px)] justify-center gap-0 px-0" : "w-full gap-2 px-2"}`}
                 aria-label="Account menu"
                 title={collapsed ? email : undefined}
               >
@@ -273,7 +273,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 <span
                   aria-hidden={collapsed}
                   className={`min-w-0 flex-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                    collapsed ? "w-0 flex-none -translate-x-1 opacity-0" : "opacity-100"
+                    collapsed ? "w-0 flex-none overflow-hidden -translate-x-1 opacity-0" : "opacity-100"
                   }`}
                 >
                   <span className="block truncate text-xs font-medium">{email}</span>
@@ -316,7 +316,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             onClick={toggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className={`mt-[clamp(2px,0.6vh,6px)] flex h-[clamp(32px,4.4vh,40px)] items-center gap-2 rounded-xl text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto mt-[clamp(4px,1vh,10px)] w-[clamp(34px,4.6vh,40px)] justify-center px-0" : "w-full px-3"}`}
+            className={`mt-[clamp(2px,0.6vh,6px)] flex h-[clamp(32px,4.4vh,40px)] items-center rounded-xl text-xs text-muted-foreground transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${collapsed ? "mx-auto mt-[clamp(4px,1vh,10px)] w-[clamp(34px,4.6vh,40px)] justify-center gap-0 px-0" : "w-full gap-2 px-3"}`}
           >
             <ChevronsLeft
               className={`shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${collapsed ? "h-[18px] w-[18px] rotate-180" : "h-4 w-4"}`}
