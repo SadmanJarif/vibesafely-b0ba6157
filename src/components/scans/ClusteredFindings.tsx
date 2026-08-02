@@ -70,20 +70,20 @@ function ClusterSection({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={`${headingId}-body`}
-        className="flex w-full items-center gap-3 border-b border-border px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 text-left sm:flex-nowrap sm:px-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Layers className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+        <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <SeverityPill severity={severity} />
-        <h3 id={headingId} className="min-w-0 flex-1 truncate font-display text-lg tracking-tight">
+        <h3 id={headingId} className="min-w-0 flex-1 basis-full font-display text-base tracking-tight sm:basis-auto sm:truncate sm:text-lg">
           {title}
         </h3>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
           {findings.length} finding{findings.length === 1 ? "" : "s"}
         </span>
         <ChevronDown
           aria-hidden
           className={
-            "h-4 w-4 text-muted-foreground transition-transform " +
+            "ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform sm:ml-0 " +
             (open ? "rotate-180" : "")
           }
         />
