@@ -199,7 +199,7 @@ function Dashboard() {
   });
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-8 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 border border-border bg-card/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -278,7 +278,7 @@ function Dashboard() {
               <motion.li
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
-                className="group/row relative flex items-stretch gap-3"
+                className="group/row relative flex min-w-0 items-stretch gap-2 sm:gap-3"
               >
                 <div className="flex items-start pt-6">
                   {isSelectable(s.status) ? (
@@ -297,12 +297,12 @@ function Dashboard() {
                     </span>
                   )}
                 </div>
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                 <Link
                   to="/scans/$id"
                   params={{ id: s.id }}
                   aria-label={`View scan of ${hostOf(s.url)} — ${s.type}, ${s.status}`}
-                  className="group relative block overflow-hidden border border-border bg-card/60 p-6 pr-14 outline-none transition-all hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="group relative block overflow-hidden border border-border bg-card/60 p-4 pr-12 outline-none transition-all sm:p-6 sm:pr-14 hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {/* corner ticks — panel accent */}
                   <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
@@ -324,11 +324,11 @@ function Dashboard() {
                         : "bg-primary/40"
                     }`}
                   />
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-2 font-mono text-base">
-                      <Globe className="h-4 w-4 text-muted-foreground" aria-hidden />
-                      <span>{hostOf(s.url)}</span>
-                      <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2 font-mono text-sm sm:text-base">
+                      <Globe className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 break-all">{hostOf(s.url)}</span>
+                      <span className="shrink-0 rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                         {s.type}
                       </span>
                     </div>
