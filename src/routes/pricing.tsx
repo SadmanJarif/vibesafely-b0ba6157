@@ -395,8 +395,8 @@ function PlanComparison() {
           </thead>
           <tbody>
             {COMPARE_GROUPS.map((group) => (
-              <>
-                <tr key={`${group.title}-header`} className="border-b border-border/70 bg-background/40">
+              <Fragment key={group.title}>
+                <tr className="border-b border-border/70 bg-background/40">
                   <th
                     colSpan={4}
                     scope="colgroup"
@@ -426,7 +426,7 @@ function PlanComparison() {
                     ))}
                   </tr>
                 ))}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>
