@@ -62,12 +62,12 @@ function SecurityAuditPage() {
           </div>
           <h2 className="mt-1 font-display text-2xl">Fixes applied by admins</h2>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Input
             placeholder="Search finding, admin, scanner…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="w-72"
+            className="w-full min-w-0 sm:w-72"
           />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -88,7 +88,7 @@ function SecurityAuditPage() {
           No audit entries yet.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-md border border-border bg-card">
+        <div className="overflow-x-auto rounded-md border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-secondary/40 text-left font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
               <tr>

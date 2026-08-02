@@ -30,13 +30,13 @@ function SettingsPage() {
           <div className="border-b border-border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             identity
           </div>
-          <dl className="grid grid-cols-[140px_1fr] gap-y-4 p-6 text-sm">
+          <dl className="grid grid-cols-1 gap-y-4 p-4 text-sm sm:grid-cols-[140px_minmax(0,1fr)] sm:p-6">
             <dt className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">email</dt>
-            <dd className="font-mono">{user?.email}</dd>
+            <dd className="min-w-0 break-all font-mono">{user?.email}</dd>
             <dt className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">user id</dt>
-            <dd className="font-mono text-xs text-muted-foreground break-all">{user?.id}</dd>
+            <dd className="min-w-0 break-all font-mono text-xs text-muted-foreground">{user?.id}</dd>
             <dt className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">roles</dt>
-            <dd className="flex flex-wrap gap-1.5">
+            <dd className="flex min-w-0 flex-wrap gap-1.5">
               {(roles.length ? roles : ["user"]).map((r) => (
                 <span key={r} className="border border-border bg-background px-2 py-0.5 font-mono text-[11px]">{r}</span>
               ))}
