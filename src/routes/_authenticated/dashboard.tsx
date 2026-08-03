@@ -458,7 +458,7 @@ function BulkBar({
   const active = selectedCount > 0;
   return (
     <div
-      className={`mt-6 flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5 font-mono text-[12px] transition-colors ${
+      className={`mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-mono text-[12px] shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-colors ${
         active
           ? "border-primary/60 bg-primary/5 text-foreground"
           : "border-border bg-card/40 text-muted-foreground"
@@ -496,7 +496,7 @@ function BulkBar({
           type="button"
           onClick={onDelete}
           disabled={!active || busy}
-          className="inline-flex items-center gap-1.5 border border-destructive/50 bg-destructive/10 px-3 py-1 text-destructive transition-colors hover:bg-destructive/20 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-destructive transition-colors hover:bg-destructive/20 disabled:pointer-events-none disabled:opacity-40"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
           Delete selected
@@ -523,7 +523,7 @@ function DeleteScanButton({
           type="button"
           aria-label={`Delete scan of ${host}`}
           disabled={disabled}
-          className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center border border-border bg-background/70 text-muted-foreground opacity-0 transition-opacity hover:border-destructive/60 hover:text-destructive focus-visible:opacity-100 group-hover/row:opacity-100 disabled:pointer-events-none disabled:opacity-30"
+          className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-xl border border-border bg-background/80 text-muted-foreground shadow-sm opacity-0 transition-all duration-300 hover:border-destructive/60 hover:text-destructive focus-visible:opacity-100 group-hover/row:opacity-100 disabled:pointer-events-none disabled:opacity-0"
         >
           {disabled ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         </button>
