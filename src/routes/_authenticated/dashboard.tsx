@@ -322,6 +322,8 @@ function Dashboard() {
           </div>
         </div>
 
+        {!isLoading && scans.length > 0 && <ScanLegend />}
+
         {isLoading ? (
           <div
             className="mt-6 space-y-4"
