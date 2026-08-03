@@ -187,6 +187,7 @@ function ScanLegend() {
   );
 }
 
+function Dashboard() {
   const listFn = useServerFn(listMyScans);
   const deleteFn = useServerFn(deleteScan);
   const deleteManyFn = useServerFn(deleteScans);
