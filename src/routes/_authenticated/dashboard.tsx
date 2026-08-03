@@ -159,7 +159,34 @@ function ScanLegend() {
         </span>
         {LEGEND_SEV.map((s) => (
           <span
-            key={s============
+            key={s.key}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] capitalize text-foreground"
+          >
+            <span
+              aria-hidden
+              className="h-4 w-[3px] rounded-full"
+              style={{ backgroundColor: s.color }}
+            />
+            {s.label}
+          </span>
+        ))}
+      </div>
+
+      <div className="hidden h-4 w-px bg-border md:block" aria-hidden />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          Status
+        </span>
+        <StatusChip status="complete" />
+        <StatusChip status="running" />
+        <StatusChip status="error" />
+        <StatusChip status="pending" />
+      </div>
+    </div>
+  );
+}
+
   const listFn = useServerFn(listMyScans);
   const deleteFn = useServerFn(deleteScan);
   const deleteManyFn = useServerFn(deleteScans);
