@@ -75,26 +75,54 @@ function SeverityChips({ counts, status }: { counts?: SeverityCounts; status: st
   if (status === "error") {
     return <span className="font-mono text-[11px] text-destructive">• Scan failed</span>;
   }
-  if (!counts) return <span className="font-mono text-[11px] text-primary">• No open issues</span>;
+  const clean = (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-[11px] text-primary">
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      no open issues
+    </span>
+  );
+  if (!counts) return clean;
   const shown = SEV_ORDER.filter((k) => counts[k] > 0);
-  if (shown.length === 0) {
-    return <span className="font-mono text-[11px] text-primary">• No open issues</span>;
-  }
-  const [first, ...rest] = shown;
-  const restTotal = rest.reduce((n, k) => n + counts[k], 0);
+  if (shown.length === 0) return clean;
   return (
-    <span className="flex items-center gap-3 font-mono text-[11px]">
-      <span className={`inline-flex items-center gap-1.5 ${SEV_STYLE[first]}`}>
-        <span className="h-1.5 w-1.5 rounded-full bg-current" />
-        {counts[first]} {first[0].toUpperCase() + first.slice(1)}
-      </span>
-      {restTotal > 0 && (
-        <span className="text-muted-foreground">
-          +{restTotal} {rest.length === 1 ? rest[0] : "more"}
+    <span className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+      {shown.slice(0, 3).map((k) => (
+        <span
+          key={k}
+          className={`inline-flex items-center gap-1.5 rounded-full border border-current/25 bg-current/10 px-2.5 py-1 ${SEV_STYLE[k]}`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          {counts[k]} {k}
+        </span>
+      ))}
+      {shown.length > 3 && (
+        <span className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-muted-foreground">
+          +{shown.slice(3).reduce((n, k) => n + counts[k], 0)} more
         </span>
       )}
     </span>
   );
+}
+
+// Each row gets a slightly different accent so the list reads as distinct
+// cards: worst severity wins, otherwise we cycle a calm palette by index.
+const CALM_ACCENTS = [
+  "var(--primary)",
+  "var(--sev-info)",
+  "oklch(0.72 0.13 195)",
+  "oklch(0.74 0.14 285)",
+];
+function accentFor(
+  s: { status: string; severity_counts?: SeverityCounts | null },
+  i: number,
+) {
+  if (s.status === "error") return "var(--destructive)";
+  if (s.status === "running" || s.status === "pending") return "var(--primary)";
+  const c = s.severity_counts;
+  if ((c?.critical ?? 0) > 0) return "var(--sev-critical)";
+  if ((c?.high ?? 0) > 0) return "var(--sev-high)";
+  if ((c?.medium ?? 0) > 0) return "var(--sev-medium)";
+  return CALM_ACCENTS[i % CALM_ACCENTS.length];
 }
 
 function fmtDate(iso: string | null | undefined) {
