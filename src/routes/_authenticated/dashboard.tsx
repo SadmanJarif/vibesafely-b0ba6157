@@ -134,7 +134,32 @@ function hostOf(url: string) {
   try { return new URL(url).host; } catch { return url; }
 }
 
-function Dashboard() {
+const LEGEND_SEV: { key: keyof SeverityCounts; label: string; color: string }[] = [
+  { key: "critical", label: "Critical", color: "var(--sev-critical)" },
+  { key: "high", label: "High", color: "var(--sev-high)" },
+  { key: "medium", label: "Medium", color: "var(--sev-medium)" },
+  { key: "low", label: "Low", color: "var(--muted-foreground)" },
+  { key: "info", label: "Info", color: "var(--sev-info)" },
+];
+
+function ScanLegend() {
+  return (
+    <div
+      className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-border bg-card/60 px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.22)]"
+      aria-label="Scan color and severity legend"
+    >
+      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+        <Info className="h-3.5 w-3.5" aria-hidden />
+        Key
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          Severity
+        </span>
+        {LEGEND_SEV.map((s) => (
+          <span
+            key={s============
   const listFn = useServerFn(listMyScans);
   const deleteFn = useServerFn(deleteScan);
   const deleteManyFn = useServerFn(deleteScans);
