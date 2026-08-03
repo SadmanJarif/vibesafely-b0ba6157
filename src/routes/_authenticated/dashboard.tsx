@@ -245,7 +245,12 @@ function Dashboard() {
 
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
+          <div className="flex items-baseline gap-3">
+            <h2 className="font-display text-2xl tracking-tight">Your scans</h2>
+            <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              {scans.length} total
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/protect"
@@ -302,18 +307,20 @@ function Dashboard() {
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
             className="mt-6 space-y-4"
           >
-            {scans.map((s) => (
+            {scans.map((s, i) => (
               <motion.li
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
-                className="group/row relative flex min-w-0 items-stretch gap-2 sm:gap-3"
+                className="group/row relative flex min-w-0 items-center gap-3 sm:gap-4"
+                style={{ ["--accent" as any]: accentFor(s, i) }}
               >
-                <div className="flex items-start pt-6">
+                <div className="flex items-center">
                   {isSelectable(s.status) ? (
                     <Checkbox
                       checked={selected.has(s.id)}
                       onCheckedChange={() => toggleOne(s.id)}
                       aria-label={`Select scan of ${hostOf(s.url)}`}
+                      className="rounded-full"
                     />
                   ) : (
                     <span
@@ -330,47 +337,52 @@ function Dashboard() {
                   to="/scans/$id"
                   params={{ id: s.id }}
                   aria-label={`View scan of ${hostOf(s.url)} — ${s.type}, ${s.status}`}
-                  className="group relative block overflow-hidden border border-border bg-card/60 p-4 pr-12 outline-none transition-all sm:p-6 sm:pr-14 hover:border-primary/60 hover:bg-card hover:shadow-[0_0_0_1px_var(--primary)/40,0_20px_60px_-30px_color-mix(in_oklab,var(--primary)_50%,transparent)] focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="group relative block overflow-hidden rounded-2xl border border-border bg-card/60 p-4 pr-14 shadow-[0_1px_2px_rgba(0,0,0,0.28)] outline-none transition-all duration-300 sm:p-5 sm:pr-16 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--accent)_45%,transparent)] hover:bg-card hover:shadow-[0_18px_40px_-24px_color-mix(in_oklab,var(--accent)_65%,transparent)] focus-visible:border-[var(--accent)] focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  {/* corner ticks — panel accent */}
-                  <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute right-0 top-0 h-3 w-3 border-r border-t border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute left-0 bottom-0 h-3 w-3 border-l border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-                  <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-primary/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-                  {/* left rail severity accent */}
+                  {/* left rail accent */}
                   <span
                     aria-hidden
-                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] ${
-                      s.status === "running" || s.status === "pending"
-                        ? "bg-primary/60 animate-pulse"
-                        : s.status === "error"
-                        ? "bg-destructive/60"
-                        : (s.severity_counts?.critical ?? 0) > 0
-                        ? "bg-[var(--sev-critical)]/70"
-                        : (s.severity_counts?.high ?? 0) > 0
-                        ? "bg-[var(--sev-high)]/70"
-                        : "bg-primary/40"
+                    className={`pointer-events-none absolute left-0 top-0 h-full w-[3px] bg-[var(--accent)] opacity-80 transition-all duration-300 group-hover:w-[4px] group-hover:opacity-100 ${
+                      s.status === "running" || s.status === "pending" ? "animate-pulse" : ""
                     }`}
                   />
-                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2 font-mono text-sm sm:text-base">
-                      <Globe className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="min-w-0 break-all">{hostOf(s.url)}</span>
-                      <span className="shrink-0 rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                        {s.type}
+                  {/* accent wash on hover */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, color-mix(in oklab, var(--accent) 10%, transparent), transparent 55%)",
+                    }}
+                  />
+                  <div className="relative flex min-w-0 flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-background/60 text-muted-foreground transition-colors duration-300 group-hover:border-[color-mix(in_oklab,var(--accent)_45%,transparent)] group-hover:text-[var(--accent)]"
+                      >
+                        <Globe className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block min-w-0 break-all font-display text-base tracking-tight sm:text-lg">
+                          {hostOf(s.url)}
+                        </span>
+                        <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                          {s.type}
+                        </span>
                       </span>
                     </div>
                     <StatusChip status={s.status} />
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[12px] text-muted-foreground">
-                    <span>Created: <span className="text-foreground/80">{fmtDate(s.created_at)}</span></span>
-                    <span>Completed: <span className="text-foreground/80">{fmtDate(s.finished_at)}</span></span>
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <SeverityChips counts={s.severity_counts} status={s.status} />
-                    <span className="inline-flex items-center gap-1 font-mono text-[12px] text-primary opacity-80 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                      View details <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] text-muted-foreground">
+                      <span>Started {fmtDate(s.created_at)}</span>
+                      <span>Finished {fmtDate(s.finished_at)}</span>
+                      <span className="inline-flex items-center gap-1 text-[var(--accent)] opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        View <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
                   </div>
                 </Link>
                 <DeleteScanButton
