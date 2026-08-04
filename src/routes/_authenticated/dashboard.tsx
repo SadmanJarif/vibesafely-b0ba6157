@@ -21,6 +21,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useMemo, useState } from "react";
+import {
+  SEVERITY_LABEL,
+  SEVERITY_ORDER,
+  SEVERITY_TEXT,
+  SEVERITY_VAR,
+  STATUS_CHIP,
+  STATUS_LABEL,
+  accentForScan,
+  toStatusKey,
+} from "@/lib/severity-colors";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -41,29 +51,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 type SeverityCounts = { critical: number; high: number; medium: number; low: number; info: number };
 
-const SEV_ORDER: Array<keyof SeverityCounts> = ["critical", "high", "medium", "low", "info"];
-const SEV_STYLE: Record<keyof SeverityCounts, string> = {
-  critical: "text-[var(--sev-critical)]",
-  high: "text-[var(--sev-high)]",
-  medium: "text-[var(--sev-medium)]",
-  low: "text-muted-foreground",
-  info: "text-[var(--sev-info)]",
-};
+const SEV_ORDER = SEVERITY_ORDER;
+const SEV_STYLE = SEVERITY_TEXT;
 
 function StatusChip({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    complete: "border-primary/50 bg-primary/10 text-primary",
-    running: "border-primary/50 bg-primary/10 text-primary animate-pulse",
-    pending: "border-border bg-muted/40 text-muted-foreground",
-    error: "border-destructive/50 bg-destructive/10 text-destructive",
-    cancelled: "border-border bg-muted/40 text-muted-foreground",
-  };
-  const label = status === "complete"
-    ? "Completed"
-    : status.charAt(0).toUpperCase() + status.slice(1);
+  const key = toStatusKey(status);
   return (
-    <span className={`rounded-full border px-3 py-0.5 font-mono text-[11px] ${map[status] ?? map.pending}`}>
-      {label}
+    <span className={`rounded-full border px-3 py-0.5 font-mono text-[11px] ${STATUS_CHIP[key]}`}>
+      {STATUS_LABEL[key]}
     </span>
   );
 }
@@ -104,25 +99,10 @@ function SeverityChips({ counts, status }: { counts?: SeverityCounts; status: st
   );
 }
 
-// Each row gets a slightly different accent so the list reads as distinct
-// cards: worst severity wins, otherwise we cycle a calm palette by index.
-const CALM_ACCENTS = [
-  "var(--primary)",
-  "var(--sev-info)",
-  "oklch(0.72 0.13 195)",
-  "oklch(0.74 0.14 285)",
-];
-function accentFor(
-  s: { status: string; severity_counts?: SeverityCounts | null },
-  i: number,
-) {
-  if (s.status === "error") return "var(--destructive)";
-  if (s.status === "running" || s.status === "pending") return "var(--primary)";
-  const c = s.severity_counts;
-  if ((c?.critical ?? 0) > 0) return "var(--sev-critical)";
-  if ((c?.high ?? 0) > 0) return "var(--sev-high)";
-  if ((c?.medium ?? 0) > 0) return "var(--sev-medium)";
-  return CALM_ACCENTS[i % CALM_ACCENTS.length];
+// Accent per scan card comes from the shared mapping so a severity/status
+// always renders in the same color everywhere in the app.
+function accentFor(s: { status: string; severity_counts?: SeverityCounts | null }) {
+  return accentForScan(s);
 }
 
 function fmtDate(iso: string | null | undefined) {
@@ -134,13 +114,11 @@ function hostOf(url: string) {
   try { return new URL(url).host; } catch { return url; }
 }
 
-const LEGEND_SEV: { key: keyof SeverityCounts; label: string; color: string }[] = [
-  { key: "critical", label: "Critical", color: "var(--sev-critical)" },
-  { key: "high", label: "High", color: "var(--sev-high)" },
-  { key: "medium", label: "Medium", color: "var(--sev-medium)" },
-  { key: "low", label: "Low", color: "var(--muted-foreground)" },
-  { key: "info", label: "Info", color: "var(--sev-info)" },
-];
+const LEGEND_SEV = SEVERITY_ORDER.map((key) => ({
+  key,
+  label: SEVERITY_LABEL[key],
+  color: SEVERITY_VAR[key],
+}));
 
 function ScanLegend() {
   return (
@@ -367,7 +345,7 @@ function Dashboard() {
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
                 className="group/row relative flex min-w-0 items-center gap-3 sm:gap-4"
-                style={{ ["--accent" as any]: accentFor(s, i) }}
+                style={{ ["--accent" as any]: accentFor(s) }}
               >
                 <div className="flex items-center">
                   {isSelectable(s.status) ? (

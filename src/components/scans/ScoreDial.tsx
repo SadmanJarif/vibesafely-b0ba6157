@@ -1,15 +1,6 @@
 import { memo } from "react";
 import { motion } from "framer-motion";
-
-// Grade → CSS var for the ring color. Uses the severity design tokens so
-// dark-mode + theming keep working without hardcoded palette.
-const GRADE_VAR: Record<string, string> = {
-  A: "var(--sev-info)",
-  B: "var(--sev-info)",
-  C: "var(--sev-medium)",
-  D: "var(--sev-high)",
-  F: "var(--sev-critical)",
-};
+import { GRADE_SEVERITY, SEVERITY_VAR } from "@/lib/severity-colors";
 
 export const ScoreDial = memo(function ScoreDial({
   grade,
@@ -24,7 +15,7 @@ export const ScoreDial = memo(function ScoreDial({
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, score));
   const dash = (clamped / 100) * c;
-  const color = GRADE_VAR[grade] ?? GRADE_VAR.C;
+  const color = SEVERITY_VAR[GRADE_SEVERITY[grade] ?? "medium"];
 
   return (
     <div
