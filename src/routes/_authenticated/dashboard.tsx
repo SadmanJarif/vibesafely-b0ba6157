@@ -21,6 +21,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useMemo, useState } from "react";
+import {
+  SEVERITY_LABEL,
+  SEVERITY_ORDER,
+  SEVERITY_TEXT,
+  SEVERITY_VAR,
+  STATUS_CHIP,
+  STATUS_LABEL,
+  accentForScan,
+  toStatusKey,
+} from "@/lib/severity-colors";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -335,7 +345,7 @@ function Dashboard() {
                 key={s.id}
                 variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
                 className="group/row relative flex min-w-0 items-center gap-3 sm:gap-4"
-                style={{ ["--accent" as any]: accentFor(s, i) }}
+                style={{ ["--accent" as any]: accentFor(s) }}
               >
                 <div className="flex items-center">
                   {isSelectable(s.status) ? (
