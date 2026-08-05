@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { getScan, getPreviousScanFindings } from "@/lib/scans.functions";
 import { listOverridesForHost } from "@/lib/triage.functions";
@@ -10,11 +10,26 @@ import { detectPreferredIde } from "@/lib/ide-detect.functions";
 import { RouteError } from "@/components/RouteError";
 import { ScanHeader } from "@/components/scans/ScanHeader";
 import { GradeHeader } from "@/components/scans/GradeHeader";
-import { ClusteredFindings } from "@/components/scans/ClusteredFindings";
-import { FindingList } from "@/components/scans/FindingList";
-import { LiveProgress } from "@/components/scans/LiveProgress";
-import { LivePipeline } from "@/components/scans/LivePipeline";
-import { LiveFindingsFeed } from "@/components/scans/LiveFindingsFeed";
+import { ScanOverview } from "@/components/scans/ScanOverview";
+const ClusteredFindings = lazy(() =>
+  import("@/components/scans/ClusteredFindings").then((m) => ({ default: m.ClusteredFindings })),
+);
+const FindingList = lazy(() =>
+  import("@/components/scans/FindingList").then((m) => ({ default: m.FindingList })),
+);
+const LiveProgress = lazy(() =>
+  import("@/components/scans/LiveProgress").then((m) => ({ default: m.LiveProgress })),
+);
+const LivePipeline = lazy(() =>
+  import("@/components/scans/LivePipeline").then((m) => ({ default: m.LivePipeline })),
+);
+const LiveFindingsFeed = lazy(() =>
+  import("@/components/scans/LiveFindingsFeed").then((m) => ({ default: m.LiveFindingsFeed })),
+);
+
+const SectionFallback = () => (
+  <div className="h-40 animate-pulse rounded-sm border border-border/60 bg-card/40" aria-hidden />
+);
 import { hostFromUrl } from "@/components/scans/utils";
 import { isDomainBlocked, BLOCKED_SCAN_VIEW_MESSAGE } from "@/lib/blocklist";
 import type { OverrideRow } from "@/components/scans/types";
@@ -144,6 +159,13 @@ function ScanDetail() {
                   />
                 )}
 
+                <ScanOverview
+                  findings={(findingsV2.length > 0 ? findingsV2 : legacyFindings) as any}
+                  score={score}
+                  grade={grade}
+                />
+
+                <Suspense fallback={<SectionFallback />}>
                 {clusters.length > 0 ? (
                   <ClusteredFindings
                     clusters={clusters as any}
@@ -168,10 +190,11 @@ function ScanDetail() {
                     preferredIde={preferredIde}
                   />
                 )}
+                </Suspense>
               </div>
             ) : scan.status === "pending" || scan.status === "running" ? (
               (scan as any).progress?.engines?.length ? (
-                <>
+                <Suspense fallback={<SectionFallback />}>
                   <LivePipeline
                     scanId={scan.id}
                     status={scan.status as "pending" | "running"}
@@ -184,8 +207,9 @@ function ScanDetail() {
                     findings={legacyFindings}
                     isRunning
                   />
-                </>
+                </Suspense>
               ) : (
+                <Suspense fallback={<SectionFallback />}>
                 <LiveProgress
                   label={results?.summary?.progress}
                   probeCount={results?.summary?.probe_count ?? 0}
@@ -198,6 +222,7 @@ function ScanDetail() {
                   tier={scan.type}
                   status={scan.status}
                 />
+                </Suspense>
               )
             ) : null}
           </>
