@@ -41,7 +41,7 @@ const SEV_ORDER = ["critical", "high", "medium", "low", "info"];
 const SEV_RGB: Record<string, [number, number, number]> = {
   critical: [220, 60, 60],
   high: [230, 130, 40],
-  medium: [220, 180, 50],
+  medium: [186, 138, 16],
   low: [90, 160, 220],
   info: [130, 140, 150],
 };
@@ -198,7 +198,7 @@ export async function exportScanPdf(scan: {
     doc.rect(M, barY, W, 4, "F");
     const c: [number, number, number] = a.list.length === 0
       ? ACCENT
-      : a.score >= 70 ? [220, 180, 50] : a.score >= 40 ? [230, 130, 40] : [220, 60, 60];
+      : a.score >= 70 ? [186, 138, 16] : a.score >= 40 ? [230, 130, 40] : [220, 60, 60];
     doc.setFillColor(c[0], c[1], c[2]);
     doc.rect(M, barY, Math.max(2, (W * a.score) / 100), 4, "F");
     y = barY + 16;
