@@ -270,6 +270,5 @@ export async function exportScanPdf(scan: {
     doc.text(`${p} / ${pages}`, PW - M, PH - 24, { align: "right" });
   }
 
-  if((globalThis as any).__PDFQA){ const fs2=await import("node:fs"); fs2.writeFileSync("/tmp/pdfqa/out.pdf", Buffer.from(doc.output("arraybuffer") as ArrayBuffer)); return; }
   doc.save(`vibesafely-${hostOf(scan.url) || "scan"}-${String(scan.id).slice(0, 8)}.pdf`);
 }
