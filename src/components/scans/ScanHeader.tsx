@@ -1,5 +1,6 @@
-import { memo } from "react";
-import { FileText, Download, AlertTriangle } from "lucide-react";
+import { memo, useState } from "react";
+import { FileText, Download, AlertTriangle, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/StatusDot";
 import { exportCsv } from "./utils";
@@ -11,11 +12,26 @@ export const ScanHeader = memo(function ScanHeader({
   scan: {
     id: string; url: string; type: string; status: string; created_at: string;
     results: any; engines_failed?: EngineFailure[] | null;
+    score?: number | null; grade?: string | null;
   };
   prevAt: string | null | undefined;
 }) {
   const failures = Array.isArray(scan.engines_failed) ? scan.engines_failed : [];
   const uniqueReasons = Array.from(new Set(failures.map((f) => f.reason))).slice(0, 3);
+  const [building, setBuilding] = useState(false);
+
+  async function downloadPdf() {
+    setBuilding(true);
+    try {
+      const { exportScanPdf } = await import("@/lib/scan-pdf");
+      await exportScanPdf(scan);
+      toast.success("Report downloaded");
+    } catch (e) {
+      toast.error("Couldn't build the PDF", { description: String((e as Error)?.message ?? e).slice(0, 160) });
+    } finally {
+      setBuilding(false);
+    }
+  }
   return (
     <div className="mt-6 border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
@@ -52,8 +68,9 @@ export const ScanHeader = memo(function ScanHeader({
             <Button size="sm" variant="outline" className="font-mono" onClick={() => exportCsv(scan)}>
               <FileText className="h-4 w-4" /> export csv
             </Button>
-            <Button size="sm" variant="outline" className="font-mono" onClick={() => window.print()}>
-              <Download className="h-4 w-4" /> download pdf
+            <Button size="sm" variant="outline" className="font-mono" onClick={downloadPdf} disabled={building}>
+              {building ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {building ? "building report…" : "download pdf report"}
             </Button>
           </div>
         )}
